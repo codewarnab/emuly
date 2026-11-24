@@ -10,6 +10,14 @@ are not sent upstream yet. The evidence is in `docs/ios-upstream-notes.md`, item
 Test numbers are in `docs/ios-upstream-notes.md`, item 4a. `phone/scripts/ios-watchdog.sh` restarts the phone if
 darlingserver stops and keeps the panic lines and the core.
 
+Patch 0001 matches the saved clean `v4.diff`. Its stray-resume logs use the error level.
+The old soak binary used warning logs, which the default log filter drops.
+An empty log from that binary cannot prove zero stray resumes.
+The temporary reply tracing fields and logs are not part of patch 0001.
+There is no patch 0002. Upstream `x86sim/darlingserver` head `e5438f3` fixes the crash (`757f254`) and the Safari
+hang (`49d3107`). It passed 30 of 30 cold Safari opens with no panic. Use that head, not patch 0001, when you build
+darlingserver. Patch 0001 stays only for the pinned `76ab857`.
+
 ## Build and install
 
 darlingserver builds only inside Darling's CMake tree (it needs Darling's `mig`).

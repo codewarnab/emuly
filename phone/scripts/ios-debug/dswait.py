@@ -77,8 +77,11 @@ for v in vals:
         line += " recv_obj=%s" % obj
         if int(obj) and (st & 1):
             port = obj.cast(gdb.lookup_type("struct ipc_port").pointer())
-            mq = port["ip_messages"]
-            line += " msgcount=%s" % mq["imq_msgcount"]
+            mq = port["ip_messages"]["data"]["port"]
+            if int(port["ip_object"]["io_bits"]) & 0x7fff0000:
+                line += " port-set receive"
+            else:
+                line += " msgcount=%s" % mq["msgcount"]
     except Exception as e:
         line += " (recv: %s)" % e
     pc = th["_pendingCall"]["_M_ptr"]

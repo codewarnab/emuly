@@ -1,0 +1,14 @@
+0x00007e27a21351b7 in __GI___sendmmsg (fd=3, vmessages=0x7e279e06c870, vlen=1, flags=16448) at ../sysdeps/unix/sysv/linux/sendmmsg.c:30
+
+Python Exception <class 'gdb.error'>: No symbol "ipc_kmsg_copyin_header::x86sim_seq" in current context.
+Error occurred in Python: No symbol "ipc_kmsg_copyin_header::x86sim_seq" in current context.
+0x00005d9852b92a08  DarlingServer::threadRegistry()::registry
+0x00005d9852b92af0  guard variable for DarlingServer::threadRegistry()::registry
+
+threads in registry: 185
+pid 34594 tid 41356 nstid 2872 name= state=0x0 ws=0 event=0x0 waitq=0x0 recv_obj=0x0 pending=0 active=0
+pid 34594 tid 40896 nstid 2815 name= state=0x0 ws=0 event=0x0 waitq=0x0 recv_obj=0x5d987293f540 pending=0 active=0
+pid 34594 tid 34594 nstid 59 name= state=0x0 ws=0 event=0x0 waitq=0x0 recv_obj=0x0 pending=0 active=0
+pid 34594 tid 34610 nstid 70 name= state=0x0 ws=0 event=0x0 waitq=0x0 recv_obj=0x5d987293f540 pending=0 active=0
+pid 34594 tid 34614 nstid 74 name= state=0x0 ws=0 event=0x0 waitq=0x0 recv_obj=0x0 pending=0 active=0
+[Inferior 1 (process 34515) detached]

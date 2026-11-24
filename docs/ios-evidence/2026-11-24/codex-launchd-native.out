@@ -1,0 +1,87 @@
+
+0x000076f7e8cfdc23 in ?? ()
+
+Thread 9 (Thread 0x76f7e66816c0 (LWP 34601) "launchd_sim"):
+#0  0x000076f7e9e26b9f in __GI___clock_nanosleep (clock_id=clock_id@entry=0, flags=flags@entry=0, req=req@entry=0x76f7e6680d00, rem=rem@entry=0x76f7e6680d00) at ../sysdeps/unix/sysv/linux/clock_nanosleep.c:78
+#1  0x000076f7e9e33ae7 in __GI___nanosleep (req=req@entry=0x76f7e6680d00, rem=rem@entry=0x76f7e6680d00) at ../sysdeps/unix/sysv/linux/nanosleep.c:25
+#2  0x000076f7e9e48d53 in __sleep (seconds=0) at ../sysdeps/posix/sleep.c:55
+#3  0x000076f7e6aa839d in std::thread::_State_impl<std::thread::_Invoker<std::tuple<a64::jitcache_set_shared(std::shared_ptr<Dynarmic::A64::Jit::SharedCode> const&)::$_0> > >::_M_run() () from target:/opt/x86sim/darling-b471dc6a57cf7492/libexec/darling/usr/libexec/darling/libarm64jit.so
+#4  0x000076f7e6de1fd4 in execute_native_thread_routine () from target:/opt/x86sim/darling-b471dc6a57cf7492/libexec/darling/usr/libexec/darling/libarm64jit.so
+#5  0x000076f7e9dd6b64 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#6  0x000076f7e9e63e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 8 (Thread 0x76f7e4bb56c0 (LWP 34602) "launchd_sim"):
+#0  0x000076f7e9dd2e31 in __futex_abstimed_wait_common64 (private=<optimized out>, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0x76f7e706d300 <a64::g_memlog_sem>) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=<optimized out>, abstime=0x0, clockid=0, expected=0, futex_word=0x76f7e706d300 <a64::g_memlog_sem>) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x76f7e706d300 <a64::g_memlog_sem>, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=<optimized out>) at ./nptl/futex-internal.c:139
+#3  0x000076f7e9ddefdf in do_futex_wait (sem=sem@entry=0x76f7e706d300 <a64::g_memlog_sem>, abstime=0x0, clockid=0) at ./nptl/sem_waitcommon.c:111
+#4  0x000076f7e9ddf078 in __new_sem_wait_slow64 (sem=0x76f7e706d300 <a64::g_memlog_sem>, abstime=0x0, clockid=0) at ./nptl/sem_waitcommon.c:183
+#5  0x000076f7e6a5daf8 in std::thread::_State_impl<std::thread::_Invoker<std::tuple<a64::start_memlog()::$_0> > >::_M_run() () from target:/opt/x86sim/darling-b471dc6a57cf7492/libexec/darling/usr/libexec/darling/libarm64jit.so
+#6  0x000076f7e6de1fd4 in execute_native_thread_routine () from target:/opt/x86sim/darling-b471dc6a57cf7492/libexec/darling/usr/libexec/darling/libarm64jit.so
+#7  0x000076f7e9dd6b64 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#8  0x000076f7e9e63e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 7 (Thread 0x76f7e43b46c0 (LWP 34603) "launchd_sim"):
+#0  0x000076f7e9e26b9f in __GI___clock_nanosleep (clock_id=clock_id@entry=0, flags=flags@entry=0, req=req@entry=0x76f7e43b2c60, rem=rem@entry=0x76f7e43b2c60) at ../sysdeps/unix/sysv/linux/clock_nanosleep.c:78
+#1  0x000076f7e9e33ae7 in __GI___nanosleep (req=req@entry=0x76f7e43b2c60, rem=rem@entry=0x76f7e43b2c60) at ../sysdeps/unix/sysv/linux/nanosleep.c:25
+#2  0x000076f7e9e48d53 in __sleep (seconds=0) at ../sysdeps/posix/sleep.c:55
+#3  0x000076f7e6a5ef04 in std::thread::_State_impl<std::thread::_Invoker<std::tuple<a64::start_file_trim()::$_1> > >::_M_run() () from target:/opt/x86sim/darling-b471dc6a57cf7492/libexec/darling/usr/libexec/darling/libarm64jit.so
+#4  0x000076f7e6de1fd4 in execute_native_thread_routine () from target:/opt/x86sim/darling-b471dc6a57cf7492/libexec/darling/usr/libexec/darling/libarm64jit.so
+#5  0x000076f7e9dd6b64 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#6  0x000076f7e9e63e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 6 (Thread 0x76f7e33b36c0 (LWP 34609) "launchd_sim"):
+#0  0x000076f7e9e26b9f in __GI___clock_nanosleep (clock_id=clock_id@entry=0, flags=flags@entry=0, req=req@entry=0x76f7e33b2d00, rem=rem@entry=0x76f7e33b2d00) at ../sysdeps/unix/sysv/linux/clock_nanosleep.c:78
+#1  0x000076f7e9e33ae7 in __GI___nanosleep (req=req@entry=0x76f7e33b2d00, rem=rem@entry=0x76f7e33b2d00) at ../sysdeps/unix/sysv/linux/nanosleep.c:25
+#2  0x000076f7e9e48d53 in __sleep (seconds=0) at ../sysdeps/posix/sleep.c:55
+#3  0x000076f7e6a9000a in std::thread::_State_impl<std::thread::_Invoker<std::tuple<a64::(anonymous namespace)::start_scavenger()::$_0::operator()() const::{lambda()#1}> > >::_M_run() () from target:/opt/x86sim/darling-b471dc6a57cf7492/libexec/darling/usr/libexec/darling/libarm64jit.so
+#4  0x000076f7e6de1fd4 in execute_native_thread_routine () from target:/opt/x86sim/darling-b471dc6a57cf7492/libexec/darling/usr/libexec/darling/libarm64jit.so
+#5  0x000076f7e9dd6b64 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:447
+#6  0x000076f7e9e63e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 5 (Thread 0x76f7e5b7b6c0 (LWP 34610) "launchd_sim"):
+#0  0x000076f7e8ce9625 in ?? ()
+#1  0x000076f7e8ce6b33 in ?? ()
+#2  0x00000000000000e8 in ?? ()
+#3  0x000076f7e8ce6ae3 in ?? ()
+#4  0x000076f7e5bfc170 in ?? ()
+#5  0x000076f7e8cddc10 in ?? ()
+#6  0x000076f7e5bfc0f0 in ?? ()
+#7  0x000076f7e8cdd8c5 in ?? ()
+#8  0x00000001e2008208 in ?? ()
+#9  0x0000000000000000 in ?? ()
+
+Thread 4 (Thread 0x76f7e04fb6c0 (LWP 34614) "launchd_sim"):
+#0  0x000076f7e8ce9625 in ?? ()
+#1  0x000076f7e8d133aa in ?? ()
+#2  0x0000000000000082 in ?? ()
+#3  0x0000000000000000 in ?? ()
+
+Thread 3 (Thread 0x76f7e05ff6c0 (LWP 40896) "launchd_sim"):
+#0  0x000076f7e8ce9625 in ?? ()
+#1  0x000076f7e8ce77fd in ?? ()
+#2  0x00000000000000ca in ?? ()
+#3  0x0000000000000001 in ?? ()
+#4  0x000076f7e5aebf00 in ?? ()
+#5  0x000076f7e8cfeaf5 in ?? ()
+#6  0x000000000000000f in ?? ()
+#7  0x0000000000000000 in ?? ()
+
+Thread 2 (Thread 0x76f7da4ff6c0 (LWP 43018) "launchd_sim"):
+#0  0x000076f7e8ce9625 in ?? ()
+#1  0x000076f7e8ce77fd in ?? ()
+#2  0x00000000000000ca in ?? ()
+#3  0x0000000000000001 in ?? ()
+#4  0x000076f7e1469f00 in ?? ()
+#5  0x000076f7e8cfeaf5 in ?? ()
+#6  0x000000000000000f in ?? ()
+#7  0x0000000000000000 in ?? ()
+
+Thread 1 (Thread 0x76f7e9d37800 (LWP 34594) "launchd_sim"):
+#0  0x000076f7e8cfdc23 in ?? ()
+#1  0x000076f7e8cfdda5 in ?? ()
+#2  0x00000000000000e6 in ?? ()
+#3  0x000076f7e9bc8ef8 in ?? ()
+#4  0x00007fffffdfe4c0 in ?? ()
+#5  0x0000000000000000 in ?? ()
+[Inferior 1 (process 34594) detached]

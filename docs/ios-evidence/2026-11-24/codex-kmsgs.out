@@ -1,0 +1,138 @@
+0x00007e27a2133257 in epoll_wait (epfd=6, events=0x7fff62abcf80, maxevents=16, timeout=-1) at ../sysdeps/unix/sysv/linux/epoll_wait.c:30
+
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+pid 34594 tid 43018 saved receive {state = 0, seqno = 0, object = 0x0, msg_addr = 0, rsize = 0, msize = 0, option = 0, receiver_name = 0, knote = 0x0, {kmsg = 0x0, peekq = 0x0, received_qos = {ppri = 0, oqos = 0 '\000'}}, continuation = 0x0}
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+pid 40695 tid 40706 saved receive {state = 1928842992, seqno = 23960, object = 0x0, msg_addr = 0, rsize = 1387054672, msize = 23960, option = 0, receiver_name = 0, knote = 0x0, {kmsg = 0x0, peekq = 0x0, received_qos = {ppri = 0, oqos = 0 '\000'}}, continuation = 0x0}
+pid 40695 tid 40705 saved receive {state = 268451843, seqno = 0, object = 0x5d98732c0c30, msg_addr = 0, rsize = 0, msize = 0, option = 4, receiver_name = 0, knote = 0x5d9872d824e0, {kmsg = 0x0, peekq = 0x0, received_qos = {ppri = 0, oqos = 0 '\000'}}, continuation = 0x0}
+pid 40695 tid 40695 saved receive {state = 0, seqno = 13, object = 0x5d9872dd3290, msg_addr = 140736933944496, rsize = 3072, msize = 0, option = 117442822, receiver_name = 0, knote = 0x0, {kmsg = 0x5d0000000000, peekq = 0x5d0000000000, received_qos = {ppri = 0, oqos = 0 '\000'}}, continuation = 0x5d9852acc650 <thread_syscall_return>}
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+pid 40695 tid 40785 saved receive {state = 268451841, seqno = 15, object = 0x5d987332e030, msg_addr = 12901685016, rsize = 356, msize = 0, option = 51397126, receiver_name = 0, knote = 0x0, {kmsg = 0x5d9872f54fa0, peekq = 0x5d9872f54fa0, received_qos = {ppri = 1928679328, oqos = 152 '\230'}}, continuation = 0x5d9852acc650 <thread_syscall_return>}
+MATCH receive kmsg pid 40695 tid 40785 {msgh_bits = 18, msgh_size = 100, msgh_remote_port = 0x5d987332e030, msgh_local_port = 0x0, msgh_voucher_port = 0, msgh_id = 536870912}
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+pid 34594 tid 34594 saved receive {state = 1921670736, seqno = 23960, object = 0x0, msg_addr = 140737486247820, rsize = 1387054672, msize = 23960, option = 3, receiver_name = 0, knote = 0x0, {kmsg = 0x5d0000000000, peekq = 0x5d0000000000, received_qos = {ppri = 0, oqos = 0 '\000'}}, continuation = 0x5d9852acc650 <thread_syscall_return>}
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+pid 34594 tid 34610 saved receive {state = 0, seqno = 7757, object = 0x5d987293f540, msg_addr = 130807112990208, rsize = 16384, msize = 0, option = 117442574, receiver_name = 0, knote = 0x5d9872942e90, {kmsg = 0x5d0000000000, peekq = 0x5d0000000000, received_qos = {ppri = 0, oqos = 0 '\000'}}, continuation = 0x0}
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+pid 34594 tid 34614 saved receive {state = 0, seqno = 0, object = 0x0, msg_addr = 0, rsize = 0, msize = 0, option = 0, receiver_name = 0, knote = 0x0, {kmsg = 0x0, peekq = 0x0, received_qos = {ppri = 0, oqos = 0 '\000'}}, continuation = 0x0}
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+pid 34594 tid 43840 saved receive {state = 0, seqno = 0, object = 0x0, msg_addr = 0, rsize = 0, msize = 0, option = 0, receiver_name = 0, knote = 0x0, {kmsg = 0x0, peekq = 0x0, received_qos = {ppri = 0, oqos = 0 '\000'}}, continuation = 0x0}
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+error Cannot access memory at address 0x5d0000000018
+[Inferior 1 (process 34515) detached]

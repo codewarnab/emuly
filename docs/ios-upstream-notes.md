@@ -65,6 +65,56 @@ Status words: **Found** (seen and measured), **Tested** (a change exists and we 
   - Next: log in darlingserver when a send-once right to a special reply port is made and when it is used or
     destroyed, then find the step that loses it.
 
+**24 November 2026, 19:38 IST. Cold-open trace:**
+
+- The existing test loaded tries 1 to 9. Try 10 did not load. Safari PID was `40645`.
+- Safari answered `snapshot`. It showed the address bar and Stop button. It did not show the Cat heading.
+- Safari's main thread waited on a port set. No Safari thread waited on a special reply port in this sample.
+  This differs from the earlier Safari lock-owner sample.
+- WebContent PID `40695`, thread `40785`, waited on special reply port `0x5d987332e030`.
+  The port had one send-once right, no queued messages, and receive sequence 16.
+- Its last request was `msgh_id=1073742624` (`0x40000320`), sequence `87528`.
+  Destination `0x5d987293f540` belonged to `launchd_sim`, PID `34594`, name `0xd03`.
+  The destination was active. Its queue was empty.
+- `dsfind.py` found the receiver's right. It found no send-once holder in task tables.
+  It found no matching reply in queued task messages. This search does not cover all kernel-owned messages.
+- `dswait.py` found no XNU wait on launchd's threads. Native stacks showed its event worker in epoll.
+- A wider scan found a saved receive buffer on thread `40785`. Its header had reply ID `0x20000000`.
+  The buffer can be stale from a previous receive. It does not prove that the current reply arrived.
+- Evidence stays in `/tmp/as/codex-*.out` on the second machine. The phone has not restarted.
+- The cause is not proved. The next check follows reply creation, delivery, and destruction.
+
+**24 November 2026, 20:02 IST. Trace build and connection stop:**
+
+- The old hang evidence was saved before the second phone restarted.
+  The local copy is in `docs/ios-evidence/2026-11-24/`.
+- The second phone then booted with the temporary reply tracing build.
+  The last connected sample had darlingserver PID `47753` and Safari PID `50304`.
+- One cold page open hung. Safari's main thread waited on special reply port `0x57ae09c6fb30`.
+  Its last request was `1073741824` (`0x40000000`), sequence `14048`.
+  The destination belonged to `cfprefsd`, PID `48064`.
+- The trace logged the request transfer to cfprefsd. It then logged a reply send to the same reply port.
+  The reply ID was `536870912` (`0x20000000`). No later reply copyout appeared in that sample.
+  A send-entry log does not prove that the send completed. The cause is still open.
+- The new trace is on the second machine in `/tmp/as/codex-trace2-reply-life.out`,
+  `/tmp/as/codex-trace2-hang.out`, and `/tmp/as/codex-trace2-cfprefsd.out`.
+  These files were not copied to this repo before the connection failed.
+- At 20:02 IST, the retry failed at the session network proxy, `127.0.0.1:9`.
+  The current phone state and the final soak result could not be checked.
+- Resume with a phone-state check. Keep the hung phone. Inspect the final reply message and
+  the return path from `ipc_kmsg_send` through `ipc_mqueue_send` and receiver wakeup.
+  Do not infer a lost wakeup from the send-entry log alone.
+- No hang fix exists yet. The 12 cold opens, 30-minute test, and five-app tests remain pending.
+
+**24 November 2026, 22:00 IST. Fixed upstream:**
+
+- Cause: `dtape_thread_sigexc_enter()` set `wait_result = THREAD_INTERRUPTED` after `ipc_mqueue_post()` had
+  already handed the reply to the thread. `mach_msg` returned `MACH_RCV_INTERRUPTED`, and the reply was lost.
+- Upstream `x86sim/darlingserver` fixed this on 19 November in `49d3107`, with `48e647f`, `d4f4c8b` and `e483b7a`.
+- Test: head `e5438f3`, built on Darling `6102e70`, installed in x86Sim v0.5.2. 30 cold Safari opens:
+  30 loaded, 0 hung, 0 panics. Our local fix v2 hung on the first open.
+- Action: x86Sim v0.5.2 pins darlingserver `76ab857`. A release with `e5438f3` or later fixes this item.
+
 ### 3b. Maps tiles need a Mac's `GeoServicesData` — Found
 
 `boot-a64.sh` prints "no runtimes/macos-host/System/Library/GeoServicesData ... Maps has no tiles". The data
@@ -131,10 +181,21 @@ stray resume grows with load and with run time. That is why the phone crashed af
 | v3 without `TH_UNINT`, fault injection 1 in 100 | 1 min | — | `mpsc_queue.c:273` assertion |
 | v3, fault injection 1 in 100 | 21 min | 8 / 2 | alive, no panic |
 | v3, fault injection 1 in 20 | 19 min | 2 / 3 | alive, no panic (slow: 1 in 20 waits interrupted) |
-| v3, no fault injection | 2 h | SOAK_RESULT | SOAK_ALIVE |
+| v3, no fault injection | 2 h | 57 / 14 | alive, no panic |
 
 The failed pages are a separate Safari hang (item 3a). `phone/scripts/ios-watchdog.sh` restarts the phone if
 darlingserver stops, and keeps the panic lines and the core in `/workspaces/ios-crashes`.
+
+**24 November 2026, 19:44 IST. Missing log check:**
+
+The binary used by the running soak is `/workspaces/oss/darlingserver.p4`.
+Its `x86sim_end_stray_wait` disassembly passes level `2` to `dtape_log`.
+This is the warning level. `src/logging.cpp` drops warnings at its default error cutoff.
+The source now uses `dtape_log_error`. The source was changed after the soak binary was built.
+Thus, the old run cannot prove that it had zero stray resumes from an empty log.
+The clean `v4.diff` already contains the error-level change. Its SHA-256 matches patch 0001:
+`db3004c8fd908a211ab9c573ee2217c2e5555e00cacd00d41e06814968290bae`.
+No trace fields occur in that patch. The next build must confirm that error-level trace lines appear.
 
 **Proposals for upstream:** log darlingserver's stdout to the phone log, so that each panic is visible; make
 `Thread::resume()` carry a reason, or give each wait a generation number, so that a resume can only end the wait
@@ -142,6 +203,10 @@ it was meant for.
 
 **Also:** the host's `core_pattern` (Ubuntu: apport) dropped all cores ("over core_pipe_limit"), because 100
 processes die together when darlingserver goes. A doc line for debugging: set `core_pattern` to a file.
+
+**Fixed upstream:** `x86sim/darlingserver` `757f254` ("keep waiting when a thread is resumed without a wakeup"),
+with `92e7bfe` and `b2501cd` (no server stop on failed calls). Head `e5438f3` passed 30 Safari cold opens with no
+panic. Our patch 0001 is not necessary on that head.
 
 ### 4b. No `process_vm_readv` on some microVM kernels (Docker cloud sandboxes) — Found
 

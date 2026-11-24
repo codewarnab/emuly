@@ -1,0 +1,13 @@
+0x00007e27a2133257 in epoll_wait (epfd=6, events=0x7fff62abcf80, maxevents=16, timeout=-1) at ../sysdeps/unix/sysv/linux/epoll_wait.c:30
+
+0x00005d9852b92a08  DarlingServer::threadRegistry()::registry
+0x00005d9852b92af0  guard variable for DarlingServer::threadRegistry()::registry
+
+threads in registry: 180
+pid 40645 tid 41558 nstid 2899 name= state=0x0 ws=0 event=0x0 waitq=0x0 recv_obj=0x5d9873344360 pending=0 active=0
+pid 40645 tid 41467 nstid 2898 name= state=0x0 ws=0 event=0x0 waitq=0x0 recv_obj=0x5d987291e740 pending=0 active=0
+pid 40645 tid 40675 nstid 2725 name= state=0x1 ws=0 event=0x5d9873186530 waitq=0x7e27a2cae3a8 recv_obj=0x5d9872d920d0 (recv: There is no member named imq_msgcount.) pending=0 active=std::__shared_ptr<DarlingServer::Call, (__gnu_cxx::_Lock_policy)2>::element_type *
+pid 40645 tid 40645 nstid 2698 name= state=0x1 ws=0 event=0x0 waitq=0x5d9873122e28 recv_obj=0x5d9873122e00 (recv: There is no member named imq_msgcount.) pending=0 active=std::__shared_ptr<DarlingServer::Call, (__gnu_cxx::_Lock_policy)2>::element_type *
+pid 40645 tid 40660 nstid 2711 name= state=0x0 ws=0 event=0x0 waitq=0x0 recv_obj=0x5d9872dd27d0 pending=0 active=0
+pid 40645 tid 40656 nstid 2707 name= state=0x0 ws=0 event=0x0 waitq=0x0 recv_obj=0x5d9872d90e90 pending=0 active=0
+[Inferior 1 (process 34515) detached]

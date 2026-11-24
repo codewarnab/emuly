@@ -1,0 +1,21 @@
+0x00007e27a2133257 in epoll_wait (epfd=6, events=0x7fff62abcf80, maxevents=16, timeout=-1) at ../sysdeps/unix/sysv/linux/epoll_wait.c:30
+
+tasks: 59
+QUEUED pid 40645 (MobileSafari) port 0x5d98731a69e0 name 0x5103 msgcount 1
+QUEUED pid 40645 (MobileSafari) port 0x5d987315cc20 name 0x5203 msgcount 1
+QUEUED pid 35159 (fontservicesd) port 0x5d9872ce5570 name 0x1007 msgcount 1
+QUEUED pid 34802 (cfprefsd) port 0x5d9872a76f90 name 0xe03 msgcount 1
+QUEUED pid 35193 (UserFontManager) port 0x5d9872d32ba0 name 0x2503 msgcount 1
+QUEUED pid 34617 (UserEventAgent) port 0x5d9872996a80 name 0x1203 msgcount 1
+QUEUED pid 40708 (com.apple.WebKi) port 0x5d9872baa7f0 name 0x3207 msgcount 1
+QUEUED pid 34616 (SpringBoard) port 0x5d9872c16fc0 name 0x3803 msgcount 1
+QUEUED pid 40695 (com.apple.WebKi) port 0x5d98731fffa0 name 0x1203 msgcount 1
+QUEUED pid 40695 (com.apple.WebKi) port 0x5d9872dd3290 name 0x1503 msgcount 1
+QUEUED pid 40695 (com.apple.WebKi) port 0x5d9873101550 name 0x2803 msgcount 1
+HOLDER pid 40695 (com.apple.WebKi) name 0x2e07 ie_bits 0x7c30001
+QUEUED pid 35270 (tccd) port 0x5d9872dc1360 name 0xf03 msgcount 1
+QUEUED pid 34625 (distnoted) port 0x5d9872a20190 name 0xe03 msgcount 1
+QUEUED pid 34637 (configd_sim) port 0x5d9872a1ac10 name 0x1803 msgcount 1
+QUEUED pid 34622 (metalhostd) port 0x5d9872b10880 name 0x2303 msgcount 1
+QUEUED pid 35600 (com.apple.acces) port 0x5d9872f3f4e0 name 0x1803 msgcount 1
+[Inferior 1 (process 34515) detached]

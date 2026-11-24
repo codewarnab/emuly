@@ -1,18 +1,34 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="60"><title>iOS work progress</title><style>body{font:18px/1.5 system-ui;max-width:850px;margin:32px auto;padding:0 20px}h1{font-size:26px}li{margin:10px 0}time{font-weight:bold}</style></head><body>
-<p>Last update: <time>24 November 2026, 19:24 IST</time></p>
-<h1>Working: Check the Safari test.</h1>
-<p>I read both work files. I will check the two test machines next.</p>
+<p>Last update: <time>24 November 2026, 20:03 IST</time></p>
+<h1>Blocked: The remote connection fails.</h1>
+<p>The session network proxy refuses the connection. I cannot check the phone state. I have stopped remote work for this reason.</p>
+<p>The last saved trace shows that a service began to send a reply. The page did not load. The cause is still open.</p>
 <h2>Tasks</h2><ol>
-<li>Find a Safari hang: in progress.</li>
-<li>Find the cause: not started.</li>
+<li>Find a Safari hang: done.</li>
+<li>Find the cause: in progress. Remote access is blocked.</li>
 <li>Fix the cause and test Safari: not started.</li>
 <li>Test five other apps: not started.</li>
-<li>Read the two-hour test and check missing logs: not started.</li>
-<li>Save clean patches and update the notes: not started.</li>
-<li>Make a local commit: not started.</li>
-</ol><h2>Latest findings</h2><ul><li>19:24 IST: The branch is ios-agent-sim. Earlier work has no commit. I will preserve it.</li></ul>
-<h2>Two-hour test</h2><p>Pages loaded: not checked. Pages failed: not checked. Phone server alive: not checked.</p>
-<h2>Guidance replies</h2><p>19:35 IST item 1: In progress. Check for an existing Safari test first.</p><p>19:35 IST item 2: Done. This page is saved before any long command.</p>
-<h2>Next step</h2><p>Check the running tests. Read the saved test scripts before execution.</p>
+<li>Read the two-hour test and check missing logs: in progress. The log cause is found. The final test result is not checked.</li>
+<li>Save clean patches and update the notes: in progress. Patch 0001 is clean. No hang fix exists yet.</li>
+<li>Make a local commit: blocked. This session cannot write the Git index. The files are saved, but they have no new commit.</li>
+</ol>
+<h2>Latest findings</h2><ul>
+<li>20:03 IST: The local commit failed. This session has read-only access to the Git metadata.</li><li>20:03 IST: I saved the last trace findings and the next checks in the notes.</li>
+<li>20:02 IST: The connection retry failed at proxy 127.0.0.1:9. The current phone state is unknown.</li>
+<li>20:02 IST: I read the latest guidance. I did not start another test or restart the phone.</li>
+<li>Before the connection failed: The tracing phone booted. One cold page open hung. The reply send appeared in the log. Its delivery did not appear in that sample.</li>
+<li>19:50 IST: I fixed two errors in the diagnostic scripts.</li>
+<li>19:44 IST: The old crash test binary drops warning logs. The clean fix changes these to errors.</li>
+<li>19:42 IST: The clean crash patch matches the saved v4 fix. It has no temporary reply fields.</li>
+<li>19:41 IST: I saved the old hung phone evidence on this laptop before the restart.</li>
+</ul>
+<h2>Two-hour test</h2><p>Pages loaded: 47. Pages failed: 9. Phone server alive: yes at 19:45 IST. These are old interim counts. The final result is unknown.</p>
+<h2>Guidance replies</h2>
+<p>19:40 IST item 1: Done before the connection failed. I traced Safari 40645. I did not start a new loop.</p>
+<p>19:40 IST item 2: Done. I checked Safari waits and the WebKit page process.</p>
+<p>19:40 IST item 3: Done. I saved the old trace before the tracing build restart. No restart was made after this resume.</p>
+<p>19:35 IST item 1: Done. The existing test ran without a second copy.</p>
+<p>19:35 IST item 2: Done. This page was updated before a long command.</p>
+<h2>Next step</h2><p>Restore remote access. Check the second phone state first. Keep the hung phone. Inspect the reply send result. Read the final main test after it ends.</p>
 <h2>Questions</h2><p>None.</p></body></html>

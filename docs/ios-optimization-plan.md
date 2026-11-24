@@ -47,10 +47,14 @@ This tells us which phase to do next. The phases below are guesses until we have
 
 | # | Item | State |
 |---|---|---|
-| 1 | darlingserver crash (stray resume), patch v3 | Fixed locally; FI 1-in-100, FI 1-in-20 and 2-h soak running |
-| 2 | **Find why Safari hangs** (about 1 page load in 5; a cold `open URL` hangs every time). It can also hang other apps that start XPC services (Maps, News, Mail). | Next, after the soak |
-| 3 | Every built-in app draws | Open |
+| 1 | darlingserver crash (stray resume), patch v3 | Fixed locally (2-h soak: 57 pages loaded, 14 failed, no panic). **Fixed upstream** in `x86sim/darlingserver` `757f254` (19 Nov). |
+| 2 | **Find why Safari hangs**. Cold opens can hang. Other apps can also hang when they start XPC services (Maps, News, Mail). | Trace build reproduced a hang. A cfprefsd reply entered send, with no later copyout in the sample. **Fixed upstream.** `x86sim/darlingserver` head `e5438f3`: 30 of 30 cold opens loaded, 0 hangs, 0 panics (24 November 2026, 22:00 IST). |
+| 2b | Likely cause (24 November 2026, 20:30 IST): `dtape_thread_sigexc_enter()` in `duct-tape/src/thread.c` sets `wait_result = THREAD_INTERRUPTED` even when a wakeup came first. `ipc_mqueue_post()` had already given the reply to the thread (`ith_kmsg`, `THREAD_AWAKENED`). `mach_msg` then returns `MACH_RCV_INTERRUPTED`, libsystem receives again, and the reply is lost. Trace: cfprefsd `send` to Safari's reply port, then no `copyout` and no `destroy`. Our fix v2 still hung on the first open. Upstream fixed it in `49d3107` ("don't turn a wait that a wakeup already ended into an interruption"), with `48e647f`, `d4f4c8b` and `e483b7a` for lost replies. | Closed: use upstream |
+| 3 | Every built-in app draws | First screen: 21 apps x 3 cold launches, 63 of 63 drew (old build, `docs/ios-evidence/sweep-base/`). Deep use not tested. |
 | 4 | Page load < 8 s, launch < 2 s, setup < 3 min | Open |
+| 5 | **Race hunt and all-app bug list** (user request): Mach-right invariant checks, a PCT test mode (random microthread order with a fixed seed) in darlingserver, then a sweep over every installed Apple app (cold launch, draw check, hang and crash capture). Output: one list of every bug found, with evidence. | Launch sweep done: no bugs. Next: sweep with app use (search, scroll, open items) on the upstream build. |
+
+| 6 | **Use upstream darlingserver**: x86Sim v0.5.2 pins `76ab857`, 67 commits behind. Ask for a release with `e5438f3` or later, then drop patch 0001. | Open |
 
 Steps for item 2 (see `docs/ios-upstream-notes.md`, item 3a):
 

@@ -20,6 +20,7 @@ while int(node):
     node = node["_M_nxt"]
 task_pid = {}
 by_xnu = {}
+blocked = 0
 for th in threads:
     try:
         dt = th["_dtapeThread"]
@@ -68,14 +69,18 @@ for th in threads:
         if int(th["_tid"]) not in tids:
             continue
         x = th["_dtapeThread"]["xnu_thread"]
-        if not (int(x["state"]) & 1):
+        if not (int(x["state"]) & 1) or int(x["wait_event"]) != 0:
             continue
         obj = int(x["saved"]["receive"]["object"])
         if obj < 4096:
             continue
         p = gdb.Value(obj).cast(port_t)
+        # saved.receive is a union. A port-set receive is not an ipc_port.
+        if int(p["ip_object"]["io_bits"]) & 0x7fff0000:
+            continue
         if not int(p["ip_specialreply"]):
             continue
+        blocked += 1
         print("tid %d waits on special reply port 0x%x: sorights %d msgcount %d" % (int(th["_tid"]), obj, int(p["ip_sorights"]), int(p["ip_messages"]["data"]["port"]["msgcount"])))
         d = int(p["x86sim_req_dest"])
         print("   last request: msgh_id %d seq %d dest 0x%x" % (int(p["x86sim_req_id"]), int(p["x86sim_req_seq"]), d))
@@ -83,4 +88,8 @@ for th in threads:
             print("   dest:", where(gdb.Value(d).cast(port_t)))
     except gdb.error as e:
         print("err", e)
-print("global seq now:", gdb.execute("p 'ipc_kmsg_copyin_header::x86sim_seq'", to_string=True).strip() if True else "")
+print("special reply waits:", blocked)
+try:
+    print("global seq now:", gdb.execute("p *(unsigned int*)&'ipc_kmsg_copyin_header.x86sim_seq'", to_string=True).strip())
+except gdb.error as e:
+    print("global sequence not available:", e)
