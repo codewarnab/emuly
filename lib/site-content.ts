@@ -118,6 +118,7 @@ export function jsonLd(base: string) {
       applicationCategory: "DeveloperApplication",
       operatingSystem: "Web, Android",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      license: "https://opensource.org/licenses/MIT",
       sameAs: [REPO_URL],
     },
     {
