@@ -115,3 +115,9 @@ export function relayOptions(query: URLSearchParams): FeedOptions {
   const quality = query.get("quality") ?? "bot";
   return { quality: (AGENT_QUALITIES as readonly string[]).includes(quality) ? quality as AgentQuality : "bot", control: query.get("control") !== "0" };
 }
+
+/** Pure: the query for the runner's private /stream, from the client's relay query. */
+export function runnerFeedQuery(query: URLSearchParams): URLSearchParams {
+  const { quality, control } = relayOptions(query);
+  return new URLSearchParams({ quality, ...(control ? {} : { control: "0" }) });
+}

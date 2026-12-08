@@ -135,3 +135,16 @@ test("a browser reset during the ticket lookup is handled and does not crash the
   assert.doesNotThrow(() => socket.emit("error", reset));
   assert.equal(socket.destroyed, true);
 });
+
+test("the agent relay feed is served here, not by Next, and needs an agent key", async () => {
+  const { EventEmitter } = await import("node:events");
+  const { PassThrough } = await import("node:stream");
+  const server = new EventEmitter();
+  let toNext = 0;
+  attachPhoneStreams(server as never, () => { toNext++; });
+  const socket = new PassThrough();
+  const reply = new Promise<string>(resolve => { let text = ""; socket.on("data", chunk => { text += chunk; }); socket.on("finish", () => resolve(text)); });
+  server.emit("upgrade", { url: "/v1/phones/a/stream?quality=bot", headers: {} }, socket, Buffer.alloc(0));
+  assert.match(await reply, /^HTTP\/1\.1 401 /);
+  assert.equal(toNext, 0);
+});
