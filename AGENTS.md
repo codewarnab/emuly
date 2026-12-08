@@ -76,3 +76,4 @@ Run one test file: `node --expose-gc --conditions=react-server --test --experime
 - **Skill:** when you change `content/skills/` or `content/agent/`, raise `AGENT_RUNBOOK_VERSION` in `lib/agent-runbook.ts`.
 - Never log tokens, secrets, OAuth codes or user IPs. Encrypt new secret columns with `seal` from `lib/auth/crypto.ts` and add them to `lib/auth/reencrypt.ts`.
 - Ask GitHub for no OAuth scope beyond `codespace`.
+- **PR images and videos:** put them only in the `pr-assets` branch, in a folder `pr<number>/` (for example `pr66/demo.gif`). Never make a new branch for assets. Never commit them to `dev` or `main`. Link them as `https://raw.githubusercontent.com/codewarnab/emuly/pr-assets/pr<number>/<file>`.

@@ -49,6 +49,7 @@ const PHONES = "references/tasks/phones.md";
 const ADB = "references/tasks/adb.md";
 const APPS = "references/tasks/apps.md";
 const SHOTS = "references/tasks/screenshots.md";
+const FEED = "references/tasks/live-feed.md";
 const LINKS = "references/tasks/local-servers.md";
 const PROXY = "references/tasks/proxy.md";
 const SYSTEM = "references/tasks/system.md";
@@ -99,7 +100,8 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
     reply: { phones: [{ id: "phone-a1b2", state: "running", android: "ready", browser_url: "https://emuly.xyz/app/phones/phone-a1b2" }] }, docs: PHONES },
   { method: "POST", path: "/v1/phones", auth: "key", summary: "Create a phone (a new codespace). Uses core-hours: ask the user first.",
     body: [{ name: "idle_timeout_min", type: "integer", note: "Stop after this many idle minutes." },
-      { name: "device_preset", type: "string", values: ["generic", "pixel_9", "pixel_9_pro", "small_phone", "galaxy_size", "pixel_tablet"], note: "Default generic." }],
+      { name: "device_preset", type: "string", values: ["generic", "pixel_9", "pixel_9_pro", "small_phone", "galaxy_size", "pixel_tablet"], note: "Default generic." },
+      { name: "play_store", type: "boolean", note: "true: a Google Play phone with the Play Store and no root. Default false. Fixed at create." }],
     example: { idle_timeout_min: 30, device_preset: "generic" }, errors: ["invalid_input", "github_refused", "limit_reached"], docs: PHONES },
   { method: "GET", path: "/v1/phones/{id}", auth: "key", summary: "One phone. With wait_for, the server holds the call until that state or timeout_s.",
     query: [{ name: "wait_for", type: "string", values: ["stopped", "running", "ready"] },
@@ -126,6 +128,15 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
     errors: ["invalid_input", "upload_too_large", "phone_not_ready"], docs: APPS },
   { method: "GET", path: "/v1/phones/{id}/screenshot", auth: "key", summary: "A PNG of the screen.", produces: "image/png",
     query: [{ name: "scale", type: "number", note: "0.1 to 1. Use 0.5 to save tokens." }], errors: ["phone_not_ready", "timeout"], docs: SHOTS },
+  { method: "POST", path: "/v1/phones/{id}/stream-ticket", auth: "key", summary: "A WebSocket URL for the live screen as H.264 video, with touch input. For bots that must react fast.",
+    body: [{ name: "quality", type: "string", values: ["bot", "saver", "auto"], note: "Default bot: 720 px long side, 30 fps." },
+      { name: "control", type: "boolean", note: "Default true. false makes a read-only feed." }],
+    example: {},
+    reply: { url: "wss://<codespace>-8791.app.github.dev/agent?ticket=...", relay: false, expires_in: 30, max_seconds: 1800, quality: "bot", control: true, protocol: 1 },
+    errors: ["invalid_input", "forbidden", "phone_not_ready", "runner_update_required"], docs: FEED },
+  { method: "GET", path: "/v1/phones/{id}/stream", auth: "key", summary: "The live feed through Emuly (WebSocket), when stream-ticket returns relay: true. Send the key as a Bearer header.",
+    query: [{ name: "quality", type: "string", values: ["bot", "saver", "auto"] }, { name: "control", type: "string", values: ["0", "1"], note: "0 is read-only." }],
+    docs: FEED },
   { method: "GET", path: "/v1/phones/{id}/ui", auth: "key", summary: "The UI tree as short nodes with text, bounds and tap points. Better than a screenshot for tapping.",
     query: [{ name: "all", type: "string", values: ["0", "1"], note: "1 keeps nodes with no text or action." }],
     reply: { package: "com.example", nodes: [{ text: "Sign in", tap: [540, 360], flags: ["clickable"] }] }, errors: ["ui_unavailable"], docs: ADB },

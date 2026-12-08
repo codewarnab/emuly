@@ -11,6 +11,11 @@ report="$HOME/.emuly-prebuild"
 note() { echo "prebuild: $*"; echo "$(date -u +%FT%TZ) $*" >> "$report"; }
 
 : > "$report"
+# The Play Store devcontainer sets EMULY_IMAGE. Save it, so each later setup.sh picks the same image.
+case "${EMULY_IMAGE:-}" in
+  "system-images;android-36;google_apis;x86_64"|"system-images;android-36;google_apis_playstore;x86_64")
+    printf '%s\n' "$EMULY_IMAGE" > "$HOME/.emuly-image"; note "image $EMULY_IMAGE" ;;
+esac
 if EMULY_PREBUILD=1 bash "$dir/setup.sh"; then note "install ok"; else note "install failed"; exit 0; fi
 
 if [ ! -e /dev/kvm ]; then note "kvm missing; first boot skipped"; exit 0; fi

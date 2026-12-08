@@ -132,7 +132,7 @@ async function StoredPhone({ phone, user, search }: {
         {tab === "danger" ? <DangerPanel phoneName={phone.id} /> : tab === "apps" ? <PhoneApps key={phone.id} id={phone.id} ready={screenReady} push={installPushOn(phone.runner_version, runnerEventsUrl(process.env.EMULY_BASE_URL))} /> :
           <PhoneLog key={phone.id} phoneId={phone.id} rows={events} running={`Current status: ${status.title}`} />}
         </section>
-        <HostSpecs rows={[["Screen", devicePreset(phone.device_preset)?.short ?? "Generic"], ...machineRows(phone.machine, phone.cores), ["Idle stop", idleLabel(phone.idle_timeout_min)]]} />
+        <HostSpecs rows={[["Screen", devicePreset(phone.device_preset)?.short ?? "Generic"], ["System", phone.play_store === 1 ? "Google Play" : "Google APIs, root"], ...machineRows(phone.machine, phone.cores), ["Idle stop", idleLabel(phone.idle_timeout_min)]]} />
         <PhoneLinks id={phone.id} running={phone.state === "running"} push={linksPush} stored={links} />
         <p className={s.fineprint}><a href="https://docs.github.com/en/codespaces/setting-your-user-preferences/setting-your-timeout-period-for-github-codespaces" target="_blank" rel="noreferrer">GitHub timeout settings</a></p>
       </div>

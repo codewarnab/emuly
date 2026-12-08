@@ -12,7 +12,20 @@ source "$(dirname "$0")/node-path.sh"
 source "$(dirname "$0")/env.sh"
 ph_begin kvm
 
-IMAGE="${IMAGE:-system-images;android-36;google_apis;x86_64}"  # Android 16, default slot
+# The system image (docs/play-store-plan.md). First ~/.emuly-image, which the Play Store devcontainer's
+# onCreateCommand wrote: the codespace's own record wins, so a server that sends a wrong device.env
+# (an old server, a bug) never puts a second 4 GB image on the disk. Then device.env from the server,
+# then the standard image. Only the two known names count.
+IMAGE_STANDARD="system-images;android-36;google_apis;x86_64"     # Android 16, with root
+IMAGE_PLAYSTORE="system-images;android-36;google_apis_playstore;x86_64"  # Android 16, Google Play, no root
+pick_image() {
+  local want=""
+  if [ -f "$HOME/.emuly-image" ]; then want=$(head -1 "$HOME/.emuly-image"); fi
+  if [ -z "$want" ] && [ -f "$HOME/emuly/device.env" ]; then want=$(sed -n 's/^EMULY_IMAGE=//p' "$HOME/emuly/device.env" | tail -1 | tr -d "'\""); fi
+  case "$want" in "$IMAGE_STANDARD"|"$IMAGE_PLAYSTORE") echo "$want" ;; *) echo "$IMAGE_STANDARD" ;; esac
+}
+IMAGE="$(pick_image)"
+IMAGE_DIR="$(printf '%s' "$IMAGE" | tr ';' '/')"
 CMD_TOOLS_ZIP="commandlinetools-linux-11076708_latest.zip"
 CMD_TOOLS_URL="https://dl.google.com/android/repository/${CMD_TOOLS_ZIP}"
 
@@ -35,9 +48,11 @@ ph_end
 PKGS="libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1 libxdamage1 libxext6 \
 libxfixes3 libxi6 libxrandr2 libxrender1 libxtst6 libxkbcommon0 libnss3 libgl1 \
 libegl1 libgbm1 libpulse0 unzip curl bubblewrap util-linux openjdk-21-jre-headless \
-ffmpeg fonts-dejavu-core"
-# Ubuntu 24.04 renamed libasound2; the codespace image may be older.
-if apt-cache show libasound2t64 >/dev/null 2>&1; then PKGS="$PKGS libasound2t64"; else PKGS="$PKGS libasound2"; fi
+ffmpeg fonts-dejavu-core python3 netcat-openbsd zip"
+# Ubuntu 24.04 renamed libasound2; the codespace image may be older. The version, not apt-cache,
+# picks the name: a fresh image has no package lists yet, so apt-cache knows neither name.
+. /etc/os-release
+if [ "${VERSION_ID%%.*}" -ge 24 ] 2>/dev/null; then PKGS="$PKGS libasound2t64"; else PKGS="$PKGS libasound2"; fi
 ph_begin runtime_libraries
 disposition=already_present
 if ! dpkg -s $PKGS >/dev/null 2>&1; then
@@ -81,7 +96,7 @@ SDK_STAMP="$SDK_DIR/.emuly-sdk-ok"
 SDK_WANT="$IMAGE|platform-tools|emulator|build-tools;36.0.0"
 ph_begin sdk_packages
 if [ "$(cat "$SDK_STAMP" 2>/dev/null)" = "$SDK_WANT" ] && [ -x "$SDK_DIR/emulator/emulator" ] \
-  && [ -x "$SDK_DIR/platform-tools/adb" ] && [ -d "$SDK_DIR/system-images/android-36/google_apis/x86_64" ]; then
+  && [ -x "$SDK_DIR/platform-tools/adb" ] && [ -d "$SDK_DIR/$IMAGE_DIR" ]; then
   ph_end succeeded none already_present
 else
   yes | sdkmanager --licenses >/dev/null 2>&1 || true
@@ -118,6 +133,10 @@ if [ ! -f "$HOME/.android/avd/${AVD_NAME}.avd/config.ini" ] && ! avdmanager list
   echo "AVD: created $AVD_NAME ($IMAGE)"
 else
   echo "AVD: $AVD_NAME exists, left untouched (state preserved)"
+fi
+# The Play Store app shows only when config.ini says so. avdmanager may leave it out.
+if [ "$IMAGE" = "$IMAGE_PLAYSTORE" ] && [ -f "$HOME/.android/avd/${AVD_NAME}.avd/config.ini" ]; then
+  set_cfg "$HOME/.android/avd/${AVD_NAME}.avd/config.ini" PlayStore.enabled true
 fi
 ph_end succeeded none "$disposition"
 

@@ -10,10 +10,11 @@ test("device presets have unique shell-safe ids and give boot.sh plain values", 
   assert.equal(new Set(DEVICE_PRESETS.map(p => p.id)).size, DEVICE_PRESETS.length);
   for (const preset of DEVICE_PRESETS) assert.match(preset.id, /^[a-z0-9_]+$/);
   assert.equal(devicePreset("galaxy_s23"), undefined);
-  assert.equal(deviceEnv("generic"), "EMULY_PRESET=generic\nEMULY_DEVICE=\nEMULY_LCD_WIDTH=720\nEMULY_LCD_HEIGHT=1440\nEMULY_LCD_DENSITY=320\n");
+  assert.equal(deviceEnv("generic"), "EMULY_IMAGE='system-images;android-36;google_apis;x86_64'\nEMULY_PRESET=generic\nEMULY_DEVICE=\nEMULY_LCD_WIDTH=720\nEMULY_LCD_HEIGHT=1440\nEMULY_LCD_DENSITY=320\n");
   assert.match(deviceEnv("pixel_tablet"), /EMULY_DEVICE=pixel_tablet\nEMULY_LCD_WIDTH=2560\nEMULY_LCD_HEIGHT=1600\nEMULY_LCD_DENSITY=320/);
   // An unknown id falls back to generic, so nothing outside the list reaches the shell.
-  assert.match(deviceEnv("x; rm -rf /"), /^EMULY_PRESET=generic\n/);
+  assert.match(deviceEnv("x; rm -rf /"), /\nEMULY_PRESET=generic\n/);
+  assert.match(deviceEnv("generic", true), /^EMULY_IMAGE='system-images;android-36;google_apis_playstore;x86_64'\n/);
 });
 
 // The preset part of boot.sh, run on a fake config.ini. avdmanager writes 320x640 with no preset.

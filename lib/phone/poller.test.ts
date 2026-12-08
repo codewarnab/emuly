@@ -89,8 +89,8 @@ test("hours.low emits each threshold once per UTC month, survives a new poller, 
     assert.deepEqual(f.outgoing.filter(e => e.type === "hours.low").map(e => e.data.threshold), ["20%", "10%", "30min"]);
     assert.equal(f.calls.length, 0);
     const usage = await readUsage(f.asyncDatabase, 1, f.clock);
-    assert.equal(hoursWarning(usage, false), "About 30 minutes of hours left. Stopping keeps your phones.");
-    assert.match(hoursWarning(usage, true)!, /next tick/);
+    assert.equal(hoursWarning(usage, false)?.title, "About 30 minutes of hours left");
+    assert.match(hoursWarning(usage, true)!.body, /next check/);
     f.setTime("2026-12-01T00:00:00Z");
     await tick();
     assert.equal(hoursWarning(await readUsage(f.asyncDatabase, 1, f.clock), false), null);

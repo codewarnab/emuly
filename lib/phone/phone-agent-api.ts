@@ -26,7 +26,7 @@ import { writableSystemView } from "./phone-system-api.ts";
 import { NOT_HEADING_TO_READY, phoneStage, type PhoneFacts, type PhoneStage } from "./phone-stage.ts";
 
 type Identity = { id: number; login?: string; authKind?: "session" | "agent"; agentKeyId?: number };
-type PhoneView = Pick<Phone, "id" | "name" | "state" | "android_state" | "idle_timeout_min"> & Partial<Pick<Phone, "codespace_name" | "last_activity_at" | "android_started_at" | "last_started_at" | "keeping" | "state_detail" | "setup_failed" | "created_at" | "android_ready_at">> & { device_preset?: string; location?: string | null; writable_system?: number; writable_system_at?: string | null };
+type PhoneView = Pick<Phone, "id" | "name" | "state" | "android_state" | "idle_timeout_min"> & Partial<Pick<Phone, "codespace_name" | "last_activity_at" | "android_started_at" | "last_started_at" | "keeping" | "state_detail" | "setup_failed" | "created_at" | "android_ready_at">> & { device_preset?: string; play_store?: number; location?: string | null; writable_system?: number; writable_system_at?: string | null };
 // status, mark and notes are frequent and change nothing outside the recording: no Activity line.
 const QUIET_RECORDING_ACTIONS = new Set<RecordingAction>(["status", "mark", "notes"]);
 const RECORDING_LABELS: Record<Exclude<RecordingAction, "status" | "mark" | "notes">, string> = {
@@ -230,6 +230,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
   const view = (stored: PhoneView) => ({
     id: stored.id, name: stored.name, state: stored.state, android_state: stored.android_state,
     idle_timeout_min: stored.idle_timeout_min, idle_stop_at: idleStopAt(stored), device_preset: stored.device_preset ?? "generic",
+    play_store: stored.play_store === 1,
     location: stored.location ?? null, boot: bootProgress(stored, Date.now()),
     browser_url: browserUrl(baseUrl(), stored.id),
     // Only while -writable-system is on: the flag and its warnings. Absent when off.

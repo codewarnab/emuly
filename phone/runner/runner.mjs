@@ -424,6 +424,19 @@ void linksNotifier.check();
 void links.sweep().catch(() => {});
 
 let bootAttempt;
+// A Google Play phone (docs/play-store-plan.md) runs a production image: no su and no adb root.
+// setup.sh writes the image into the AVD config.ini, so this needs no adb and works before boot.
+// Only a successful read is cached: a missing config.ini (AVD not made yet) must not fix the answer at false.
+let playStoreCache;
+async function playStoreImage() {
+  playStoreCache ??= readFile(`${process.env.HOME}/.android/avd/t.avd/config.ini`, "utf8")
+    .then(text => /^image\.sysdir\.1\s*=.*google_apis_playstore/m.test(text));
+  return playStoreCache.catch(() => { playStoreCache = undefined; return false; });
+}
+async function requireRoot(feature) {
+  if (await playStoreImage()) throw new HttpError(409, `${feature} needs root. This is a Google Play phone, which has no root. Use a phone without Google Play.`);
+}
+
 // The background stop and boot of POST /system/writable.
 let systemRestart;
 function pushBoot(ok) {
@@ -458,7 +471,7 @@ const talkback = createTalkback({ adb, adbPath: ADB, espeakApk: join(ROOT, "runn
   keepReading: () => recorder.recording() });
 
 const routes = {
-  "GET /health": async () => ({ ok: true, version: RUNNER_VERSION, key: await runnerKey.fingerprint(), scripts: SCRIPTS_VERSION, capabilities: ["appsInventory", "apkUpload", "urlInstall", "appLaunch", "clipboard", "adbPassthrough", "adbFiles", "unicodeText", "links", "netCheck", "sharedStream", "directStream", "directUpload", "directChunk", "pushEvents", "frameGrid", "screenshotScale", "fileFetch", "uiTree", "egress", "appReset", "systemWrite", "talkback"], avd: "t", api_level: 36, booted: await booted(),
+  "GET /health": async () => ({ ok: true, version: RUNNER_VERSION, key: await runnerKey.fingerprint(), scripts: SCRIPTS_VERSION, capabilities: ["appsInventory", "apkUpload", "urlInstall", "appLaunch", "clipboard", "adbPassthrough", "adbFiles", "unicodeText", "links", "netCheck", "sharedStream", "directStream", "agentStream", "directUpload", "directChunk", "pushEvents", "frameGrid", "screenshotScale", "fileFetch", "uiTree", "egress", "appReset", "systemWrite", "talkback"], play_store: await playStoreImage(), avd: "t", api_level: 36, booted: await booted(),
     busy: { viewers: scrcpy.viewers(), links: links.count(), work: requestsInFlight + lifecycleWork + fetches.active() + (adbBusy ? 1 : 0) + (boot || stopping ? 1 : 0),
       idle_ms: Date.now() - lastRequestAt } }),
 
@@ -564,11 +577,13 @@ const routes = {
   "GET /recording/notes": () => recorder.notes(),
 
   // Writable system and CA certs (system-write.mjs, docs/writable-system-plan.md).
-  "GET /system": async () => ({ writable_system: await system.writable(), certs: await system.certNames(), restarting: Boolean(systemRestart) }),
+  // Both need su, which a Google Play phone does not have (docs/play-store-plan.md).
+  "GET /system": async () => ({ root: !await playStoreImage(), writable_system: await system.writable(), certs: await system.certNames(), restarting: Boolean(systemRestart) }),
   // { on, attempt }: write the flag, then restart Android in the background with the new flag.
   // The answer comes at once; the restart ends with the usual boot.ready or boot.failed push event.
   "POST /system/writable": async ({ on, attempt }) => {
     if (typeof on !== "boolean") throw new HttpError(400, "on must be true or false.");
+    await requireRoot("Writable system");
     if (systemRestart) throw new HttpError(409, "Android is already restarting for a system change. Wait for it to be ready.");
     if (await system.writable() === on) return { writable_system: on, changed: false, restarting: false };
     await system.setWritable(on);
@@ -582,6 +597,7 @@ const routes = {
   },
   // { pem }: save a CA cert and put it into the running Android now. No restart.
   "POST /system/cert": async ({ pem }) => {
+    await requireRoot("CA certificates");
     const name = await system.saveCert(pem);
     const applied = await booted() ? (await system.apply()).applied > 0 : false;
     return { installed: name, applied, certs: await system.certNames() };
@@ -748,6 +764,8 @@ server.on("upgrade", async (req, socket, head) => {
   if (url.pathname !== "/stream") return socket.destroy();
   streams.handleUpgrade(req, socket, head, client => {
     const quality = url.searchParams.get("quality") ?? "auto";
-    scrcpy.attach(client, Object.hasOwn(liveQualities, quality) ? quality : "auto", { audio: url.searchParams.get("audio") === "1" });
+    // control=0: a read-only agent feed through the Vercel relay (app/v1/phones/[id]/stream).
+    scrcpy.attach(client, Object.hasOwn(liveQualities, quality) ? quality : "auto",
+      { audio: url.searchParams.get("audio") === "1", control: url.searchParams.get("control") !== "0" });
   });
 });

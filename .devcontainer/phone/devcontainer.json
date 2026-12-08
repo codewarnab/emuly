@@ -8,17 +8,26 @@
 // file does not exist and the command does nothing.
 {
   "name": "Emuly phone",
-  // GitHub's default codespace image. Hosts keep it cached, so the codespace starts fast,
-  // and it already has Node for the runner.
-  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  // A small Ubuntu image, pinned to the tested release. The prebuild template is a snapshot of the whole disk, billed in every
+  // region: universal:2 was about 12 of its 20 GB (languages the phone never uses; measured 8 Dec 2026).
+  "image": "mcr.microsoft.com/devcontainers/base:3-ubuntu26.04",
   // The emulator needs the 4-core machine (PHONE_MACHINE in lib/github.ts).
   "hostRequirements": { "cpus": 4, "memory": "16gb", "storage": "32gb" },
+  // universal:2 ran privileged, and the phone relies on it: /dev/kvm for the emulator and user
+  // namespaces for the bwrap sandbox that inspects APKs (Docker's default seccomp and AppArmor block them).
+  "privileged": true,
   // The newest Node LTS for the runner (security fixes). It installs into nvm in the prebuild,
   // and scripts/node-path.sh puts the newest nvm Node first on PATH.
-  "features": { "ghcr.io/devcontainers/features/node:1": { "version": "lts" } },
+  // sshd: the server sets the phone up over SSH (universal:2 had it built in).
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "lts" },
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
   // A prebuild saves the result of onCreateCommand: the Android SDK, the system image and the AVD.
   // Without a prebuild it runs at create time, and setup.sh's lock keeps the server's setup waiting.
-  "onCreateCommand": "bash phone/scripts/prebuild.sh",
+  // EMULY_IMAGE pins this phone to the standard image (prebuild.sh writes ~/.emuly-image).
+  // .devcontainer/phone-playstore/devcontainer.json is the Google Play copy of this file.
+  "onCreateCommand": "EMULY_IMAGE='system-images;android-36;google_apis;x86_64' bash phone/scripts/prebuild.sh",
   // Without a postCreateCommand, Codespaces runs Oryx, which ran `npm install` and `npm run build`
   // on the app repo: 913 MB of node_modules that the phone never uses (measured 7 Dec 2026).
   "postCreateCommand": "echo 'emuly: skip Oryx'",

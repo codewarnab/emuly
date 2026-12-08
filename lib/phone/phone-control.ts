@@ -12,6 +12,7 @@ import { SELF_HOST } from "../selfhost.ts";
 import { after } from "next/server";
 import { createSyncGate } from "./sync-gate.ts";
 import { warmDirectPort } from "./direct-stream.ts";
+import { phoneImage } from "../shared/phone-images.ts";
 
 // Share mutation guards across requests and development hot reloads.
 // Hot reload keeps globalThis but runs this module again, so a service built by older code
@@ -65,21 +66,31 @@ export async function recordCodespaceState(userId: number, phoneId: string, code
   await phoneControl().observeCodespace(userId, phoneId, codespace);
 }
 
-// Phones run in a codespace of this repository, with .devcontainer/phone/devcontainer.json.
+// Phones run in a codespace of this repository, with .devcontainer/phone/devcontainer.json
+// (Google Play phones: .devcontainer/phone-playstore/devcontainer.json, lib/shared/phone-images.ts).
 // emuly installs the emulator and runner over the codespace tunnel after GitHub reports
 // the codespace Available. The repository is private for now: a user must be a collaborator
 // to create a phone. github/codespaces-blank does not work here, because the github org
 // blocks OAuth apps that it has not approved.
 const PHONE_TEMPLATE = {
   repository: "codewarnab/emuly", repositoryId: 1448948156,
-  devcontainerPath: ".devcontainer/phone/devcontainer.json",
 };
 
-export function templateRepository() {
+// To test with another template repo (for example a fork with its own prebuild), set all of:
+//   EMULY_TEMPLATE_REPO=owner/name  EMULY_TEMPLATE_REPOSITORY_ID=<id>  EMULY_TEMPLATE_REF=<branch>
+//   EMULY_DEVCONTAINER_PATH=.devcontainer/phone/devcontainer.json
+//   (Google Play phones: EMULY_PLAYSTORE_DEVCONTAINER_PATH=.devcontainer/phone-playstore/devcontainer.json)
+// A prebuild matches only one branch and one devcontainer path. Without the path the create call
+// sends none, GitHub skips the prebuild (the codespace shows prebuild=false) and every phone
+// installs Android from the start. Found on 8 Dec 2026 while testing a fork.
+/** The repository and devcontainer for a new phone. Google Play phones use their own devcontainer and prebuild. */
+export function templateRepository(playStore = false) {
   const custom = Boolean(process.env.EMULY_TEMPLATE_REPO);
   const repository = custom ? process.env.EMULY_TEMPLATE_REPO! : PHONE_TEMPLATE.repository;
   const repositoryId = custom ? Number(process.env.EMULY_TEMPLATE_REPOSITORY_ID) : PHONE_TEMPLATE.repositoryId;
-  const devcontainerPath = custom ? process.env.EMULY_DEVCONTAINER_PATH || undefined : PHONE_TEMPLATE.devcontainerPath;
+  const devcontainerPath = custom
+    ? (playStore ? process.env.EMULY_PLAYSTORE_DEVCONTAINER_PATH : process.env.EMULY_DEVCONTAINER_PATH) || undefined
+    : phoneImage(playStore).devcontainerPath;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !Number.isSafeInteger(repositoryId) || repositoryId <= 0) {
     throw new PhoneInputError("EMULY_TEMPLATE_REPO needs a matching EMULY_TEMPLATE_REPOSITORY_ID. Unset both to use codewarnab/emuly.");
   }

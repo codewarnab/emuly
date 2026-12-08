@@ -121,8 +121,12 @@ export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLing
     entry.linger.unref?.();
   }
 
-  /** options.audio: also send Opus packets (flag AUDIO). */
-  function attach(ws, quality, { audio = false } = {}) {
+  /**
+   * options.audio: also send Opus packets (flag AUDIO).
+   * options.control: false makes a read-only viewer. It may still ack, ping and ask for a keyframe;
+   * any other input closes it, so a bug in a read-only client fails loudly.
+   */
+  function attach(ws, quality, { audio = false, control = true } = {}) {
     const entry = entryFor(quality);
     if (entry.viewers.size >= MAX_VIEWERS) { ws.close(); return; }
     clearTimeout(entry.linger);
@@ -193,14 +197,20 @@ export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLing
     ws.on("message", (data, binary) => {
       if (closed || !ready) return;
       try {
-        // Acks come with every frame, so they do not count toward the input rate limit.
-        if (!binary && data.length < 64) {
-          const text = data.toString();
-          if (text.startsWith('{"type":"ack"')) { ack(Number(JSON.parse(text).pts)); return; }
-        }
-        if (now() - window >= 1000) { count = 0; window = now(); }
-        if (binary || data.length > 16_384 || ++count > 240 || entry.session.writableLength > 65_536) return viewer.close();
+        if (binary || data.length > 16_384) return viewer.close();
+        // Acks come with every frame, so they do not count toward the input rate limit. Only a
+        // short message can be an ack (the longest, with spaces and a u64 pts, is about 44 bytes):
+        // a large one counts toward the limit before it is parsed.
+        const overLimit = () => {
+          if (now() - window >= 1000) { count = 0; window = now(); }
+          return ++count > 240 || entry.session.writableLength > 65_536;
+        };
+        const small = data.length < 64;
+        if (!small && overLimit()) return viewer.close();
+        // Parsed, not matched as text: clients format JSON differently (Python adds spaces).
         const input = JSON.parse(data.toString());
+        if (input?.type === "ack") { if (small) ack(Number(input.pts)); return; }
+        if (small && overLimit()) return viewer.close();
         if (input.type === "ping" && Number.isFinite(input.time)) {
           viewer.json({ type: "pong", time: input.time, server: now(), inputAccepted, capabilities });
           inputAccepted = false;
@@ -209,6 +219,7 @@ export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLing
         const bytes = controlMessage(input, { pointerBase });
         // A keyframe request comes from the browser decoder (stale video), not from the user.
         if (input.type === "keyframe") { requestKeyframe(entry); return; }
+        if (!control) return viewer.close();
         inputAccepted = true;
         if (input.type === "touch") {
           if (["up", "cancel"].includes(input.action)) touches.delete(input.pointer);

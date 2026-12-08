@@ -4,6 +4,8 @@
  * Every preset sets a size. avdmanager makes a 320x640 160 dpi AVD, too small to use, and a
  * phone moved from another preset back to "generic" must not keep that preset's screen.
  */
+import { phoneImage } from "./phone-images.ts";
+
 export type DevicePreset = {
   id: string;
   label: string;
@@ -34,9 +36,12 @@ export function devicePreset(id: unknown): DevicePreset | undefined {
 }
 
 /** Shell lines for $HOME/emuly/device.env. Values come only from the fixed list above. */
-export function deviceEnv(id: string): string {
+export function deviceEnv(id: string, playStore = false): string {
   const preset = devicePreset(id) ?? devicePreset(DEFAULT_DEVICE_PRESET)!;
   return [
+    // setup.sh picks the system image from this line. Quoted: boot.sh sources this file,
+    // and the image name has semicolons.
+    `EMULY_IMAGE='${phoneImage(playStore).image}'`,
     `EMULY_PRESET=${preset.id}`,
     `EMULY_DEVICE=${preset.device ?? ""}`,
     `EMULY_LCD_WIDTH=${preset.width ?? ""}`,

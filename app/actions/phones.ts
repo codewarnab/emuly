@@ -38,8 +38,9 @@ export async function mutatePhone(_previous: MutationResult, form: FormData): Pr
       const idle = form.get("idleTimeoutMin");
       const minutes = parseIdle(idle);
       if (minutes === null) throw new PhoneInputError(`Enter an idle timeout from ${IDLE_MIN} to ${IDLE_MAX} minutes.`);
+      const playStore = form.get("playStore") === "1";
       id = await phoneControl().create(user.id, {
-        ...templateRepository(), machine: PHONE_MACHINE.name, idleTimeoutMin: minutes,
+        ...templateRepository(playStore), machine: PHONE_MACHINE.name, idleTimeoutMin: minutes, playStore,
         devicePreset: devicePreset(form.get("devicePreset"))?.id ?? DEFAULT_DEVICE_PRESET,
         clientIp: clientIp(new Request("http://action", { headers: await headers() })),
       });

@@ -1,0 +1,22 @@
+// The codespace for an emuly phone with Google Play (docs/play-store-plan.md).
+// A full copy of .devcontainer/phone/devcontainer.json: one devcontainer.json cannot inherit
+// from another. Keep the two files the same, except the image in onCreateCommand.
+// It has its own prebuild configuration, so a Play Store phone gets only the Play Store image.
+// The Play Store image is a production build: no root (no su, no adb root).
+{
+  "name": "Emuly phone (Google Play)",
+  // Same small image, privileged mode and features as the standard phone (see that file for the reasons).
+  "image": "mcr.microsoft.com/devcontainers/base:3-ubuntu26.04",
+  "hostRequirements": { "cpus": 4, "memory": "16gb", "storage": "32gb" },
+  "privileged": true,
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "lts" },
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
+  // prebuild.sh saves EMULY_IMAGE in ~/.emuly-image, and setup.sh reads it there.
+  // The server also sends the image in device.env, so either path is enough.
+  "onCreateCommand": "EMULY_IMAGE='system-images;android-36;google_apis_playstore;x86_64' bash phone/scripts/prebuild.sh",
+  // Without a postCreateCommand, Codespaces runs Oryx (npm install on the app repo).
+  "postCreateCommand": "echo 'emuly: skip Oryx'",
+  "postStartCommand": "bash -c 'f=\"$HOME/emuly/scripts/autostart.sh\"; [ -f \"$f\" ] && bash \"$f\"; exit 0'"
+}

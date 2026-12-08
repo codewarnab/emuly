@@ -56,10 +56,13 @@ async function Dashboard({ clock = Date.now }: { clock?: () => number }) {
       <main className={`${s.pagewrap} ${s.dashWrap}`} id="main-content" tabIndex={-1}>
       <div className={s.pagehead}>
         <h1>Your phones</h1>
-        {phones.length > 0 && <div className={s.acts}><StopAll count={usage.running.length} /><NewPhone usage={usage} stopped={phones.filter(phone => phone.state === "stopped").length} /></div>}
+        {phones.length > 0 && <div className={s.acts}><StopAll count={phones.filter(phone => ACTIVE_STATES.has(phone.state)).length} /><NewPhone usage={usage} stopped={phones.filter(phone => phone.state === "stopped").length} /></div>}
       </div>
       {syncError && <SyncNotice error={syncError} />}
-      {warning && <p role="status" className={s.hoursBanner}>{warning}</p>}
+      {warning && <div role="status" className={s.hoursAlert}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>
+        <p><strong>{warning.title}.</strong> <span>{warning.body}</span></p>
+      </div>}
       {cards.some(phone => phone.retention?.warning) && <p role="status" className={s.hoursBanner}>
         GitHub deletes some stopped phones in less than 2 days. Choose Keep it to reset their countdown.
       </p>}

@@ -11,7 +11,7 @@ import { openPhone } from "./open-phone.ts";
 
 /** What POST /v1/phones takes. Emuly picks the region from the caller's IP, so `location` is refused, not ignored. */
 export const CREATE_FIELDS: BodyFields = {
-  keys: ["idle_timeout_min", "device_preset"],
+  keys: ["idle_timeout_min", "device_preset", "play_store"],
   refused: { location: "Emuly picks the region from your IP address, so location cannot be set." },
 };
 
@@ -19,7 +19,7 @@ export const CREATE_FIELDS: BodyFields = {
 export function createPhoneApi({ user, service, template, usage, defaults, clientIp, baseUrl }: {
   user: () => Promise<{ id: number; login?: string; name?: string | null; avatarUrl?: string | null; authKind?: "session" | "agent" } | null>;
   service: Pick<ReturnType<typeof createPhoneService>, "create" | "keep">;
-  template: () => { repository: string; repositoryId: number; devcontainerPath?: string; ref?: string };
+  template: (playStore?: boolean) => { repository: string; repositoryId: number; devcontainerPath?: string; ref?: string };
   usage: (userId: number) => Usage | Promise<Usage>;
   defaults: (userId: number) => { default_machine: string | null; default_idle_min: number } | Promise<{ default_machine: string | null; default_idle_min: number }>;
   /** The caller IP. GitHub creates the codespace in the region closest to it. */
@@ -75,7 +75,12 @@ export function createPhoneApi({ user, service, template, usage, defaults, clien
           return json({ error: "invalid_input", message: `Choose device_preset from: ${DEVICE_PRESETS.map(p => p.id).join(", ")}.`,
             field: "device_preset", allowed: DEVICE_PRESETS.map(p => p.id) }, 400);
         }
-        const id = await service.create(identity.id, { ...template(), machine, idleTimeoutMin: idle, devicePreset: preset as string,
+        const playStore = body.play_store ?? false;
+        if (typeof playStore !== "boolean") {
+          return json({ error: "invalid_input", message: "play_store must be true or false. true makes a Google Play phone (no root).",
+            field: "play_store", allowed: [true, false] }, 400);
+        }
+        const id = await service.create(identity.id, { ...template(playStore), machine, idleTimeoutMin: idle, devicePreset: preset as string, playStore,
           clientIp: clientIp?.(request) });
         if (!baseUrl) return json({ id }, 201);
         const wait = `/v1/phones/${encodeURIComponent(id)}?wait_for=ready&timeout_s=60`;

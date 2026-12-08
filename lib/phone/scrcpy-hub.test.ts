@@ -131,6 +131,17 @@ test("flow control: acks do not count toward the input rate limit", async () => 
   hub.closeAll();
 });
 
+test("flow control: a large message that says ack still counts toward the rate limit", async () => {
+  const { hub, sessions } = setup();
+  const viewer = new FakeSocket();
+  hub.attach(viewer, "auto"); await flush();
+  sessions[0]!.video(CONFIG, 1);
+  const padded = JSON.stringify({ type: "ack", pts: 1, pad: "x".repeat(8_000) });
+  for (let i = 0; i < 300 && viewer.readyState === 1; i++) viewer.emit("message", Buffer.from(padded), false);
+  assert.notEqual(viewer.readyState, 1);
+  hub.closeAll();
+});
+
 test("viewers that join at the same time share one start and one reset", async () => {
   const { hub, sessions } = setup();
   const first = new FakeSocket();
@@ -279,5 +290,28 @@ test("audio goes only to viewers that ask for it, and a late one gets the audio 
   listener.bufferedAmount = 2 * 1024 * 1024;
   session.video(AUDIO, 6);
   assert.deepEqual(listener.ids(), [1, 2, 3, 4, 5], "a slow viewer skips audio");
+  hub.closeAll();
+});
+
+test("a read-only viewer gets video and may ack and ask for a keyframe, but any input closes it", async () => {
+  const { hub, sessions } = setup();
+  const watcher = new FakeSocket();
+  hub.attach(watcher, "bot", { control: false }); await flush();
+  const session = sessions[0]!;
+  session.video(CONFIG, 1); session.video(KEY, 2);
+  assert.deepEqual(watcher.ids(), [1, 2]);
+  const before = session.writes.length;
+  watcher.input({ type: "ack", pts: 0 });
+  watcher.emit("message", Buffer.from('{"type": "ack", "pts": 0}'), false); // Python's json.dumps adds spaces
+  watcher.input({ type: "keyframe" });
+  assert.equal(session.resets(), 1, "the keyframe request reaches the encoder");
+  assert.equal(watcher.readyState, 1);
+  watcher.input({ type: "touch", action: "down", pointer: 0, x: 1, y: 1, width: 10, height: 10 });
+  assert.equal(watcher.readyState, 3, "a touch closes a read-only viewer");
+  assert.equal(session.writes.length, before + 1, "only the keyframe request was written, not the touch");
+  const controller = new FakeSocket();
+  hub.attach(controller, "bot"); await flush();
+  controller.input({ type: "touch", action: "down", pointer: 0, x: 1, y: 1, width: 10, height: 10 });
+  assert.equal(session.writes.at(-1)?.[0], 2, "the same touch from a normal viewer reaches the phone");
   hub.closeAll();
 });

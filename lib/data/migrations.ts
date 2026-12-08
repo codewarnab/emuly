@@ -575,4 +575,7 @@ export const MIGRATIONS = [
   // This replaces outdated_at, which no code reads any more.
   `ALTER TABLE agent_keys ADD COLUMN cli_version TEXT;`,
   `ALTER TABLE agent_keys ADD COLUMN skill_version TEXT;`,
+  // Google Play phones (docs/play-store-plan.md): 1 = made from the Play Store devcontainer and image.
+  // Fixed when the phone is made.
+  `ALTER TABLE phones ADD COLUMN play_store INTEGER NOT NULL DEFAULT 0;`,
 ];

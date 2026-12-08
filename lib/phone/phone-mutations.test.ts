@@ -562,7 +562,7 @@ test("phone HTTP API authenticates, rejects cross-site creation, passes defaults
     if (String(url).endsWith("/machines")) return Response.json({ machines: [PHONE_MACHINE] });
     posts++;
     return refuse ? Response.json({ message: "Your spending limit has been reached." }, { status: 403 })
-      : Response.json(space("new-api-phone", "Creating"));
+      : Response.json(space(`new-api-phone-${posts}`, "Creating"));
   });
   await updateSettings(f.asyncDatabase, 1, { default_idle_min: 240 });
   let signedIn = false;
@@ -603,6 +603,16 @@ test("phone HTTP API authenticates, rejects cross-site creation, passes defaults
     assert.equal(unknown.status, 400);
     assert.match((await unknown.json()).message, /pixel_9/);
     assert.equal(posts, 2);
+    const notBoolean = await api.create(request(undefined, JSON.stringify({ play_store: "yes" })));
+    assert.equal(notBoolean.status, 400);
+    assert.equal((await notBoolean.json()).field, "play_store");
+    assert.equal(posts, 2);
+    f.advance(60_000);
+    const play = await api.create(request(undefined, JSON.stringify({ play_store: true })));
+    assert.equal(play.status, 201);
+    const playId = (await play.json()).id;
+    assert.equal(f.database.prepare("SELECT play_store FROM phones WHERE id = ?").get(playId)?.play_store, 1);
+    assert.equal(f.database.prepare("SELECT play_store FROM phones WHERE id = ?").get(id)?.play_store, 0);
   } finally { await f.close(); }
 });
 

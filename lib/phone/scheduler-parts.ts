@@ -38,7 +38,7 @@ export function schedulerParts(): SchedulerParts {
     // A runner with an old key (after EMULY_DIRECT_SECRET changes) gets setup again, which writes the new key.
     keyFingerprint: name => runnerKeyFingerprint(runnerSecret(name)),
     androidIdleMs: phone => runnerAndroidIdleMs(phone.userId, phone.id, phone.codespaceName),
-    install: phone => setup(phone.userId, phone.codespaceName, (phone.devicePreset ?? DEFAULT_DEVICE_PRESET) as Parameters<typeof setup>[2]),
+    install: phone => setup(phone.userId, phone.codespaceName, (phone.devicePreset ?? DEFAULT_DEVICE_PRESET) as Parameters<typeof setup>[2], phone.playStore ?? false),
     // The same lease as a user's start, stop and create (phone-mutations.ts), so they never overlap.
     withUserLease: (userId, work) => withLease(database, `phones:${userId}`, work) });
   return {

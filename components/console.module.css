@@ -330,6 +330,10 @@
 .hoursForm .checkboxLabel { display: flex; align-items: flex-start; gap: 12px; }
 .checkboxLabel input { margin-top: 6px; accent-color: var(--accent); flex-shrink: 0; }
 .hoursForm p { color: var(--dim); margin: 0; }
+.hoursAlert { display: flex; gap: 8px; align-items: center; margin: 0 0 16px; color: var(--amber); font-size: 14px; }
+.hoursAlert svg { flex: none; }
+.hoursAlert p { margin: 0; }
+.hoursAlert span { color: var(--dim); }
 .hoursBanner { border-left: 3px solid var(--amber); padding: 16px; background: var(--panel); margin: 0 0 24px; }
 @media(max-width:680px) { .topbar > .phoneMutation { order: 6; } }
 
@@ -387,6 +391,7 @@
 .settingToggle > span { display: grid; gap: 2px; }
 .settingToggle b { font-weight: 500; }
 .settingToggle small { color: var(--dim); font-size: 13px; }
+.tag { margin-left: 8px; padding: 1px 7px; border: 1px solid var(--line2); border-radius: 999px; color: var(--dim); font-size: 11px; font-weight: 500; line-height: 16px; }
 
 /* Segmented control for idle presets */
 .idleChoices { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--panel2); border-radius: 10px; width: max-content; max-width: 100%; }

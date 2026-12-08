@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { getSession } from "./session";
 import { bearerValue } from "./agent.ts";
 import { resolveUser } from "./identity.ts";
+import { agentUser } from "./agent-user.ts";
 import { SELF_HOST, selfHostUser } from "../selfhost.ts";
 import { asyncDb } from "../data/async-db.ts";
 import { clientVersions } from "../client-outdated.ts";
@@ -22,14 +23,7 @@ export const getUser = cache(async () => {
   const authorization = head.get("authorization");
   // An agent key alone decides the identity, also in self-host. A non-Bearer
   // Authorization header still uses the cookie.
-  if (bearerValue(authorization)) {
-    const agent = await resolveUser({ authorization, session: null, versions: clientVersions(head) });
-    if (agent || !SELF_HOST) return agent;
-    // Self-host: a key from another Emuly server (often emuly.vercel.app) is not in this
-    // database. The gh account is the only user here, so the call acts as that user. A browser
-    // cannot send a Bearer header cross-site (no route allows CORS), so this opens no CSRF path.
-    return { ...await selfHostUser(await asyncDb()), authKind: "agent" as const };
-  }
+  if (bearerValue(authorization)) return agentUser(authorization, clientVersions(head));
   // Self-host has no cookie: the single identity comes from gh, and the first call upserts it.
   if (SELF_HOST) return selfHostUser(await asyncDb());
   return resolveUser({ authorization, session: await getSession() });

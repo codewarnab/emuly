@@ -2,10 +2,15 @@ import type { DatabaseQueries } from "../data/async-database.ts";
 import type { Usage } from "../data/usage.ts";
 
 export function hoursWarning(usage: Usage, automatic: boolean) {
-  if (usage.hours_left_at_current_rate === null || usage.hours_left_at_current_rate > 0.5) return null;
-  return automatic
-    ? "About 30 minutes of estimated hours left. Auto-stop will stop your phones on the next tick. Stopping keeps your phones."
-    : "About 30 minutes of hours left. Stopping keeps your phones.";
+  const left = usage.hours_left_at_current_rate;
+  if (left === null || left > 0.5) return null;
+  const minutes = Math.round(left * 60);
+  return {
+    title: minutes < 1 ? "Your Codespaces hours are used up" : `About ${minutes} minutes of hours left`,
+    body: automatic
+      ? "Auto-stop runs on the next check. Stopping keeps your phones."
+      : "Stopping keeps your phones.",
+  };
 }
 
 export async function unreadAutoStops(database: DatabaseQueries, userId: number) {
