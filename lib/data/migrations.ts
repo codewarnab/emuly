@@ -578,4 +578,7 @@ export const MIGRATIONS = [
   // Google Play phones (docs/play-store-plan.md): 1 = made from the Play Store devcontainer and image.
   // Fixed when the phone is made.
   `ALTER TABLE phones ADD COLUMN play_store INTEGER NOT NULL DEFAULT 0;`,
+  // What boot.sh's empty home screen check did on the last boot ("restarted" or "still_missing"),
+  // so agents see it in GET /v1/phones/:id. NULL for a normal boot; each new boot clears it.
+  `ALTER TABLE phones ADD COLUMN boot_note TEXT;`,
 ];

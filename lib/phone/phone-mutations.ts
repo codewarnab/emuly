@@ -9,7 +9,7 @@ import { DEFAULT_DEVICE_PRESET, devicePreset } from "../shared/device-presets.ts
 import { PROVIDER_IDLE_MIN, validIdle } from "../shared/idle.ts";
 import { randomBytes } from "node:crypto";
 import { transaction, type DatabaseQueries } from "../data/async-database.ts";
-import { finishBoot } from "./boot-finish.ts";
+import { finishBoot, parseBootNote, type BootNote } from "./boot-finish.ts";
 import { GitHubError, type Codespace, type createGitHubClient } from "../github/github.ts";
 import { assertMutationRate } from "../data/rate-limit.ts";
 import { emitEvent, type EventEmitter } from "../data/events.ts";
@@ -143,7 +143,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
         // A retry joins a boot that is still running; keep its first start time for the total.
         const joining = before?.android_state === "booting" && typeof before.android_started_at === "string";
         if (joining) firstStarted = String(before.android_started_at);
-        const changed = await queries.execute({ sql: `UPDATE phones SET android_state = 'booting', android_started_at = ?, android_error = NULL
+        const changed = await queries.execute({ sql: `UPDATE phones SET android_state = 'booting', android_started_at = ?, android_error = NULL, boot_note = NULL
           WHERE user_id = ? AND id = ? AND state = 'running' AND android_state != 'stopping'`, args: [started, userId, id] });
         if (!changed.rowsAffected) return false;
         if (!joining) await event(userId, id, "step", "Android starting", queries);
@@ -159,6 +159,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
       // The port is still public from the first attempt, so the second publish is short and harmless.
       if (codespaceName) warming = warmDirect?.(userId, codespaceName, started).catch(error => logError("direct_port_warm", error));
       let booted = false;
+      let note: BootNote | undefined;
       let runnerAlive = false;
       // True when the runner answered /boot. Its answer is final; only a broken call may still be booting.
       let answered = false;
@@ -171,6 +172,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
             throw Object.assign(error instanceof Error ? error : new Error("Bad /boot reply."), { diagnosticCode: "invalid_reply" });
           });
           answered = true;
+          note = parseBootNote(reply.note);
           if (reply.booted !== true) throw Object.assign(new Error("Android boot was not confirmed."),
             { diagnosticCode: result.ok ? "boot_not_confirmed" : "runner_error" });
         }));
@@ -183,7 +185,9 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
         // The /boot call can break while Android still boots (a closed tunnel, an ended function).
         // Ask the runner directly before saving a failure.
         try {
-          booted = (await (await runner(userId, id, "/health")).json()).booted === true;
+          const health = await (await runner(userId, id, "/health")).json();
+          booted = health.booted === true;
+          note = parseBootNote(health.boot_note);
           runnerAlive = true;
           if (booted) console.warn(`[boot] ${id}: /health shows Android ready after a failed /boot`);
         } catch (healthError) {
@@ -197,7 +201,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
         return;
       }
       // A runner push event (runner-events.ts) may have ended this boot first; "already" is the same result.
-      const ended = await finishBoot(database, { userId, id, attempt: started, booted, firstStarted }, clock(), redact);
+      const ended = await finishBoot(database, { userId, id, attempt: started, booted, firstStarted, note }, clock(), redact);
       const changed = ended !== "stale";
       void diagnostics.finish(operationId, changed ? booted ? "succeeded" : "failed" : "cancelled");
     } finally {
@@ -292,7 +296,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
           // running + idle as "needs setup" and set the phone back to booting.
           // Setup says ready only when the runner is this server's version or newer, so record it now.
           // The update loop records it only at a quiet time, and the Apps panel needs it for install push.
-          await queries.execute({ sql: `UPDATE phones SET state = 'running', state_detail = NULL, android_state = 'booting', android_started_at = ?, android_error = NULL,
+          await queries.execute({ sql: `UPDATE phones SET state = 'running', state_detail = NULL, android_state = 'booting', android_started_at = ?, android_error = NULL, boot_note = NULL,
             runner_version = max(coalesce(runner_version, 0), ?) WHERE user_id = ? AND id = ?`, args: [iso(), RUNNER_VERSION, userId, id] });
           // Diagnostics (anonymous): booting to running is the cold-start time, measured from the start request.
           states.record({ from: "booting", to: "running", reason: "user", since: current.last_started_at as string | null });

@@ -1,7 +1,7 @@
 import { isCodespaceName } from "../shared/codespace-name.ts";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Client } from "@libsql/client";
-import { finishBoot } from "./boot-finish.ts";
+import { finishBoot, parseBootNote, type BootNote } from "./boot-finish.ts";
 import { applyInstallEvent, parseInstallEvent, type InstallEvent } from "./install-events.ts";
 import { applyLinksEvent } from "./links-events.ts";
 import { parseLinksEvent } from "./links-state.ts";
@@ -87,7 +87,7 @@ export async function handleRunnerEvent(request: Request, deps: RunnerEventDeps)
   }
 }
 
-type BootEvent = { type: "boot.ready" | "boot.failed"; attempt: string };
+type BootEvent = { type: "boot.ready" | "boot.failed"; attempt: string; note?: BootNote };
 type ParsedEvent = { apply: (codespace: string, deps: RunnerEventDeps) => Promise<Result>; retryable?: boolean };
 
 /** Each event type: its body limit and how to read it. A boot body is small, an install carries a message. */
@@ -107,7 +107,7 @@ const EVENT_TYPES: Record<string, { maxBody: number; parse: (value: Record<strin
 
 function parseBoot(value: Record<string, unknown>): ParsedEvent | undefined {
   if (typeof value.attempt !== "string" || value.attempt.length > 40) return undefined;
-  const event = { type: value.type as BootEvent["type"], attempt: value.attempt };
+  const event: BootEvent = { type: value.type as BootEvent["type"], attempt: value.attempt, note: parseBootNote(value.note) };
   return { apply: (codespace, deps) => applyEvent(codespace, event, deps) };
 }
 
@@ -126,7 +126,7 @@ async function applyEvent(codespace: string, event: BootEvent, deps: RunnerEvent
   if (row.android_state !== "booting") return row.android_state === (booted ? "ready" : "failed") ? "already" : "stale";
   const userId = Number(row.user_id); const id = String(row.id);
   if (booted && !(await deps.confirmBooted(userId, id).catch(() => false))) return "unconfirmed";
-  return finishBoot(deps.database, { userId, id, attempt: event.attempt, booted }, (deps.clock ?? Date.now)(), deps.redact);
+  return finishBoot(deps.database, { userId, id, attempt: event.attempt, booted, note: event.note }, (deps.clock ?? Date.now)(), deps.redact);
 }
 
 function signedByPhone(codespace: string, body: string, signature: string, secrets: string[]) {

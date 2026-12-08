@@ -55,6 +55,10 @@ if qemu_running; then
   exit 0
 fi
 
+# Written only when the empty home screen check below acts. The runner reads it after boot.sh (runner.mjs).
+BOOT_NOTE="$(dirname "$0")/../.boot-note"
+rm -f "$BOOT_NOTE"
+
 avd_dir="$HOME/.android/avd/${AVD_NAME}.avd"
 [ -d "$avd_dir" ] || { echo "FATAL: AVD $AVD_NAME missing. Run setup.sh first."; exit 1; }
 
@@ -209,6 +213,33 @@ if [ "$EMULY_WRITABLE_SYSTEM" = "1" ]; then
   fi
   if printf '%s' "$out" | grep -q "Remount succeeded"; then echo "system: /system is writable"
   else echo "system: remount failed: $(printf '%s' "$out" | tail -1)"; fi
+fi
+
+# Empty home screen check (seen 8 Dec 2026 on phone-eager-egret, on some boots only).
+# Why: a cold boot starts many Google apps at once on 2 CPUs. If SystemUI does not finish its
+# startup in time, Android records an ANR "failed to complete startup", kills SystemUI and starts
+# it again. That new SystemUI does not attach the app layer (DefaultTaskDisplayArea), so apps run
+# but the screen shows only the wallpaper. It is a race, so a quiet boot does not show it, and a
+# SystemUI kill after boot does not cause it.
+# What: we cannot stop the race, so we check the result. A healthy phone has the layer at once and
+# pays less than 1 s. A phone without it restarts Android once; the second boot is warm and passes.
+# The marker file BOOT_NOTE tells the runner, which tells Emuly: the event log shows the restart
+# to the user, and agents read it from the phone's events.
+app_layer_ok() { adb -s "emulator-$PORT" shell dumpsys SurfaceFlinger --list 2>/dev/null | grep -q DefaultTaskDisplayArea; }
+layer_ok=0
+for _ in $(seq 1 20); do app_layer_ok && { layer_ok=1; break; }; sleep 1; done
+if [ "$layer_ok" = 0 ]; then
+  echo "display: app layer missing after a SystemUI restart, restarting Android once"
+  # stop/start restarts only the framework (tested on phone-eager-egret). A user build (Google Play) has no su.
+  if [ "$(adb -s "emulator-$PORT" shell getprop ro.build.type 2>/dev/null | tr -d '[:space:]')" = user ]; then
+    adb -s "emulator-$PORT" reboot >/dev/null 2>&1 || true
+  else
+    adb -s "emulator-$PORT" shell su 0 sh -c "'stop; start'" >/dev/null 2>&1 || true
+  fi
+  for _ in $(seq 1 60); do boot_completed || break; sleep 1; done
+  for _ in $(seq 1 600); do sleep 1; boot_completed && break; kill -0 "$EMU_PID" 2>/dev/null || break; done
+  for _ in $(seq 1 20); do app_layer_ok && { layer_ok=1; break; }; sleep 1; done
+  if [ "$layer_ok" = 1 ]; then echo "display: fixed"; echo restarted > "$BOOT_NOTE"; else echo "display: app layer still missing"; echo still_missing > "$BOOT_NOTE"; fi
 fi
 
 hide_anr_dialogs

@@ -439,8 +439,16 @@ async function requireRoot(feature) {
 
 // The background stop and boot of POST /system/writable.
 let systemRestart;
+// What boot.sh's empty home screen check did on the last boot: "restarted" or "still_missing", else
+// undefined. boot.sh explains the race. Emuly writes it into the phone's events for users and agents.
+let bootNote;
+const BOOT_NOTES = ["restarted", "still_missing"];
+async function readBootNote() {
+  const text = (await readFile(join(ROOT, ".boot-note"), "utf8").catch(() => "")).trim();
+  return BOOT_NOTES.includes(text) ? text : undefined;
+}
 function pushBoot(ok) {
-  if (bootAttempt) void events.send(ok ? "boot.ready" : "boot.failed", { attempt: bootAttempt });
+  if (bootAttempt) void events.send(ok ? "boot.ready" : "boot.failed", { attempt: bootAttempt, ...(bootNote ? { note: bootNote } : {}) });
 }
 
 const SCREENSHOT_REUSE_MS = 1_000;
@@ -471,7 +479,7 @@ const talkback = createTalkback({ adb, adbPath: ADB, espeakApk: join(ROOT, "runn
   keepReading: () => recorder.recording() });
 
 const routes = {
-  "GET /health": async () => ({ ok: true, version: RUNNER_VERSION, key: await runnerKey.fingerprint(), scripts: SCRIPTS_VERSION, capabilities: ["appsInventory", "apkUpload", "urlInstall", "appLaunch", "clipboard", "adbPassthrough", "adbFiles", "unicodeText", "links", "netCheck", "sharedStream", "directStream", "agentStream", "directUpload", "directChunk", "pushEvents", "frameGrid", "screenshotScale", "fileFetch", "uiTree", "egress", "appReset", "systemWrite", "talkback"], play_store: await playStoreImage(), avd: "t", api_level: 36, booted: await booted(),
+  "GET /health": async () => ({ ok: true, version: RUNNER_VERSION, key: await runnerKey.fingerprint(), scripts: SCRIPTS_VERSION, capabilities: ["appsInventory", "apkUpload", "urlInstall", "appLaunch", "clipboard", "adbPassthrough", "adbFiles", "unicodeText", "links", "netCheck", "sharedStream", "directStream", "agentStream", "directUpload", "directChunk", "pushEvents", "frameGrid", "screenshotScale", "fileFetch", "uiTree", "egress", "appReset", "systemWrite", "talkback"], play_store: await playStoreImage(), avd: "t", api_level: 36, booted: await booted(), ...(bootNote ? { boot_note: bootNote } : {}),
     busy: { viewers: scrcpy.viewers(), links: links.count(), work: requestsInFlight + lifecycleWork + fetches.active() + (adbBusy ? 1 : 0) + (boot || stopping ? 1 : 0),
       idle_ms: Date.now() - lastRequestAt } }),
 
@@ -481,11 +489,13 @@ const routes = {
     if (typeof attempt === "string" && attempt.length <= 40) bootAttempt = attempt;
     return boot ??= exclusive(async () => {
       const start = Date.now();
+      bootNote = undefined;
       // A new emulator makes every open scrcpy session invalid.
       scrcpy.closeAll();
       const operation = typeof diagnosticOperation === "string" && /^[a-f0-9]{32}$/.test(diagnosticOperation) ? diagnosticOperation : undefined;
       await run("bash", [join(ROOT, "scripts", "boot.sh")], { timeout: 600000,
         env: { ...process.env, EMULY_DIAGNOSTICS: operation ? "1" : "0", PH_OPERATION_ID: operation ?? "disabled" } });
+      bootNote = await readBootNote();
       apps.resume();
       talkback.reset();
       // A new emulator has no adb reverse rules. Put back the links of this runner.
@@ -493,7 +503,7 @@ const routes = {
       await applyUdpRules().catch(() => {});
       // Saved CA certs live in a tmpfs on the phone, so each boot puts them back (system-write.mjs).
       await system.apply().catch(error => console.log(`system: CA certs not applied: ${error.status ? error.message : "error"}`));
-      return { booted: await booted(), seconds: Math.round((Date.now() - start) / 1000) };
+      return { booted: await booted(), seconds: Math.round((Date.now() - start) / 1000), ...(bootNote ? { note: bootNote } : {}) };
     }).then(result => { pushBoot(result.booted); return result; }, error => { pushBoot(false); throw error; })
       .finally(() => { boot = undefined; });
   },

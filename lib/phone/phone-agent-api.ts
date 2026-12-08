@@ -1,5 +1,6 @@
 import { parsePhoneError } from "./phone-response.ts";
 import "server-only";
+import { bootNoteView } from "./boot-finish.ts";
 import { NO_STORE, InputError, bad, errorResponse, inputReply, json, withField } from "../http.ts";
 import { INLINE_MAX, TALKBACK_ACTIONS, TALKBACK_RATE, talkbackRatePercent } from "../../phone/runner/contracts.mjs";
 import { idleStopAt } from "./idle-stop.ts";
@@ -26,7 +27,7 @@ import { writableSystemView } from "./phone-system-api.ts";
 import { NOT_HEADING_TO_READY, phoneStage, type PhoneFacts, type PhoneStage } from "./phone-stage.ts";
 
 type Identity = { id: number; login?: string; authKind?: "session" | "agent"; agentKeyId?: number };
-type PhoneView = Pick<Phone, "id" | "name" | "state" | "android_state" | "idle_timeout_min"> & Partial<Pick<Phone, "codespace_name" | "last_activity_at" | "android_started_at" | "last_started_at" | "keeping" | "state_detail" | "setup_failed" | "created_at" | "android_ready_at">> & { device_preset?: string; play_store?: number; location?: string | null; writable_system?: number; writable_system_at?: string | null };
+type PhoneView = Pick<Phone, "id" | "name" | "state" | "android_state" | "idle_timeout_min"> & Partial<Pick<Phone, "codespace_name" | "last_activity_at" | "android_started_at" | "last_started_at" | "keeping" | "state_detail" | "setup_failed" | "created_at" | "android_ready_at" | "boot_note">> & { device_preset?: string; play_store?: number; location?: string | null; writable_system?: number; writable_system_at?: string | null };
 // status, mark and notes are frequent and change nothing outside the recording: no Activity line.
 const QUIET_RECORDING_ACTIONS = new Set<RecordingAction>(["status", "mark", "notes"]);
 const RECORDING_LABELS: Record<Exclude<RecordingAction, "status" | "mark" | "notes">, string> = {
@@ -235,6 +236,8 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
     browser_url: browserUrl(baseUrl(), stored.id),
     // Only while -writable-system is on: the flag and its warnings. Absent when off.
     ...writableSystemView(stored),
+    // Only after a boot where Android restarted for an empty home screen (phone/scripts/boot.sh explains the race).
+    ...bootNoteView(stored.boot_note),
   });
   const record = async (identity: Identity, id: string, args: string[], exitCode: number, note: string | null) => {
     try { await log?.({ userId: identity.id, phoneId: id, args, agentKeyId: identity.agentKeyId, exitCode, note }); } catch {}

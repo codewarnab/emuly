@@ -122,8 +122,8 @@ test("migrations preserve v1 phones, credentials, sessions and history; defaults
       phone_id: "phone-bbbb", display_name: "phone-bbbb", outcome: "unconfirmed", requested_at: "2026-11-02",
     });
     assert.deepEqual(database.prepare("SELECT * FROM users").get(), user);
-    const { idle_timeout_min, cores, retention_min, stop_reason, android_state, android_started_at, android_error, agent_device_token_hash, last_activity_at, device_preset, provider_idle_min, location, diagnostic_run_id, runner_version, android_ready_at, display_size, writable_system, writable_system_at, play_store, ...preserved } = database.prepare("SELECT * FROM phones WHERE id = 'phone-aaaa'").get()!;
-    assert.deepEqual([android_state, android_started_at, android_error, agent_device_token_hash, last_activity_at, device_preset, provider_idle_min, location, diagnostic_run_id, runner_version, android_ready_at, display_size, writable_system, writable_system_at, play_store], ["idle", null, null, null, null, "generic", null, null, null, null, null, null, 0, null, 0]);
+    const { idle_timeout_min, cores, retention_min, stop_reason, android_state, android_started_at, android_error, agent_device_token_hash, last_activity_at, device_preset, provider_idle_min, location, diagnostic_run_id, runner_version, android_ready_at, display_size, writable_system, writable_system_at, play_store, boot_note, ...preserved } = database.prepare("SELECT * FROM phones WHERE id = 'phone-aaaa'").get()!;
+    assert.deepEqual([android_state, android_started_at, android_error, agent_device_token_hash, last_activity_at, device_preset, provider_idle_min, location, diagnostic_run_id, runner_version, android_ready_at, display_size, writable_system, writable_system_at, play_store, boot_note], ["idle", null, null, null, null, "generic", null, null, null, null, null, null, 0, null, 0, null]);
     assert.equal(stop_reason, null);
     const tokenColumn = database.prepare("PRAGMA table_info(phones)").all().find(row => row.name === "agent_device_token_hash");
     assert.deepEqual({ type: tokenColumn?.type, notnull: tokenColumn?.notnull, dflt_value: tokenColumn?.dflt_value },

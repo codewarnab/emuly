@@ -3,6 +3,25 @@ import { transaction } from "../data/async-database.ts";
 
 export const BOOT_FAILED_DETAIL = "Android boot failed. Retry boot.";
 
+/**
+ * What boot.sh's empty home screen check did (phone/scripts/boot.sh explains the race):
+ * "restarted" when Android restarted once and the home screen came back, "still_missing" when it did not.
+ */
+export type BootNote = "restarted" | "still_missing";
+export const BOOT_NOTES: readonly BootNote[] = ["restarted", "still_missing"];
+export const BOOT_NOTE_MESSAGES: Record<BootNote, string> = {
+  restarted: "Android restarted once during boot: SystemUI started too slowly on the busy first boot, so the home screen was empty. The restart fixed it.",
+  still_missing: "The home screen may be empty: SystemUI started too slowly on the busy first boot, and one Android restart did not fix it. Stop and start the phone.",
+};
+/** The agent API field: absent after a normal boot. */
+export function bootNoteView(value: unknown) {
+  const note = parseBootNote(value);
+  return note ? { boot_note: { code: note, message: BOOT_NOTE_MESSAGES[note] } } : {};
+}
+export function parseBootNote(value: unknown): BootNote | undefined {
+  return BOOT_NOTES.includes(value as BootNote) ? value as BootNote : undefined;
+}
+
 export type BootOutcome = {
   userId: number;
   id: string;
@@ -11,6 +30,8 @@ export type BootOutcome = {
   booted: boolean;
   /** Start of the first try, for "took N s"; a retry that joins a running boot keeps it. */
   firstStarted?: string;
+  /** From the runner; written as its own event so users and agents see why the boot took longer. */
+  note?: BootNote;
 };
 
 /**
@@ -27,17 +48,19 @@ export async function finishBoot(database: Client, outcome: BootOutcome, now: nu
   const state = booted ? "ready" : "failed";
   return transaction(database, async queries => {
     // Android ready starts the idle clock, so a new phone does not count as idle at once.
-    const result = await queries.execute({ sql: `UPDATE phones SET android_state = ?, android_error = ?,
+    const result = await queries.execute({ sql: `UPDATE phones SET android_state = ?, android_error = ?, boot_note = ?,
       last_activity_at = CASE WHEN ? THEN ? ELSE last_activity_at END,
       android_ready_at = CASE WHEN ? THEN ? ELSE android_ready_at END
       WHERE user_id = ? AND id = ? AND state = 'running' AND android_state = 'booting' AND android_started_at = ?`,
-    args: [state, booted ? null : BOOT_FAILED_DETAIL, booted ? 1 : 0, new Date(now).toISOString(),
+    args: [state, booted ? null : BOOT_FAILED_DETAIL, outcome.note ?? null, booted ? 1 : 0, new Date(now).toISOString(),
       booted ? 1 : 0, new Date(now).toISOString(), userId, id, attempt] });
     if (result.rowsAffected) {
       const took = Math.round((now - Date.parse(outcome.firstStarted ?? attempt)) / 1000);
       const message = booted ? `Android ready (took ${took} s)` : `Android boot failed: ${BOOT_FAILED_DETAIL}`;
       await queries.execute({ sql: "INSERT INTO events (user_id, phone_id, ts, kind, message) VALUES (?, ?, ?, ?, ?)",
         args: [userId, id, new Date(now).toISOString(), booted ? "step" : "error", redact(message)] });
+      if (outcome.note) await queries.execute({ sql: "INSERT INTO events (user_id, phone_id, ts, kind, message) VALUES (?, ?, ?, ?, ?)",
+        args: [userId, id, new Date(now).toISOString(), outcome.note === "restarted" ? "step" : "error", BOOT_NOTE_MESSAGES[outcome.note]] });
       return "applied";
     }
     const row = (await queries.execute({ sql: "SELECT 1 FROM phones WHERE user_id = ? AND id = ? AND android_state = ? AND android_started_at = ?",

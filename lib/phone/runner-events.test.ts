@@ -52,6 +52,18 @@ test("boot.ready from the phone, for the current attempt, marks it ready after /
   assert.equal(step.message, "Android ready (took 90 s)");
 });
 
+test("a boot that restarted Android for an empty home screen says so in the phone's events", async () => {
+  const client = await database();
+  await handleRunnerEvent(request({ type: "boot.ready", attempt: ATTEMPT, note: "restarted" }), deps(client));
+  const messages = (await client.execute("SELECT message FROM events WHERE phone_id = 'p1' ORDER BY id")).rows.map(row => String(row.message));
+  assert.equal(messages.length, 2);
+  assert.match(messages[1]!, /^Android restarted once during boot: SystemUI started too slowly/);
+  // An unknown note is ignored, never stored.
+  const other = await database();
+  await handleRunnerEvent(request({ type: "boot.ready", attempt: ATTEMPT, note: "<b>x</b>" }), deps(other));
+  assert.equal((await other.execute("SELECT count(*) AS n FROM events")).rows[0]!.n, 1);
+});
+
 test("a false boot.ready: /health says Android is not up, so nothing changes", async () => {
   const client = await database();
   const response = await handleRunnerEvent(request({ type: "boot.ready", attempt: ATTEMPT }), deps(client, { booted: false }));
