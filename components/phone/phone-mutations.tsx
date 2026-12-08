@@ -99,7 +99,7 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
         <label className={s.settingToggle} htmlFor="new-phone-play-store">
           <span><b>Google Play <InfoTip label="About Google Play phones">
             Sign in with Google to get apps. Some developer tools do not work on this phone.
-          </InfoTip></b><small>Install apps from the Play Store.</small></span>
+          </InfoTip><span className={s.tag}>Experimental</span></b><small>Install apps from the Play Store.</small></span>
           <input id="new-phone-play-store" type="checkbox" role="switch" className={s.switch} name="playStore" value="1" />
         </label>
         <IdleTimeoutField name="idleTimeoutMin" defaultValue={options.settings.default_idle_min ?? 30} />
