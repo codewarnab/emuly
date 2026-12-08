@@ -23,6 +23,20 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-08", version: "2.1",
+    title: "Google Play phones and a live feed for agents",
+    tags: ["Agents", "CLI", "Speed"],
+    summary: "Phones can now have the Play Store, and agents can watch the screen live.",
+    highlights: [
+      ["Google Play phones", "let you sign in with Google and install apps",
+        "Make a new Emuly phone with Google Play (emuly create --play-store). Open the Play Store and tell me how to sign in."],
+      ["Live feed", "gives your agent the phone screen as live video with emuly stream",
+        "Watch my Emuly phone's live feed with emuly stream for 10 seconds while you open Settings. Tell me what you saw."],
+      ["Lighter phones", "use about 9 GB of storage instead of 20 GB"],
+      ["Screenshots", "now copy to the clipboard"],
+    ],
+  },
+  {
     date: "2026-12-06", version: "2.0",
     title: "TalkBack, natural voice and API discovery",
     tags: ["Agents", "CLI", "Accessibility"],
