@@ -225,9 +225,23 @@ fi
 # pays less than 1 s. A phone without it restarts Android once; the second boot is warm and passes.
 # The marker file BOOT_NOTE tells the runner, which tells Emuly: the event log shows the restart
 # to the user, and agents read it from the phone's events.
-app_layer_ok() { adb -s "emulator-$PORT" shell dumpsys SurfaceFlinger --list 2>/dev/null | grep -q DefaultTaskDisplayArea; }
-layer_ok=0
-for _ in $(seq 1 20); do app_layer_ok && { layer_ok=1; break; }; sleep 1; done
+# No false restarts: only a clear answer counts. "missing" needs a dumpsys that worked and listed
+# at least 10 layers without the app layer. A failed, slow or empty adb call is "unknown" and
+# never triggers a restart. We restart only after 5 "missing" answers and no "ok" in 20 s.
+app_layer_state() {
+  local list
+  list=$(timeout 5 adb -s "emulator-$PORT" shell dumpsys SurfaceFlinger --list 2>/dev/null) || { echo unknown; return; }
+  if printf '%s' "$list" | grep -q DefaultTaskDisplayArea; then echo ok
+  elif [ "$(printf '%s\n' "$list" | grep -c .)" -ge 10 ]; then echo missing
+  else echo unknown; fi
+}
+app_layer_ok() { [ "$(app_layer_state)" = ok ]; }
+layer_ok=0; missing=0
+for _ in $(seq 1 20); do
+  case "$(app_layer_state)" in ok) layer_ok=1; break ;; missing) missing=$((missing + 1)) ;; esac
+  sleep 1
+done
+[ "$layer_ok" = 0 ] && [ "$missing" -lt 5 ] && { echo "display: check gave no clear answer ($missing missing), no restart"; layer_ok=1; }
 if [ "$layer_ok" = 0 ]; then
   echo "display: app layer missing after a SystemUI restart, restarting Android once"
   # stop/start restarts only the framework (tested on phone-eager-egret). A user build (Google Play) has no su.
@@ -237,7 +251,8 @@ if [ "$layer_ok" = 0 ]; then
     adb -s "emulator-$PORT" shell su 0 sh -c "'stop; start'" >/dev/null 2>&1 || true
   fi
   for _ in $(seq 1 60); do boot_completed || break; sleep 1; done
-  for _ in $(seq 1 600); do sleep 1; boot_completed && break; kill -0 "$EMU_PID" 2>/dev/null || break; done
+  # The runner stops boot.sh after 600 s, so the second boot must end by 570 s of this script.
+  while [ "$SECONDS" -lt 570 ]; do sleep 1; boot_completed && break; kill -0 "$EMU_PID" 2>/dev/null || break; done
   for _ in $(seq 1 20); do app_layer_ok && { layer_ok=1; break; }; sleep 1; done
   if [ "$layer_ok" = 1 ]; then echo "display: fixed"; echo restarted > "$BOOT_NOTE"; else echo "display: app layer still missing"; echo still_missing > "$BOOT_NOTE"; fi
 fi
