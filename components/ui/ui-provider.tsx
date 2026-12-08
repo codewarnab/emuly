@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import s from "@/components/interaction.module.css";
+import { Dialog } from "@/components/ui/dialog";
 type ToastItem = { id: number; message: string };
 type GhostItem = { id: number; message: string; top: number; left: number; width: number };
 type Remove = (id: number, ghost?: Omit<GhostItem, "id">) => void;
@@ -25,6 +26,12 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const remove = useCallback<Remove>((id, ghost) => {
     setToasts(items => items.filter(item => item.id !== id));
     if (ghost) setGhosts(items => [...items.filter(item => item.id !== id), { id, ...ghost }]);
+  }, []);
+  const [manualCopy, setManualCopy] = useState<string | null>(null);
+  useEffect(() => {
+    const open = (event: Event) => setManualCopy((event as CustomEvent<string>).detail);
+    window.addEventListener(MANUAL_COPY_EVENT, open);
+    return () => window.removeEventListener(MANUAL_COPY_EVENT, open);
   }, []);
   const clearGhost = useCallback((id: number) => setGhosts(items => items.filter(item => item.id !== id)), []);
 
@@ -67,7 +74,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     {toasts.map(item => <div className={s.toastSlot} key={item.id} data-toast-id={item.id}>
       <Toast {...item} remove={remove} />
     </div>)}
-  </div></ToastContext>;
+  </div>{manualCopy !== null && <ManualCopy text={manualCopy} close={() => setManualCopy(null)} notify={notify} />}</ToastContext>;
 }
 
 function Toast({ id, message, remove }: ToastItem & { remove: Remove }) {
@@ -118,7 +125,40 @@ function ToastGhost({ id, message, top, left, width, clear }: GhostItem & { clea
   </div>;
 }
 
+const MANUAL_COPY_EVENT = "emuly:manual-copy";
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** Older copy path. It works in some embedded browsers that block navigator.clipboard. */
+function copyWithSelection(text: string) {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+  document.body.append(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch { ok = false; }
+  area.remove();
+  return ok;
+}
+
+/** Copies the text. When the browser blocks both copy paths, it opens a dialog with the text selected. */
 export async function copyText(text: string, notify: (message: string) => void, label = "Copied") {
   try { await navigator.clipboard.writeText(text); notify(`${label}.`); return true; }
-  catch { notify("Copy unavailable. Select the text and copy it manually."); return false; }
+  catch {
+    if (copyWithSelection(text)) { notify(`${label}.`); return true; }
+    window.dispatchEvent(new CustomEvent(MANUAL_COPY_EVENT, { detail: text }));
+    return false;
+  }
+}
+
+function ManualCopy({ text, close, notify }: { text: string; close: () => void; notify: (message: string) => void }) {
+  const area = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { const node = area.current; if (node) { node.focus(); node.select(); } }, []);
+  return <Dialog title="Copy it yourself" close={close}>
+    <p className={s.manualCopyNote}>This browser blocked the copy button. The text is selected. Press <kbd>{isMac() ? "⌘" : "Ctrl"}</kbd> + <kbd>C</kbd> to copy it.</p>
+    <textarea ref={area} className={s.manualCopyText} readOnly value={text} aria-label="Text to copy" rows={Math.min(8, text.split("\n").length + 1)}
+      onFocus={event => event.target.select()}
+      onCopy={() => { notify("Copied."); setTimeout(close, 150); }} />
+  </Dialog>;
 }

@@ -36,16 +36,14 @@ export function CopyButton({ text, label = "Copy", toast = "Copied", description
   className?: string;
   prepareSetupPrompt?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [pending, setPending] = useState(false);
-  const [setupPrompt, setSetupPrompt] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const notify = useToast();
   useEffect(() => () => clearTimeout(timer.current), []);
-  const done = () => { setFailed(false); setCopied(true); clearTimeout(timer.current); timer.current = setTimeout(() => setCopied(false), 2500); };
+  const done = () => { setCopied(true); clearTimeout(timer.current); timer.current = setTimeout(() => setCopied(false), 2500); };
   async function copyPlain() {
-    if (await copyText(text, notify, toast)) done(); else setFailed(true);
+    if (await copyText(text, notify, toast)) done();
   }
 
   // The setup prompt carries a one-time setup code, so it asks the server for a fresh one on each click.
@@ -57,10 +55,9 @@ export function CopyButton({ text, label = "Copy", toast = "Copied", description
       let early = false;
       try { early = await copyPending(fresh.then(f => f.prompt)); } catch { early = false; }
       const { prompt, device } = await fresh;
-      setSetupPrompt(prompt);
       if (early) { notify(`${device ? DEVICE_COPY_TOAST : SETUP_COPY_TOAST}.`); done(); }
       else if (await copyText(prompt, notify, device ? DEVICE_COPY_TOAST : SETUP_COPY_TOAST)) done();
-      else setFailed(true);
+     ;
     }
     catch (error) { notify(error instanceof Error ? error.message : "Could not make a setup code."); }
     finally { setPending(false); }
@@ -69,7 +66,7 @@ export function CopyButton({ text, label = "Copy", toast = "Copied", description
   const state = pending ? "pending" : copied ? "copied" : "idle";
   // Icon and label swap with a short blur and slide (after fancy's and SmoothUI's copy buttons).
   // Both labels sit in one grid cell, so the button keeps its width when the text changes.
-  return <><Button tiny className={`${s.copyButton} ${className ?? ""}`} data-state={state} aria-label={description ?? label} aria-busy={pending || undefined} disabled={pending} onClick={prepareSetupPrompt ? copySetup : copyPlain}>
+  return <Button tiny className={`${s.copyButton} ${className ?? ""}`} data-state={state} aria-label={description ?? label} aria-busy={pending || undefined} disabled={pending} onClick={prepareSetupPrompt ? copySetup : copyPlain}>
     <span className={s.copyIcons} aria-hidden="true">
       <svg className={s.copyIconIdle} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
       <svg className={s.copyIconDone} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path pathLength="1" d="M4 12.5 9 17.5 20 6.5" /></svg>
@@ -79,5 +76,5 @@ export function CopyButton({ text, label = "Copy", toast = "Copied", description
       <span className={s.copyLabelIdle}>{label}</span>
       <span className={s.copyLabelDone}>{pending ? "Preparing…" : "Copied"}</span>
     </span>
-  </Button>{failed && <label className={s.copyFallback}>Copy this text manually<textarea readOnly value={setupPrompt ?? text} aria-label="Text to copy manually" onFocus={event => event.target.select()} /></label>}</>;
+  </Button>;
 }
