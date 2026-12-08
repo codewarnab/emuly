@@ -15,9 +15,6 @@ import { DEFAULT_DEVICE_PRESET, DEVICE_PRESETS, devicePreset } from "@/lib/share
 import type { Usage } from "@/lib/data/usage";
 import s from "@/components/console.module.css";
 
-// Off until the Google Play prebuild is set up (no prebuild: a slow first start).
-const SHOW_PLAY_STORE_TOGGLE = false;
-
 export function PhoneMutation({ id, state }: { id: string; state: string }) {
   const [, action, pending] = usePhoneAction();
   const operation = state === "stopped" || state === "error" || state === "needsyou" ? "start" : "stop";
@@ -99,13 +96,12 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
         </fieldset>
         {/* Fixed when the phone is made: a Google Play phone has its own image (docs/play-store-plan.md). */}
         {/* htmlFor: the InfoTip button is also labelable, so without it a click on the text goes to that button. */}
-        {/* Hidden until the phone-playstore prebuild exists; the API and CLI still take play_store. */}
-        {SHOW_PLAY_STORE_TOGGLE && <label className={s.settingToggle} htmlFor="new-phone-play-store">
+        <label className={s.settingToggle} htmlFor="new-phone-play-store">
           <span><b>Google Play <InfoTip label="About Google Play phones">
             Sign in with Google to get apps. Some developer tools do not work on this phone.
           </InfoTip><span className={s.tag}>Experimental</span></b><small>Install apps from the Play Store.</small></span>
           <input id="new-phone-play-store" type="checkbox" role="switch" className={s.switch} name="playStore" value="1" />
-        </label>}
+        </label>
         <IdleTimeoutField name="idleTimeoutMin" defaultValue={options.settings.default_idle_min ?? 30} />
         <div className={s.createFoot}>
           <p className={s.createHint}>
