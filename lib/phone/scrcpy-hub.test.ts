@@ -131,6 +131,17 @@ test("flow control: acks do not count toward the input rate limit", async () => 
   hub.closeAll();
 });
 
+test("flow control: a large message that says ack still counts toward the rate limit", async () => {
+  const { hub, sessions } = setup();
+  const viewer = new FakeSocket();
+  hub.attach(viewer, "auto"); await flush();
+  sessions[0]!.video(CONFIG, 1);
+  const padded = JSON.stringify({ type: "ack", pts: 1, pad: "x".repeat(8_000) });
+  for (let i = 0; i < 300 && viewer.readyState === 1; i++) viewer.emit("message", Buffer.from(padded), false);
+  assert.notEqual(viewer.readyState, 1);
+  hub.closeAll();
+});
+
 test("viewers that join at the same time share one start and one reset", async () => {
   const { hub, sessions } = setup();
   const first = new FakeSocket();

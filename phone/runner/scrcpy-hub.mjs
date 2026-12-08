@@ -198,12 +198,19 @@ export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLing
       if (closed || !ready) return;
       try {
         if (binary || data.length > 16_384) return viewer.close();
+        // Acks come with every frame, so they do not count toward the input rate limit. Only a
+        // short message can be an ack (the longest, with spaces and a u64 pts, is about 44 bytes):
+        // a large one counts toward the limit before it is parsed.
+        const overLimit = () => {
+          if (now() - window >= 1000) { count = 0; window = now(); }
+          return ++count > 240 || entry.session.writableLength > 65_536;
+        };
+        const small = data.length < 64;
+        if (!small && overLimit()) return viewer.close();
         // Parsed, not matched as text: clients format JSON differently (Python adds spaces).
         const input = JSON.parse(data.toString());
-        // Acks come with every frame, so they do not count toward the input rate limit.
-        if (input?.type === "ack") { ack(Number(input.pts)); return; }
-        if (now() - window >= 1000) { count = 0; window = now(); }
-        if (++count > 240 || entry.session.writableLength > 65_536) return viewer.close();
+        if (input?.type === "ack") { if (small) ack(Number(input.pts)); return; }
+        if (small && overLimit()) return viewer.close();
         if (input.type === "ping" && Number.isFinite(input.time)) {
           viewer.json({ type: "pong", time: input.time, server: now(), inputAccepted, capabilities });
           inputAccepted = false;
