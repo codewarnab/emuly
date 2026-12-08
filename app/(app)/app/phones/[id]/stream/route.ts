@@ -1,7 +1,8 @@
 import { asyncDb } from "../../../../../../lib/data/async-db";
 import { crossOrigin } from "../../../../../../lib/auth/origin";
 import { takeSharedStreamTicket } from "../../../../../../lib/phone/shared-stream-ticket";
-import { relayStream } from "../../../../../../lib/phone/stream-relay";
+import { relayStream, RELAY_DEADLINE_MS } from "../../../../../../lib/phone/stream-relay";
+import { BROWSER_QUALITIES, feedQuality } from "../../../../../../lib/phone/feed-quality";
 
 // TODO: move this relay off Vercel to a Cloudflare Worker. It is the video path for networks that
 // block *.app.github.dev (for example Reliance Jio DNS), so it cannot go away. On Vercel each viewer
@@ -17,6 +18,6 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   if (crossOrigin(request, "session", { requireOrigin: true })) return new Response(null, { status: 403 });
   const ticket = await takeSharedStreamTicket(asyncDb(), url.searchParams.get("ticket") ?? "", id, origin, request.headers.get("cookie") ?? "");
   if (!ticket) return new Response(null, { status: 403 });
-  const quality = ["auto", "sharp", "saver"].includes(url.searchParams.get("quality") ?? "") ? url.searchParams.get("quality")! : "auto";
-  return relayStream({ userId: ticket.userId, id, sessionId: ticket.sessionId, query: new URLSearchParams({ quality }) });
+  const quality = feedQuality(url.searchParams.get("quality"), BROWSER_QUALITIES) ?? "auto";
+  return relayStream({ userId: ticket.userId, id, sessionId: ticket.sessionId, query: new URLSearchParams({ quality }), deadlineMs: RELAY_DEADLINE_MS });
 }

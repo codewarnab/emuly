@@ -75,3 +75,11 @@ test("relay URLs follow the server scheme, and the relay query falls back to saf
   assert.deepEqual(relayOptions(new URLSearchParams("quality=native&control=0")), { quality: "bot", control: false });
   assert.deepEqual(relayOptions(new URLSearchParams("quality=auto")), { quality: "auto", control: true });
 });
+
+test("a JSON content type with an empty body still means the defaults", async () => {
+  const { api } = setup();
+  const request = new Request("https://emuly.example/v1/phones/ph_a/stream-ticket", { method: "POST", headers: { "content-type": "application/json" } });
+  const response = await api.ticket(request, "ph_a");
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).quality, "bot");
+});

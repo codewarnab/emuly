@@ -6,6 +6,7 @@ import { phoneNotReady } from "./phone-not-ready.ts";
 import { runnerUpdateMessage } from "./phone-response.ts";
 import type { PhoneFacts } from "./phone-stage.ts";
 import type { AgentTicketInput } from "./direct-ticket.ts";
+import { AGENT_QUALITIES, feedQuality, type AgentQuality } from "./feed-quality.ts";
 
 /**
  * The live feed for agents (docs/live-feed-plan.md, option A; protocol in content/skills/emuly-playbook/references/tasks/live-feed.md).
@@ -16,8 +17,7 @@ import type { AgentTicketInput } from "./direct-ticket.ts";
  * - relay: `wss://<emuly>/v1/phones/{id}/stream`, when the direct port is off or not public in time.
  *   The agent sends its key as a Bearer header on the upgrade. Vercel ends it after RELAY_MAX_S.
  */
-export const AGENT_QUALITIES = ["bot", "saver", "auto"] as const;
-export type AgentQuality = typeof AGENT_QUALITIES[number];
+export { AGENT_QUALITIES, type AgentQuality } from "./feed-quality.ts";
 /** The relay route closes each socket before Vercel's 300 s function limit. */
 export const RELAY_MAX_S = 280;
 export const STREAM_PROTOCOL = 1;
@@ -90,18 +90,18 @@ export function createAgentStreamApi({ user, phone, capabilities, direct, baseUr
 
 type FeedOptions = { quality: AgentQuality; control: boolean };
 
-/** The body is optional: no body (or no content type) means the defaults, bot quality with control. */
+/** The body is optional: an empty body (with or without a content type) means the defaults, bot quality with control. */
 async function readOptions(request: Request): Promise<FeedOptions | Response> {
-  const hasBody = request.headers.get("content-type") !== null || (request.headers.get("content-length") ?? "0") !== "0";
-  if (!hasBody) return { quality: "bot", control: true };
+  if (!(await request.clone().text()).trim()) return { quality: "bot", control: true };
   const body = await readJsonObject(request, FIELDS);
   if (body.response) return body.response;
   const { quality = "bot", control = true } = body.value;
-  if (typeof quality !== "string" || !(AGENT_QUALITIES as readonly string[]).includes(quality)) {
+  const checked = feedQuality(quality, AGENT_QUALITIES);
+  if (!checked) {
     return json({ error: "invalid_input", message: `quality must be one of: ${AGENT_QUALITIES.join(", ")}.`, field: "quality", allowed: AGENT_QUALITIES }, 400);
   }
   if (typeof control !== "boolean") return json({ error: "invalid_input", message: "control must be true or false.", field: "control" }, 400);
-  return { quality: quality as AgentQuality, control };
+  return { quality: checked, control };
 }
 
 /** The relay feed URL on this Emuly server: same host, ws(s) scheme. */
@@ -115,8 +115,7 @@ export function relayUrl(base: string, id: string, { quality, control }: FeedOpt
 
 /** Pure: the relay query, checked. Unknown values fall back to the defaults the ticket route uses. */
 export function relayOptions(query: URLSearchParams): FeedOptions {
-  const quality = query.get("quality") ?? "bot";
-  return { quality: (AGENT_QUALITIES as readonly string[]).includes(quality) ? quality as AgentQuality : "bot", control: query.get("control") !== "0" };
+  return { quality: feedQuality(query.get("quality"), AGENT_QUALITIES) ?? "bot", control: query.get("control") !== "0" };
 }
 
 /** Pure: the query for the runner's private /stream, from the client's relay query. */

@@ -4,12 +4,15 @@ import type { RawData } from "ws";
 import { runnerStream } from "./phone-runner.ts";
 import { messageSize, relayMeter } from "./relay-meter.ts";
 
-/** Each socket closes before Vercel's 300 s function limit; the client reconnects (code 1012). */
-const RELAY_DEADLINE_MS = 280_000;
+/**
+ * The Vercel routes pass this: each socket closes before Vercel's 300 s function limit, and the
+ * client reconnects (code 1012). The Node server (agent-feed-upgrade.ts) has no such limit and passes none.
+ */
+export const RELAY_DEADLINE_MS = 280_000;
 /** Client messages are acks and input: text, small. */
 export const FEED_CLIENT_MAX_PAYLOAD = 16_384;
 
-type FeedTarget = { userId: number; id: string; sessionId?: string; query: URLSearchParams };
+type FeedTarget = { userId: number; id: string; sessionId?: string; query: URLSearchParams; deadlineMs?: number };
 
 /**
  * Pipes one client WebSocket to the runner's private /stream through this Vercel function.
@@ -32,7 +35,7 @@ export async function relayStream(target: FeedTarget) {
  * Limits: client messages are text and at most 16 KiB (acks and input), and a client that falls
  * 4 MiB behind is closed, so a stuck client never holds video in this process's memory.
  */
-export async function openFeed({ userId, id, sessionId, query }: FeedTarget) {
+export async function openFeed({ userId, id, sessionId, query, deadlineMs }: FeedTarget) {
   const lease = await runnerStream(userId, id, sessionId);
   const connection = new WebSocket(`${lease.url}?${query}`, { headers: lease.headers, followRedirects: false,
     handshakeTimeout: 15_000, maxPayload: 8 * 1024 * 1024, perMessageDeflate: false });
@@ -44,14 +47,14 @@ export async function openFeed({ userId, id, sessionId, query }: FeedTarget) {
   const close = () => {
     if (closed) return;
     closed = true;
-    clearTimeout(deadline);
+    if (deadline) clearTimeout(deadline);
     meter.end();
     connection.terminate();
     client?.close(1012, "Reconnect");
     lease.signal.removeEventListener("abort", close);
     lease.release();
   };
-  const deadline = setTimeout(close, RELAY_DEADLINE_MS);
+  const deadline = deadlineMs ? setTimeout(close, deadlineMs) : undefined;
   lease.signal.addEventListener("abort", close, { once: true });
   connection.on("error", close);
   connection.on("close", close);
