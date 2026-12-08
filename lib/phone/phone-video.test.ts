@@ -79,7 +79,7 @@ test("native records at the real screen size; live viewers cannot ask for it", (
   // scrcpy max_size=0 means no size limit. The live view keeps its 1080 px limit.
   assert.deepEqual(qualities.native, [0, 60, 12_000_000]);
   assert.equal(Object.hasOwn(liveQualities, "native"), false);
-  assert.deepEqual(Object.keys(liveQualities), ["auto", "sharp", "saver"]);
+  assert.deepEqual(Object.keys(liveQualities), ["auto", "sharp", "saver", "bot"]);
 });
 
 test("scrcpy 5 session bit (63) never leaks into the key flag, the config flag or the PTS", () => {

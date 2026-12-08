@@ -2,7 +2,7 @@ import "server-only";
 import { PORTS, runnerHost } from "../../phone/runner/contracts.mjs";
 import { getAccessToken } from "../github/github-token.ts";
 import { makeDirectPortPublic, reopenDirectPort } from "../github/codespace-tunnel.ts";
-import { issueChunkTicket, issueDirectTicket } from "./direct-ticket.ts";
+import { issueAgentTicket, issueChunkTicket, issueDirectTicket, type AgentTicketInput } from "./direct-ticket.ts";
 import { claimLease, leaseHeld } from "../data/coordination.ts";
 import { logError } from "../shared/log-error.ts";
 
@@ -204,4 +204,15 @@ export async function directChunks(input: { userId: number; phoneId: string; cod
   if (!await waitForDirectPort(input.userId, input.codespaceName, input.boot, PUBLIC_WAIT_MS)) return undefined;
   const issued = issueChunkTicket(input);
   return issued ? { url: `https://${runnerHost(input.codespaceName, PORTS.DIRECT)}`, ...issued } : undefined;
+}
+
+/**
+ * The direct feed URL for an agent, with its one-time ticket in the query, or undefined when the
+ * agent must use the Vercel relay (direct port off for this user, or not public in time).
+ */
+export async function directAgentStream(input: AgentTicketInput & { boot?: string | null }): Promise<{ url: string; exp: number } | undefined> {
+  if (!directStreamEnabled(input.userId)) return undefined;
+  if (!await waitForDirectPort(input.userId, input.codespaceName, input.boot, PUBLIC_WAIT_MS)) return undefined;
+  const issued = issueAgentTicket(input);
+  return issued ? { url: `wss://${runnerHost(input.codespaceName, PORTS.DIRECT)}/agent?ticket=${issued.ticket}`, exp: issued.exp } : undefined;
 }

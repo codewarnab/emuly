@@ -1,6 +1,6 @@
 # Live feed for agents: implementation plan
 
-Status: draft, 8 Dec 2026. Nothing is built yet.
+Status: option A built on dev, 8 Dec 2026 (section 11). The B demo is not built yet.
 
 ## 1. Goal
 
@@ -74,11 +74,11 @@ Input options:
 ```
 agent (Python/Node)
   │  1. POST /v1/phones/<id>/stream-ticket   (Bearer EMULY_KEY)
-  │     ← { url: wss://<cs>-8791.app.github.dev/stream?ticket=…, expires_in: 30,
-  │         quality: "bot", width, height }
+  │     ← { url: wss://<cs>-8791.app.github.dev/agent?ticket=…, relay: false,
+  │         expires_in: 30, max_seconds: 1800, quality: "bot", control, protocol: 1 }
   │  2. WebSocket connect (direct port 8791, no Vercel in the path)
   │     ← config packet, last keyframe, live packets (17-byte header + H.264)
-  │     → {"t":"touch",...} / {"t":"key",...} / {"t":"keyframe"} / acks
+  │     → {"type":"touch",...} / {"type":"key",...} / {"type":"keyframe"} / acks
   ▼
 runner scrcpy-hub (one encoder, shared with browser viewers)
 ```
@@ -95,9 +95,9 @@ runner scrcpy-hub (one encoder, shared with browser viewers)
 
 - Auth: the bearer agent key with the phone scope. The route returns 409 if the phone is not `ready`.
 - Body (optional): `{ "quality": "bot" | "saver" | "auto", "control": true }`.
-- Reply: `{ url, expires_in, quality, width, height, protocol: 1 }`. When the direct port is off, the reply has `relay: true` and a relay URL. That URL has the 300 s limit.
+- Reply: `{ url, relay, expires_in, max_seconds, quality, control, protocol: 1 }`. The reply has no width and height: the decoder gives the frame size. When the direct port is off, the reply has `relay: true` and the URL `wss://<emuly>/v1/phones/{id}/stream`. The agent sends its key as a Bearer header there. That URL has the 280 s limit.
 
-The WebSocket protocol is the one the browser uses today, version 1. Document it in `docs/stream-protocol.md`:
+The WebSocket protocol is the one the browser uses today, version 1. It is documented for agents in `content/skills/emuly-playbook/references/tasks/live-feed.md`:
 
 - Server → agent: binary packets with a 17-byte header. Byte 0 holds flags (1 = key, 2 = config, 4 = audio). Bytes 1-8 are the pts (u64). Bytes 9-16 are the send time (f64).
 - Agent → server: JSON for touch, key, text, keyframe and ack.
@@ -154,3 +154,11 @@ Phase 2: `GET /v1/phones/{id}/frames?format=jpeg|gray&fps=15` returns a WebSocke
 - minitouch: https://github.com/openstf/minitouch
 - Delay from a browser player buffer: https://dev.to/joduchan/we-switched-simulator-streaming-to-h264-and-it-felt-worse-heres-how-we-fixed-the-latency-pk9
 - `adb input` cost: https://hackernoon.com/i-built-a-100x-faster-android-automation-tool-because-ai-agents-deserve-better
+
+## 11. What was built (8 Dec 2026)
+
+- Runner (`RUNNER_VERSION` 77, capability `agentStream`): the `bot` quality, the agent ticket (`verifyAgentTicket`, label `emuly-agent-ticket-v1`), `GET /agent` on port 8791 with a 30 min limit (close code 4002), and read-only viewers (`control: false`) in the hub. The hub now parses each message as JSON before it looks for an ack, because Python sends `{"type": "ack"}` with spaces.
+- Server: `POST /v1/phones/{id}/stream-ticket` (`lib/phone/agent-stream-api.ts`) and the agent relay `GET /v1/phones/{id}/stream`. The browser relay and the agent relay share `lib/phone/stream-relay.ts`.
+- Client: `emuly stream <phone>` (raw H.264 on stdout) and the Python example in the skill.
+- Live test on phone-cosmic-lynx, from the laptop over the direct port: first frame 1.2 s after the ticket; ping round trip 54 to 58 ms; a swipe or key to a large screen change took 550 to 1290 ms (this includes the Android animation). A read-only feed closed on a key press.
+- Not tested live yet: the agent relay and `emuly stream`. Both need an agent key for the local server.

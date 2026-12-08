@@ -1,11 +1,12 @@
-// The direct (public) port. It serves `GET /stream` as a WebSocket, `PUT /adb` (a large file
+// The direct (public) port. It serves `GET /stream` (browsers) and `GET /agent` (agents) as WebSockets, `PUT /adb` (a large file
 // for one adb command) and `PUT /app-installs/<id>/content` (one browser APK chunk, with CORS),
 // each with its own kind of signed ticket.
 // Every other request gets 404. With no valid phone key it does not listen (fail closed).
 import { PORTS, isCodespaceName } from "./contracts.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { CHUNK_TICKET_TTL_MS, createNonceStore, createRateLimiter, TICKET_TTL_MS, UPLOAD_TICKET_TTL_MS, verifyChunkTicket, verifyTicket, verifyUploadTicket } from "./direct-ticket.mjs";
+import { AGENT_FEED_MAX_MS, AGENT_TICKET_TTL_MS, CHUNK_TICKET_TTL_MS, createNonceStore, createRateLimiter, TICKET_TTL_MS, UPLOAD_TICKET_TTL_MS,
+  verifyAgentTicket, verifyChunkTicket, verifyTicket, verifyUploadTicket } from "./direct-ticket.mjs";
 import { APK_CHUNK_BYTES } from "./contracts.mjs";
 
 const KEY = /^[0-9a-f]{64}$/;
@@ -26,14 +27,14 @@ export async function readPhoneKey(file) {
 }
 
 /**
- * attach(client, quality, { audio }) connects an accepted socket to the shared video stream.
+ * attach(client, quality, { audio, control }) connects an accepted socket to the shared video stream.
  * upload(req, ticketPayload) runs one adb file command with the request body as the files and returns JSON.
  * chunk(operationId, bytes, offset, digest) stores one APK chunk of an Apps installation and returns its JSON view.
  * Returns { start, stop, revoke, clients, listening }.
  */
 export function createDirectServer({ ws, keyFile, port = /** @type {number} */ (PORTS.DIRECT), host = "127.0.0.1", attach, upload = /** @type {((req: any, ticket: any) => Promise<unknown>) | undefined} */ (undefined),
   chunk = /** @type {((id: string, bytes: Buffer, offset: number, digest: string) => Promise<unknown>) | undefined} */ (undefined),
-  maxViewers = 8, upgradesPerMinute = 20, uploadsPerMinute = 10, chunksPerMinute = 300, keyPollMs = 5_000, qualities = /** @type {Record<string, unknown>} */ ({ auto: true }), log = () => {} }) {
+  maxViewers = 8, upgradesPerMinute = 20, uploadsPerMinute = 10, chunksPerMinute = 300, keyPollMs = 5_000, agentMaxMs = AGENT_FEED_MAX_MS, qualities = /** @type {Record<string, unknown>} */ ({ auto: true }), log = () => {} }) {
   const nonces = createNonceStore();
   const allow = createRateLimiter({ max: upgradesPerMinute, windowMs: 60_000 });
   const allowUpload = createRateLimiter({ max: uploadsPerMinute, windowMs: 60_000 });
@@ -133,20 +134,39 @@ export function createDirectServer({ ws, keyFile, port = /** @type {number} */ (
     }
   }
 
+  // Each socket path: how to check its ticket, the ticket lifetime (for revoke), and the attach options.
+  const streamPaths = {
+    "/stream": {
+      verify: (ticket, req) => verifyTicket(key, ticket, { codespace, origin: req.headers.origin, nonces }),
+      ttl: TICKET_TTL_MS,
+      options: (_payload, url) => ({ audio: url.searchParams.get("audio") === "1" }),
+    },
+    "/agent": {
+      verify: ticket => verifyAgentTicket(key, ticket, { codespace, nonces }),
+      ttl: AGENT_TICKET_TTL_MS,
+      options: payload => ({ audio: false, control: payload.control }),
+      maxMs: agentMaxMs,
+    },
+  };
+
   function upgrade(req, socket, head) {
     socket.on("error", () => {});
     const url = new URL(req.url ?? "/", "http://localhost");
-    if (req.method !== "GET" || url.pathname !== "/stream" || !key) return refuse(socket);
+    const path = Object.hasOwn(streamPaths, url.pathname) ? streamPaths[url.pathname] : undefined;
+    if (req.method !== "GET" || !path || !key) return refuse(socket);
     if (!allow(clientAddress(req))) return refuse(socket, 429);
-    const result = verifyTicket(key, url.searchParams.get("ticket"), { codespace, origin: req.headers.origin, nonces });
-    if (!result.ok || isRevoked(result.payload)) { log(`direct: refused (${result.ok ? "revoked" : result.reason})`); return refuse(socket); }
+    const result = path.verify(url.searchParams.get("ticket"), req);
+    if (!result.ok || isRevoked(result.payload, path.ttl)) { log(`direct: refused ${url.pathname} (${result.ok ? "revoked" : result.reason})`); return refuse(socket); }
     if (clients.size >= maxViewers) return refuse(socket, 503);
     const payload = result.payload;
     sockets.handleUpgrade(req, socket, head, client => {
       clients.set(client, payload);
-      client.once("close", () => clients.delete(client));
+      // An agent feed ends after maxMs; the agent asks for a new ticket. 4002 tells it why.
+      const limit = path.maxMs ? setTimeout(() => client.close(4002, "feed time limit"), path.maxMs) : undefined;
+      limit?.unref();
+      client.once("close", () => { clearTimeout(limit); clients.delete(client); });
       const quality = Object.hasOwn(qualities, payload.quality) ? payload.quality : "auto";
-      attach(client, quality, { audio: url.searchParams.get("audio") === "1" });
+      attach(client, quality, path.options(payload, url));
     });
   }
 

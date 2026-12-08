@@ -22,7 +22,9 @@ export const AUDIO = 4;
 export const AUDIO_BIT_RATE = 64_000;
 // [max_size, max_fps, video_bit_rate]. scrcpy's max_size limits the LONG side, so 1080 on a
 // 1080x2400 phone gives about 486x1080. That is right for the live view (less bandwidth and delay).
-export const liveQualities = { auto: [1080, 30, 4_000_000], sharp: [1080, 30, 8_000_000], saver: [720, 15, 1_500_000] };
+// bot: for agents that decode the feed (docs/live-feed-plan.md). 720 is enough to read a screen,
+// and 30 fps keeps the encode cost low on the 4-core codespace while a game runs.
+export const liveQualities = { auto: [1080, 30, 4_000_000], sharp: [1080, 30, 8_000_000], saver: [720, 15, 1_500_000], bot: [720, 30, 2_000_000] };
 // native (recordings only): max_size=0 keeps the phone's real screen size, at up to 60 fps.
 // It starts its own encoder, because no live viewer uses it.
 export const qualities = { ...liveQualities, native: [0, 60, 12_000_000] };

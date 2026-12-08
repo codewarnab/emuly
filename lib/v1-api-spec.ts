@@ -49,6 +49,7 @@ const PHONES = "references/tasks/phones.md";
 const ADB = "references/tasks/adb.md";
 const APPS = "references/tasks/apps.md";
 const SHOTS = "references/tasks/screenshots.md";
+const FEED = "references/tasks/live-feed.md";
 const LINKS = "references/tasks/local-servers.md";
 const PROXY = "references/tasks/proxy.md";
 const SYSTEM = "references/tasks/system.md";
@@ -127,6 +128,15 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
     errors: ["invalid_input", "upload_too_large", "phone_not_ready"], docs: APPS },
   { method: "GET", path: "/v1/phones/{id}/screenshot", auth: "key", summary: "A PNG of the screen.", produces: "image/png",
     query: [{ name: "scale", type: "number", note: "0.1 to 1. Use 0.5 to save tokens." }], errors: ["phone_not_ready", "timeout"], docs: SHOTS },
+  { method: "POST", path: "/v1/phones/{id}/stream-ticket", auth: "key", summary: "A WebSocket URL for the live screen as H.264 video, with touch input. For bots that must react fast.",
+    body: [{ name: "quality", type: "string", values: ["bot", "saver", "auto"], note: "Default bot: 720 px long side, 30 fps." },
+      { name: "control", type: "boolean", note: "Default true. false makes a read-only feed." }],
+    example: {},
+    reply: { url: "wss://<codespace>-8791.app.github.dev/agent?ticket=...", relay: false, expires_in: 30, max_seconds: 1800, quality: "bot", control: true, protocol: 1 },
+    errors: ["invalid_input", "phone_not_ready", "runner_update_required"], docs: FEED },
+  { method: "GET", path: "/v1/phones/{id}/stream", auth: "key", summary: "The live feed through Emuly (WebSocket), when stream-ticket returns relay: true. Send the key as a Bearer header.",
+    query: [{ name: "quality", type: "string", values: ["bot", "saver", "auto"] }, { name: "control", type: "string", values: ["0", "1"], note: "0 is read-only." }],
+    docs: FEED },
   { method: "GET", path: "/v1/phones/{id}/ui", auth: "key", summary: "The UI tree as short nodes with text, bounds and tap points. Better than a screenshot for tapping.",
     query: [{ name: "all", type: "string", values: ["0", "1"], note: "1 keeps nodes with no text or action." }],
     reply: { package: "com.example", nodes: [{ text: "Sign in", tap: [540, 360], flags: ["clickable"] }] }, errors: ["ui_unavailable"], docs: ADB },

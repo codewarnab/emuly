@@ -53,6 +53,7 @@ Only when the task needs it:
 | Run adb, or read the UI tree | `references/tasks/adb.md` |
 | Install an APK, push or pull a file | `references/tasks/apps.md` |
 | Take a screenshot, or record the screen | `references/tasks/screenshots.md` |
+| The screen many times a second (a game, a fast bot), or a live feed | `references/tasks/live-feed.md` |
 | Test an app with TalkBack (the screen reader) | `references/tasks/screenshots.md`, section "TalkBack" only |
 | Add captions to a video, or a before/after video for a PR | `references/tasks/annotate.md` |
 | Delete a phone | `references/tasks/delete-and-errors.md` |

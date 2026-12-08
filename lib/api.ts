@@ -6,6 +6,9 @@ import { env } from "./env";
 import { phoneControl, templateRepository } from "./phone/phone-control";
 import { createPhoneApi } from "./phone/phone-api";
 import { createPhoneAgentApi } from "./phone/phone-agent-api";
+import { createAgentStreamApi } from "./phone/agent-stream-api";
+import { directAgentStream } from "./phone/direct-stream";
+import { createRunnerCapabilities } from "./phone/runner-capabilities";
 import { clientIp } from "./auth/agent";
 import { findPhone, listPhones } from "./phone/phones";
 import { runnerAdb, runnerAgentDevice, runnerLinks, runnerRecording, runnerRequest } from "./phone/phone-runner";
@@ -39,6 +42,14 @@ export function agentPhoneApi() {
     update: () => updateCheck().hint(env.baseUrl),
     skillUpdate: request => skillUpdate(request, skillVersion(), env.baseUrl, SKILL_NAME),
     networkHint: async userId => await directBlocked(asyncDb(), userId) ? DIRECT_BLOCKED_HINT : null });
+}
+
+let streamCapabilities: ReturnType<typeof createRunnerCapabilities> | undefined;
+/** The agent live feed: POST /v1/phones/{id}/stream-ticket (docs/live-feed-plan.md). */
+export function agentStreamApi() {
+  const capabilities = streamCapabilities ??= createRunnerCapabilities((userId, id) => runnerRequest(userId, id, "/health"));
+  return createAgentStreamApi({ user: getUser, phone: findPhone, capabilities, direct: directAgentStream,
+    baseUrl: () => env.baseUrl, action: recordPhoneAgentAction });
 }
 
 /** Links and net-check. Agent keys and the console use the same routes. */

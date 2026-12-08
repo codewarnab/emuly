@@ -1,7 +1,7 @@
 import "server-only";
 import { isCodespaceName } from "../shared/codespace-name.ts";
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { CHUNK_TICKET_TTL_MS, signChunkTicket, signTicket, signUploadTicket, TICKET_TTL_MS, UPLOAD_TICKET_TTL_MS } from "../../phone/runner/direct-ticket.mjs";
+import { AGENT_TICKET_TTL_MS, CHUNK_TICKET_TTL_MS, signAgentTicket, signChunkTicket, signTicket, signUploadTicket, TICKET_TTL_MS, UPLOAD_TICKET_TTL_MS } from "../../phone/runner/direct-ticket.mjs";
 
 /**
  * The phone key for one codespace. It comes from EMULY_DIRECT_SECRET, so Emuly stores no
@@ -70,5 +70,20 @@ export function issueChunkTicket(input: ChunkTicketInput, { secret, now = Date.n
   const exp = now + CHUNK_TICKET_TTL_MS;
   const ticket = signChunkTicket(key, { codespace: input.codespaceName, phoneId: input.phoneId, userId: input.userId,
     operationId: input.operationId, origin: input.origin, exp }) as string;
+  return { ticket, exp };
+}
+
+export type AgentTicketInput = { codespaceName: string; phoneId: string; userId: number; keyId: number; quality: string; control: boolean };
+
+/**
+ * A one-time ticket for `wss://<codespace>-8791.app.github.dev/agent`: the live feed for an agent.
+ * Valid for 30 s. It has no origin (an agent is not a page); it names the agent key instead.
+ */
+export function issueAgentTicket(input: AgentTicketInput, { secret, now = Date.now() }: { secret?: string; now?: number } = {}) {
+  const key = phoneDirectKey(input.codespaceName, secret);
+  if (!key) return undefined;
+  const exp = now + AGENT_TICKET_TTL_MS;
+  const ticket = signAgentTicket(key, { codespace: input.codespaceName, phoneId: input.phoneId, userId: input.userId,
+    keyId: input.keyId, quality: input.quality, control: input.control, nonce: randomBytes(18).toString("base64url"), exp }) as string;
   return { ticket, exp };
 }

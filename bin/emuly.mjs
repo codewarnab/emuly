@@ -1443,6 +1443,74 @@ async function proxy(args) {
     error => sayProxy(`could not turn the proxy off: ${error.message}. Run: emuly proxy ${phone} off`));
 }
 
+// ---------------------------------------------------------------------------------------------
+// `emuly stream`: the phone's live H.264 feed on stdout, read-only (protocol: content/skills/emuly-playbook/references/tasks/live-feed.md).
+// Pipe it to a player or a decoder. Each packet is acked only after stdout took it, so a slow
+// reader makes the phone skip to the next keyframe instead of building up delay.
+
+const sayStream = message => console.error(`emuly stream: ${message}`);
+const FEED_HEADER_BYTES = 17, FEED_CONFIG = 2, FEED_AUDIO = 4;
+/** Close codes after which a new ticket continues the feed: the 30 min limit (4002) and the relay limit (1012). */
+const FEED_RECONNECT = new Set([4002, 1012]);
+
+async function stream(args) {
+  const { phone, quality, seconds } = streamArgs(args);
+  if (process.stdout.isTTY) throw new Error("emuly stream writes H.264 video. Pipe it, for example: emuly stream <phone> | ffplay -fflags nobuffer -flags low_delay -f h264 -");
+  const until = seconds ? Date.now() + seconds * 1000 : Infinity;
+  for (;;) {
+    const feed = await api("POST", `/v1/phones/${encodeURIComponent(phone)}/stream-ticket`, { quality, control: false });
+    sayStream(`connected (${feed.relay ? "relay through Emuly" : "direct"}, ${feed.quality})`);
+    const code = await pipeFeed(feed, until);
+    if (Date.now() >= until) return;
+    if (!FEED_RECONNECT.has(code)) throw new Error(`The feed closed (code ${code}). Check the phone with: emuly api "GET /v1/phones/${phone}"`);
+    sayStream("the feed reached its time limit; reconnecting");
+  }
+}
+
+function streamArgs(args) {
+  const [phone, ...rest] = args;
+  const usage = "Usage: emuly stream <phone> [--quality bot|saver|auto] [--seconds N]";
+  if (!phone || phone.startsWith("-")) throw new Error(usage);
+  let quality = "bot", seconds;
+  for (let index = 0; index < rest.length; index++) {
+    if (rest[index] === "--quality") quality = rest[++index];
+    else if (rest[index] === "--seconds") seconds = Number(rest[++index]);
+    else throw new Error(`Unknown option ${rest[index]}. ${usage}`);
+  }
+  if (!["bot", "saver", "auto"].includes(quality)) throw new Error("--quality is bot, saver or auto.");
+  if (seconds !== undefined && !(seconds > 0)) throw new Error("--seconds is a positive number.");
+  return { phone, quality, seconds };
+}
+
+/** Writes one feed to stdout until it closes or `until` passes. Resolves with the close code. */
+function pipeFeed(feed, until) {
+  return new Promise((resolve, reject) => {
+    // The relay URL needs the key; the direct URL carries its own one-time ticket and gets no key.
+    const socket = new WebSocket(feed.url, feed.relay ? { headers: { authorization: `Bearer ${emulyKey()}` } } : undefined);
+    socket.binaryType = "arraybuffer";
+    const timer = Number.isFinite(until) ? setTimeout(() => socket.close(1000), Math.max(0, until - Date.now())) : undefined;
+    let opened = false;
+    socket.addEventListener("open", () => { opened = true; });
+    socket.addEventListener("message", event => {
+      if (typeof event.data === "string") return; // replay and pong notes: not video
+      const packet = parseFeedPacket(new Uint8Array(event.data));
+      if (!packet || packet.flags & FEED_AUDIO) return;
+      process.stdout.write(packet.payload, () => {
+        if (!(packet.flags & FEED_CONFIG) && socket.readyState === WebSocket.OPEN) socket.send(`{"type":"ack","pts":${packet.pts}}`);
+      });
+    });
+    socket.addEventListener("close", event => { clearTimeout(timer); resolve(event.code); });
+    socket.addEventListener("error", () => { if (!opened) { clearTimeout(timer); reject(new Error("The feed did not open. Your network may block it; retry, or check the phone.")); } });
+  });
+}
+
+/** One feed packet: byte 0 flags, bytes 1-8 pts (u64), bytes 9-16 send time (f64), then Annex-B H.264. */
+function parseFeedPacket(bytes) {
+  if (bytes.length < FEED_HEADER_BYTES) return undefined;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return { flags: bytes[0], pts: view.getBigUint64(1).toString(), payload: bytes.subarray(FEED_HEADER_BYTES) };
+}
+
 const usage = `Usage: emuly <command>
 
   up      Check gh, migrate the database and start Emuly (--prod adds --production)
@@ -1479,13 +1547,16 @@ const usage = `Usage: emuly <command>
           restarts Android. While on, every phone read shows warnings.
   cert    emuly cert <phone> install <ca.pem> | remove <hash>.0
           Trust a CA certificate on the phone (HTTPS inspection, for example mitmproxy).
-          Needs no writable system and no restart. It comes back after each boot.`;
-const commands = { up, login, doctor, install, link, dev, proxy, unlink, links: listLinks, system, cert, create, api: apiIndex, talkback };
+          Needs no writable system and no restart. It comes back after each boot.
+  stream  emuly stream <phone> [--quality bot|saver|auto] [--seconds N]
+          The live screen as raw H.264 on stdout, read-only. Pipe it to a player or decoder:
+          emuly stream <phone> | ffplay -fflags nobuffer -flags low_delay -f h264 -`;
+const commands = { up, login, doctor, install, link, dev, proxy, unlink, links: listLinks, system, cert, create, api: apiIndex, talkback, stream };
 const [command, ...args] = process.argv.slice(2);
 // Help is checked over command and args together, so `emuly --help` exits 0 too.
 const wantHelp = [command, ...args].some(a => a === "--help" || a === "-h");
 // The agent commands talk to the Emuly server, so each one also checks for a newer CLI in parallel.
-const AGENT_COMMANDS = new Set(["install", "link", "dev", "proxy", "unlink", "links", "system", "cert", "create", "api", "talkback"]);
+const AGENT_COMMANDS = new Set(["install", "link", "dev", "proxy", "unlink", "links", "system", "cert", "create", "api", "talkback", "stream"]);
 if (!command || !Object.hasOwn(commands, command) || wantHelp) {
   console.log(usage);
   // An unknown command can mean this copy is old. The update makes new commands appear on the next run.

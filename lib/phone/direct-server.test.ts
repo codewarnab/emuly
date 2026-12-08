@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { request } from "node:http";
-import { directKeyFile, issueDirectTicket } from "./direct-ticket.ts";
+import { directKeyFile, issueAgentTicket, issueDirectTicket } from "./direct-ticket.ts";
 import { createDirectServer } from "../../phone/runner/direct-server.mjs";
 
 const require = createRequire(import.meta.url);
@@ -14,21 +14,23 @@ const SECRET = "s".repeat(40);
 const ORIGIN = "https://emuly.xyz";
 const base = { codespaceName: "phone-a", phoneId: "ph_a", userId: 7, sessionId: "s", quality: "auto", origin: ORIGIN };
 
-async function start(options: { key?: boolean; maxViewers?: number; upgradesPerMinute?: number } = {}) {
+async function start(options: { key?: boolean; maxViewers?: number; upgradesPerMinute?: number; agentMaxMs?: number } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "emuly-direct-"));
   const keyFile = join(dir, ".direct-key");
   if (options.key !== false) await writeFile(keyFile, directKeyFile("phone-a", SECRET)!, { mode: 0o600 });
   const attached: unknown[] = [];
+  const attachOptions: unknown[] = [];
   const server = createDirectServer({ ws, keyFile, port: 0, keyPollMs: 50, maxViewers: options.maxViewers,
-    upgradesPerMinute: options.upgradesPerMinute, qualities: { auto: true, saver: true },
-    attach: (client: { send: (data: string) => void }, quality: string) => { attached.push(quality); client.send("hello"); } });
+    upgradesPerMinute: options.upgradesPerMinute, agentMaxMs: options.agentMaxMs, qualities: { auto: true, saver: true, bot: true },
+    attach: (client: { send: (data: string) => void }, quality: string, attachOption: unknown) => {
+      attached.push(quality); attachOptions.push(attachOption); client.send("hello"); } });
   await server.start();
-  return { server, attached, keyFile, async done() { server.stop(); await rm(dir, { recursive: true, force: true }); } };
+  return { server, attached, attachOptions, keyFile, async done() { server.stop(); await rm(dir, { recursive: true, force: true }); } };
 }
 
-function open(port: number, path: string, origin = ORIGIN): Promise<{ ok: true; socket: InstanceType<typeof ws> } | { ok: false; status?: number }> {
+function open(port: number, path: string, origin: string | null = ORIGIN): Promise<{ ok: true; socket: InstanceType<typeof ws> } | { ok: false; status?: number }> {
   return new Promise(resolve => {
-    const socket = new ws(`ws://127.0.0.1:${port}${path}`, { origin });
+    const socket = new ws(`ws://127.0.0.1:${port}${path}`, origin === null ? {} : { origin });
     socket.once("message", () => resolve({ ok: true, socket }));
     socket.once("unexpected-response", (_req: unknown, res: { statusCode: number }) => resolve({ ok: false, status: res.statusCode }));
     socket.once("error", () => resolve({ ok: false }));
@@ -248,4 +250,54 @@ test("PUT /app-installs/<id>/content stores a browser chunk only with a chunk ti
     server.revoke(7);
     assert.equal((await rawRequest(server.port, "PUT", path, headers(good), Buffer.from("x"))).status, 401);
   } finally { server.stop(); await rm(dir, { recursive: true, force: true }); }
+});
+
+const agentBase = { codespaceName: "phone-a", phoneId: "ph_a", userId: 7, keyId: 3, quality: "bot", control: true };
+const agentTicket = (extra: Partial<typeof agentBase> = {}, now = Date.now()) =>
+  encodeURIComponent(issueAgentTicket({ ...agentBase, ...extra }, { secret: SECRET, now })!.ticket);
+
+test("GET /agent opens a feed with no Origin, at the signed quality, with the signed control flag and no audio", async () => {
+  const t = await start();
+  try {
+    const result = await open(t.server.port, `/agent?ticket=${agentTicket({ control: false })}&audio=1`, null);
+    assert.equal(result.ok, true);
+    assert.deepEqual(t.attached, ["bot"]);
+    assert.deepEqual(t.attachOptions, [{ audio: false, control: false }]);
+    if (result.ok) result.socket.close();
+  } finally { await t.done(); }
+});
+
+test("an agent ticket opens only /agent, a browser ticket opens only /stream, and an agent ticket works once", async () => {
+  const t = await start();
+  try {
+    const port = t.server.port;
+    assert.equal((await open(port, `/stream?ticket=${agentTicket()}`)).ok, false, "agent ticket on the browser path");
+    assert.equal((await open(port, `/agent?ticket=${encodeURIComponent(issueDirectTicket(base, { secret: SECRET })!)}`)).ok, false, "browser ticket on the agent path");
+    assert.equal((await open(port, `/agent?ticket=${agentTicket({ codespaceName: "phone-b" })}`)).ok, false, "another phone");
+    assert.equal((await open(port, `/agent?ticket=${agentTicket({}, Date.now() - 31_000)}`)).ok, false, "expired");
+    const once = agentTicket();
+    const first = await open(port, `/agent?ticket=${once}`);
+    assert.equal(first.ok, true);
+    assert.equal((await open(port, `/agent?ticket=${once}`)).ok, false, "replayed");
+    if (first.ok) first.socket.close();
+  } finally { await t.done(); }
+});
+
+test("an agent feed closes with 4002 at its time limit, and revoke closes it at once", async () => {
+  const t = await start({ agentMaxMs: 150 });
+  try {
+    const limited = await open(t.server.port, `/agent?ticket=${agentTicket()}`);
+    assert.equal(limited.ok, true);
+    if (!limited.ok) return;
+    const code = await new Promise(resolve => limited.socket.once("close", resolve));
+    assert.equal(code, 4002);
+    assert.equal(t.server.clients.size, 0);
+
+    const revoked = await open(t.server.port, `/agent?ticket=${agentTicket()}`);
+    assert.equal(revoked.ok, true);
+    if (!revoked.ok) return;
+    const closed = new Promise(resolve => revoked.socket.once("close", resolve));
+    assert.equal(t.server.revoke(7), 1);
+    assert.equal(await closed, 4001);
+  } finally { await t.done(); }
 });

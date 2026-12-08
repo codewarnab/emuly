@@ -116,7 +116,8 @@ export async function runnerProxy(id: string, token: string, path: string, init:
   return response;
 }
 
-export async function runnerStream(userId: number, id: string, sessionId: string) {
+/** A lease on the runner's private stream socket. sessionId: a browser session that must still be valid; agents pass none. */
+export async function runnerStream(userId: number, id: string, sessionId?: string) {
   return links().stream({ userId, id, codespaceName: await codespaceFor(userId, id, { need: "ready", sessionId }) });
 }
 

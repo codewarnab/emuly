@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { directKeyFile, issueDirectTicket, phoneDirectKey, runnerKeyFingerprint, runnerSecret } from "./direct-ticket.ts";
-import { createNonceStore, createRateLimiter, signTicket, verifyTicket } from "../../phone/runner/direct-ticket.mjs";
+import { directKeyFile, issueAgentTicket, issueDirectTicket, phoneDirectKey, runnerKeyFingerprint, runnerSecret } from "./direct-ticket.ts";
+import { createNonceStore, createRateLimiter, signAgentTicket, signTicket, verifyAgentTicket, verifyTicket } from "../../phone/runner/direct-ticket.mjs";
 import { createClient } from "../data/async-database.ts";
 import { migrateHosted } from "../data/hosted-migrations.ts";
 import { issueSharedStreamTicket, takeSharedStreamTicket } from "./shared-stream-ticket.ts";
@@ -157,4 +157,36 @@ test("the server's runner key fingerprint matches what the runner reports in /he
   assert.equal(await runner.fingerprint(), runnerKeyFingerprint(key));
   assert.equal(runnerKeyFingerprint(undefined), null);
   assert.notEqual(runnerKeyFingerprint(runnerSecret("space-a", "t".repeat(40))), runnerKeyFingerprint(key));
+});
+
+test("an agent ticket checks signature, kind, expiry, phone and fields, and works once", () => {
+  const secret = "s".repeat(40);
+  const key = phoneDirectKey("phone-a", secret)!;
+  const now = 1_000_000;
+  const input = { codespaceName: "phone-a", phoneId: "ph_a", userId: 7, keyId: 3, quality: "bot", control: false };
+  const { ticket, exp } = issueAgentTicket(input, { secret, now })!;
+  assert.equal(exp, now + 30_000);
+  const check = (value: string, at = now, codespace = "phone-a", nonces = createNonceStore()) => verifyAgentTicket(key, value, { codespace, nonces, now: at });
+
+  const good = check(ticket);
+  assert.equal(good.ok, true);
+  if (good.ok) assert.deepEqual({ userId: good.payload.userId, keyId: good.payload.keyId, control: good.payload.control, quality: good.payload.quality }, { userId: 7, keyId: 3, control: false, quality: "bot" });
+  const nonces = createNonceStore();
+  assert.equal(check(ticket, now, "phone-a", nonces).ok, true);
+  assert.deepEqual(check(ticket, now, "phone-a", nonces), { ok: false, reason: "replay" });
+  assert.deepEqual(check(ticket, exp), { ok: false, reason: "expired" });
+  assert.deepEqual(check(ticket, now, "phone-b"), { ok: false, reason: "phone" });
+
+  // The labels keep the kinds apart: a browser ticket is not an agent ticket, and the reverse.
+  const browser = issueDirectTicket({ codespaceName: "phone-a", phoneId: "ph_a", userId: 7, sessionId: "s", quality: "bot", origin: "https://emuly.xyz" }, { secret, now })!;
+  assert.deepEqual(check(browser), { ok: false, reason: "signature" });
+  assert.deepEqual(verifyTicket(key, ticket, { codespace: "phone-a", origin: "https://emuly.xyz", nonces: createNonceStore(), now }), { ok: false, reason: "signature" });
+
+  // A changed payload breaks the signature; a signed payload with a missing field is refused.
+  const [part, sig] = ticket.split(".");
+  const flipped = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(part!, "base64url").toString()), control: true })).toString("base64url");
+  assert.deepEqual(check(`${flipped}.${sig}`), { ok: false, reason: "signature" });
+  const noControl = signAgentTicket(key, { codespace: "phone-a", phoneId: "ph_a", userId: 7, keyId: 3, quality: "bot", nonce: "n".repeat(24), exp });
+  assert.deepEqual(check(noControl), { ok: false, reason: "format" });
+  assert.equal(issueAgentTicket(input, { secret: "short", now }), undefined, "no ticket without the direct secret");
 });
