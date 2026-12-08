@@ -44,8 +44,11 @@ Binary messages are video. Each one has a 17-byte header, then H.264 in Annex-B 
 | 17- | H.264 data |
 
 The first video message is a config packet, then a keyframe. Give each packet's H.264 data to
-your decoder in order. Text messages are JSON notes (for example `{"type":"replay"}`). Ignore
-the ones you do not need.
+your decoder in order. Text messages are JSON notes. Ignore the ones you do not need.
+
+`{"type":"replay","frames":N}` comes first when you join a running stream. The next N video
+packets are old: the last keyframe and the frames after it, up to a few seconds back. Decode
+them all (the decoder needs them), but do not act on them. Only the frame after the replay is live.
 
 ## 3. What you send (JSON text)
 
@@ -69,7 +72,7 @@ Needs `pip install av websockets numpy`. It keeps only the newest frame, so the 
 on an old one. Save it to the scratchpad, not to the user's repository.
 
 ```python
-import asyncio, json, os, struct, threading
+import asyncio, json, os, struct, threading, time
 import av, websockets
 from urllib.request import Request, urlopen
 
@@ -105,12 +108,22 @@ class LiveFeed:
         codec.flags |= av.codec.context.Flags.low_delay
         async with websockets.connect(feed["url"], additional_headers=headers, max_size=None) as socket:
             self.socket = socket
+            old = 0  # replay frames still to decode: they are seconds old, so the bot must not see them
             async for message in socket:
-                if isinstance(message, str) or len(message) < 17:
+                if isinstance(message, str):
+                    note = json.loads(message)
+                    if note.get("type") == "replay":
+                        old = note["frames"]
+                    continue
+                if len(message) < 17:
                     continue
                 flags, pts = message[0], struct.unpack(">Q", message[1:9])[0]
                 for packet in codec.parse(message[17:]):
                     for frame in codec.decode(packet):
+                        if old > 1:
+                            old -= 1
+                            continue
+                        old = 0
                         self.frame = frame.to_ndarray(format="rgb24")
                         self.ready.set()
                 if not flags & 2:
@@ -120,16 +133,18 @@ class LiveFeed:
     def send(self, message):
         asyncio.run_coroutine_threadsafe(self.socket.send(json.dumps(message)), self.loop).result()
 
-    def swipe(self, x1, y1, x2, y2, steps=5):
+    def swipe(self, x1, y1, x2, y2, steps=4, step_s=0.012):
+        # Android drops a swipe whose moves all arrive at once: keep about 10 ms between moves.
         height, width = self.frame.shape[:2]
         touch = {"type": "touch", "pointer": 0, "width": width, "height": height}
         self.send({**touch, "action": "down", "x": x1, "y": y1})
         for i in range(1, steps + 1):
+            time.sleep(step_s)
             self.send({**touch, "action": "move", "x": x1 + (x2 - x1) * i // steps, "y": y1 + (y2 - y1) * i // steps})
         self.send({**touch, "action": "up", "x": x2, "y": y2})
 
     def tap(self, x, y):
-        self.swipe(x, y, x, y, steps=1)
+        self.swipe(x, y, x, y, steps=1, step_s=0.03)
 
 feed = LiveFeed("<phone id>")
 feed.ready.wait(30)
