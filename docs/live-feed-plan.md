@@ -45,7 +45,6 @@ Gaps:
 | B. Native scrcpy over the adb tunnel | The agent runs `adb forward` and its own scrcpy server, for example with py-scrcpy-client | 35 to 70 ms on a LAN (scrcpy figures) | Power users only. Needs native adb and a second encoder. The emulator CPU cost doubles. |
 | C. Decoded frames from the runner (MJPEG or raw gray) | A runner-side ffmpeg joins the hub, decodes, and sends JPEG or raw gray frames | 80 to 200 ms (estimate) | Second step, for agents that cannot decode H.264. It costs codespace CPU and 5 to 10 times the bandwidth. |
 | D. `screenrecord --output-format=h264` piped to ffmpeg | Through `adb exec-out` | A few hundred ms or more. It stops after 180 s, so it needs a restart loop with a 0.5 to 1 s gap. It sends no frames on a still screen. | Lab fallback only |
-| E. WebRTC | SFU or Pion bridge | 100 to 200 ms | Not now. It needs TURN servers and is much more complex. |
 
 Input options:
 
@@ -55,7 +54,22 @@ Input options:
 | Persistent `adb shell` that writes `input swipe` lines | 300 ms or more (the JVM starts each time) | No |
 | `sendevent` or minitouch | 1 to 10 ms | Not needed when scrcpy control exists |
 
-## 5. Recommended design
+## 5. Decision (8 Dec 2026)
+
+1. **B is for the demo.** The bot runs inside the codespace and reads the scrcpy video socket over localhost. It sends swipes on the scrcpy control socket. We record a Subway Surfers run with it. Expected delay: 35 to 70 ms. This is not a product feature.
+2. **A is the product live feed.** Any agent can use it for any task, not only games. Build it next, with an automatic fallback to the Emuly relay for networks that block `*.app.github.dev`.
+3. **E (WebRTC) is skipped.** WebRTC does not fix blocked domains, and many office networks block UDP. Add it only if real tests show stalls on mobile networks.
+4. **C and D:** C is a later add-on for agents that cannot decode video. D is not used.
+
+## 5a. Demo with option B
+
+- Push the scrcpy server jar (as `phone/runner/scrcpy.mjs` does), `adb forward tcp:27183 localabstract:scrcpy_<scid>`, and start the server with `video_codec=h264 max_size=720 max_fps=60 control=true tunnel_forward=true`.
+- A Python bot in `/workspaces/diag` opens the video socket and the control socket. It decodes with PyAV (low-delay flags) and keeps only the newest frame.
+- Lane logic reads the frame and sends INJECT_TOUCH_EVENT swipes.
+- Record with the runner recording route. Log the delay per frame: from the scrcpy pts to the decoded frame to the swipe.
+- Use a second scrcpy session id, so the browser feed keeps working.
+
+## 5b. Product design with option A
 
 ```
 agent (Python/Node)
@@ -101,7 +115,8 @@ Phase 2: `GET /v1/phones/{id}/frames?format=jpeg|gray&fps=15` returns a WebSocke
 
 ## 8. Steps
 
-1. **Spike (1 day), no product code.** In phone-cosmic-lynx, connect a Python client to the existing browser stream with a ticket minted by hand. Decode with PyAV and log the delay from the frame send time to the decoded frame. Play Subway Surfers with control-socket swipes. Target: less than 150 ms from screen to action.
+1. **Demo with option B (section 5a).** Play and record Subway Surfers in phone-cosmic-lynx. Target: less than 100 ms from screen to action.
+1a. **Spike for A.** Connect a Python client from the laptop to the existing browser stream with a ticket minted by hand. Measure the delay on Jio, Airtel and office Wi-Fi.
 2. Add the `bot` quality to `scrcpy-protocol.mjs`. Raise `RUNNER_VERSION` in `phone/runner/contracts.mjs`.
 3. Add the agent ticket kind: `phone/runner/direct-ticket.mjs` and `lib/phone/direct-ticket.ts`, with tests.
 4. Add the route `app/v1/phones/[id]/stream-ticket/route.ts` and its handler in `lib/phone/phone-agent-api.ts`. Wire it in `lib/api.ts`.
@@ -126,9 +141,8 @@ Phase 2: `GET /v1/phones/{id}/frames?format=jpeg|gray&fps=15` returns a WebSocke
 - Emulator CPU: there are 4 cores in total. Software H.264 encode at 720p30 costs CPU, and the game costs more. Measure it at 30 fps and at 60 fps.
 - The `-gpu swiftshader` crash in 3D games is a bug in Google's emulator. Report it to Google. `-gpu guest` works around it, but it is not tested for speed yet.
 - The GitHub port forward adds RTT (India to the codespace region). Bots that must react fast should run in the same region or in the codespace itself.
-- Decisions for the user:
-  - API choice: the H.264 WebSocket first (recommended), or decoded frames first.
-  - Scope: the `/v1` route and the CLI only, or the playbook guide too.
+- Networks that block `*.app.github.dev` (some ISPs block GitHub domains): the relay fallback covers them. The relay has a 300 s limit, so the client must reconnect smoothly.
+- Open: scope of A (the `/v1` route and the CLI only, or the playbook guide too). The user reviews the rest of the plan.
 
 ## Sources
 
