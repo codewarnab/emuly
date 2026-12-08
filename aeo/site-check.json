@@ -1,0 +1,219 @@
+{
+  "domain": "emuly.xyz",
+  "homepage": {
+    "status": 200,
+    "final_url": "https://emuly.xyz/",
+    "raw_html_text_chars": 2851,
+    "schema_types": [
+      "Answer",
+      "FAQPage",
+      "Offer",
+      "Question",
+      "SoftwareApplication"
+    ],
+    "canonical": "https://emuly.xyz"
+  },
+  "robots_txt": {
+    "status": 200,
+    "paths_checked": [
+      "/",
+      "/blog/",
+      "/docs/",
+      "/pricing"
+    ],
+    "blocked_paths": {}
+  },
+  "crawler_fetch": {
+    "OAI-SearchBot": {
+      "status": 200,
+      "challenged": false
+    },
+    "ChatGPT-User": {
+      "status": 200,
+      "challenged": false
+    },
+    "GPTBot": {
+      "status": 200,
+      "challenged": false
+    },
+    "PerplexityBot": {
+      "status": 200,
+      "challenged": false
+    },
+    "Perplexity-User": {
+      "status": 200,
+      "challenged": false
+    },
+    "ClaudeBot": {
+      "status": 200,
+      "challenged": false
+    },
+    "Claude-User": {
+      "status": 200,
+      "challenged": false
+    },
+    "Googlebot": {
+      "status": 200,
+      "challenged": false
+    },
+    "Bingbot": {
+      "status": 200,
+      "challenged": false
+    },
+    "Meta-ExternalAgent": {
+      "status": 200,
+      "challenged": false
+    },
+    "Amazonbot": {
+      "status": 200,
+      "challenged": false
+    },
+    "DuckAssistBot": {
+      "status": 200,
+      "challenged": false
+    },
+    "MistralAI-User": {
+      "status": 200,
+      "challenged": false
+    }
+  },
+  "crawler_fetch_caveat": "The CDN test sends each crawler's user agent from your own IP address. Cloudflare and other CDNs verify real bots by their IP addresses, so this can be wrong both ways: a CDN may block the fake bot while letting the real one in (common for Googlebot and Bingbot), or let the fake one in while blocking the real one. Confirm a block in the CDN's bot settings or server logs before fixing it.",
+  "llms_txt": {
+    "status": 200,
+    "present": true,
+    "lines": 24
+  },
+  "pricing_page": {
+    "url": "https://emuly.xyz/pricing",
+    "status": 404,
+    "raw_html_text_chars": 0,
+    "prices_in_raw_html": []
+  },
+  "sitemap": {
+    "sitemaps_found": [
+      "https://emuly.xyz/sitemap.xml"
+    ],
+    "fetch_errors": [],
+    "urls_counted": 14,
+    "urls_with_lastmod": 0,
+    "newest_lastmod": null,
+    "distinct_lastmod_dates": 0,
+    "note": ""
+  },
+  "subdomain_robots_txt": {},
+  "crawl": [
+    {
+      "url": "https://emuly.xyz/",
+      "status": 200,
+      "text_chars": 2851,
+      "canonical": "https://emuly.xyz",
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/pricing",
+      "status": 404,
+      "text_chars": 0,
+      "canonical": null,
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/compare",
+      "status": 200,
+      "text_chars": 4296,
+      "canonical": "https://emuly.xyz/compare",
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/faq",
+      "status": 200,
+      "text_chars": 691,
+      "canonical": "https://emuly.xyz/faq",
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/agent.md",
+      "status": 200,
+      "text_chars": 7511,
+      "canonical": null,
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/llms.txt",
+      "status": 200,
+      "text_chars": 1912,
+      "canonical": null,
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/changelog",
+      "status": 200,
+      "text_chars": 8823,
+      "canonical": "https://emuly.xyz/changelog",
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/self-host",
+      "status": 200,
+      "text_chars": 213,
+      "canonical": "https://emuly.xyz/self-host",
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/test-apk-online",
+      "status": 200,
+      "text_chars": 2839,
+      "canonical": "https://emuly.xyz/test-apk-online",
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/android-emulator-without-vt-x",
+      "status": 200,
+      "text_chars": 3354,
+      "canonical": "https://emuly.xyz/android-emulator-without-vt-x",
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/android-emulator-for-low-ram-laptop",
+      "status": 200,
+      "text_chars": 4295,
+      "canonical": "https://emuly.xyz/android-emulator-for-low-ram-laptop",
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/android-emulator-in-github-codespaces",
+      "status": 200,
+      "text_chars": 4471,
+      "canonical": "https://emuly.xyz/android-emulator-in-github-codespaces",
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/run-android-emulator-in-the-cloud-free",
+      "status": 200,
+      "text_chars": 3262,
+      "canonical": "https://emuly.xyz/run-android-emulator-in-the-cloud-free",
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/free-cloud-android-emulator-for-ai-agents",
+      "status": 200,
+      "text_chars": 3435,
+      "canonical": "https://emuly.xyz/free-cloud-android-emulator-for-ai-agents",
+      "noindex": false
+    },
+    {
+      "url": "https://emuly.xyz/privacy",
+      "status": 200,
+      "text_chars": 2021,
+      "canonical": "https://emuly.xyz/privacy",
+      "noindex": false
+    }
+  ],
+  "problems": [
+    "/pricing returned 404. If pricing lives elsewhere, rerun with --pricing <path>.",
+    "Sitemap has no last-modified dates.",
+    "https://emuly.xyz/pricing returned 404.",
+    "https://emuly.xyz/agent.md has no canonical tag.",
+    "https://emuly.xyz/llms.txt has no canonical tag."
+  ],
+  "could_not_fetch": []
+}

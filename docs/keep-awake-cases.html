@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en" style="color-scheme:light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When the phone stays up</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fdfcf8;--ink:#1e1e1e;--muted:#5c5c5c;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.4 "Patrick Hand",ui-rounded,system-ui,sans-serif;background-image:radial-gradient(#1e1e1e1f 1px,transparent 1px);background-size:22px 22px}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+h1,h2{font-family:Caveat,cursive;font-weight:700;margin:0}
+h1{font-size:clamp(38px,7vw,54px);line-height:1.05}
+h2{font-size:34px;margin:28px 0 8px}
+.sub{color:var(--muted);font-size:20px;margin:6px 0 0}
+.sk{border:2.5px solid var(--ink);border-radius:255px 14px 225px 14px/14px 225px 14px 255px;padding:12px 16px;background:var(--paper)}
+.y{background:#ffec99}
+.chips,.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+button{font:inherit;font-size:17px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:12px 5px 14px 6px;padding:4px 10px;cursor:pointer;min-height:34px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.field{font-family:Caveat,cursive;font-size:26px}
+.answer{font-size:24px;margin:8px 0}
+.viz{width:100%;height:auto;display:block}
+.viz text{font-family:"Patrick Hand",sans-serif;fill:var(--ink)}
+.small{font-size:16px;color:var(--muted)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2"/></filter></svg>
+<main>
+<h1>When the phone stays up</h1>
+<p class="sub">One network. Bright boxes are the case you picked.</p>
+<div class="sk y">
+<ol>
+<li>Two clocks start with the phone.</li>
+<li>Your clock uses the time you picked.</li>
+<li>A tap, a key, or an agent restarts it.</li>
+<li>Watching the picture does not.</li>
+<li>GitHub cannot see taps.</li>
+<li>Only a relay view can ping GitHub.</li>
+</ol>
+</div>
+
+<p class="field">Who</p>
+<div class="chips" id="who"></div>
+<p class="field">Your time</p>
+<div class="chips" id="preset"></div>
+<p class="field">Phone</p>
+<div class="seg" id="age"></div>
+<p class="field">Ping rule</p>
+<div class="seg" id="plan"></div>
+<p class="answer" id="answer"></p>
+
+<h2>The network</h2>
+<svg class="viz" id="net" viewBox="0 0 640 860" role="img" aria-labelledby="title">
+<title id="title">Branching network from the phone to your clock and GitHub's clock</title>
+</svg>
+<p class="small">Blue stops on your clock. Pink stops on GitHub's clock. Green lasts until GitHub's 12 hour cap. A red dot is a ping.</p>
+</main>
+<script>
+const PRESETS = [15, 30, 60, 120, 240];
+const WHO = [
+  { id: "you-relay", label: "You tap, relay", active: true, stream: true },
+  { id: "you-direct", label: "You tap, direct", active: true, stream: false },
+  { id: "agent", label: "Agent only", active: true, stream: false },
+  { id: "watch-relay", label: "Watch, relay", active: false, stream: true },
+  { id: "watch-direct", label: "Watch, direct", active: false, stream: false },
+  { id: "away", label: "Nobody", active: false, stream: false }
+];
+const state = { who: "you-relay", preset: 15, age: "new", plan: "planned" };
+const specOf = id => WHO.find(item => item.id === id);
+
+function awakeMinutes(provider) {
+  return Math.max(5, provider - 30, Math.floor(provider / 2));
+}
+function runCase(whoId, preset, age, plan) {
+  const spec = specOf(whoId);
+  const githubLimit = age === "new" ? 240 : preset;
+  const gap = plan === "today" ? 1 : awakeMinutes(githubLimit);
+  let emulyLast = 0, githubLast = 0, nextPing = plan === "today" ? 0 : gap, pings = 0;
+  let stopAt = null, stoppedBy = null;
+  for (let t = 0; t <= 720; t++) {
+    if (spec.active) emulyLast = t;
+    if (stopAt == null && spec.stream && t === nextPing) {
+      if (t - emulyLast < preset) { pings++; githubLast = t; }
+      nextPing = t + gap;
+    }
+    if (stopAt != null || t === 0) continue;
+    const emulyDue = spec.active ? Infinity : emulyLast + preset;
+    const githubDue = githubLast + githubLimit;
+    const byYou = t >= emulyDue, byGh = t >= githubDue;
+    if (byYou && byGh) { stopAt = t; stoppedBy = "both"; }
+    else if (byYou) { stopAt = t; stoppedBy = "you"; }
+    else if (byGh) { stopAt = t; stoppedBy = "github"; }
+    else if (t >= 720) { stopAt = 720; stoppedBy = "cap"; }
+  }
+  return { stopAt, stoppedBy, pings, githubLimit, gap };
+}
+function when(minutes) {
+  return minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`;
+}
+
+const svg = document.getElementById("net");
+const NS = "http://www.w3.org/2000/svg";
+function el(name, attrs) {
+  const node = document.createElementNS(NS, name);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  svg.appendChild(node);
+  return node;
+}
+function box(x, y, w, h, fill, lines, hot) {
+  el("rect", { x, y, width: w, height: h, rx: 14, fill: hot ? fill : "#f4f1e8", stroke: "#1e1e1e", "stroke-width": hot ? 3.5 : 1.6, opacity: hot ? 1 : 0.45, filter: "url(#rough)" });
+  lines.forEach((line, i) => {
+    const text = el("text", { x: x + w / 2, y: y + h / 2 + (i - (lines.length - 1) / 2) * 18 + 5, "text-anchor": "middle", "font-size": 16, opacity: hot ? 1 : 0.45 });
+    text.textContent = line;
+  });
+}
+function dot(x, y, label, fill, hot) {
+  el("circle", { cx: x, cy: y, r: hot ? 26 : 22, fill: hot ? fill : "#f4f1e8", stroke: "#1e1e1e", "stroke-width": hot ? 3.5 : 1.6, opacity: hot ? 1 : 0.55, filter: "url(#rough)" });
+  const text = el("text", { x, y: y + 5, "text-anchor": "middle", "font-size": 15, opacity: hot ? 1 : 0.55 });
+  text.textContent = label;
+}
+function line(x1, y1, x2, y2, hot) {
+  el("line", { x1, y1, x2, y2, stroke: "#1e1e1e", "stroke-width": hot ? 2.8 : 1.4, opacity: hot ? 1 : 0.3 });
+}
+
+function draw() {
+  const spec = specOf(state.who);
+  const result = runCase(state.who, state.preset, state.age, state.plan);
+  const working = spec.active;
+  const relay = working && spec.stream;
+  const noRelay = working && !spec.stream;
+  const idle = !working;
+  const gap = state.plan === "today" ? 1 : awakeMinutes(state.age === "new" ? 240 : state.preset);
+  svg.replaceChildren();
+  line(320, 78, 160, 118, working);
+  line(320, 78, 480, 118, idle);
+  line(160, 176, 100, 214, relay);
+  line(160, 176, 250, 214, noRelay);
+  line(100, 272, 100, 318, relay);
+  line(250, 272, 250, 318, noRelay);
+  line(100, 400, 100, 470, relay);
+  line(480, 176, 480, 230, idle);
+  box(220, 16, 200, 62, "#ffec99", ["Phone starts"], true);
+  box(40, 118, 240, 58, "#b2f2bb", ["You tap, or an agent"], working);
+  box(360, 118, 240, 58, "#ffc9c9", ["No tap and no agent"], idle);
+  box(20, 214, 160, 58, "#d0bfff", ["Relay view"], relay);
+  box(190, 214, 150, 58, "#ffd8a8", ["No relay view"], noRelay);
+  box(20, 318, 160, 82, "#d0bfff", state.plan === "today" ? ["Ping", "every 1 min"] : ["First ping", `at ${gap} min`], relay);
+  box(190, 318, 170, 82, "#ffc9c9", ["GitHub stops", state.age === "new" ? "new phone: 4 h" : "older: your time"], noRelay);
+  box(360, 230, 240, 58, "#a5d8ff", ["Your clock", "the time you picked"], idle);
+  box(20, 470, 160, 70, "#b2f2bb", ["Stays up", "until 12 h"], relay);
+  PRESETS.forEach((minutes, index) => {
+    const label = minutes < 60 ? String(minutes) : `${minutes / 60} h`;
+    dot(80 + index * 52, 640, label, "#ffc9c9", noRelay && state.age === "old" && minutes === state.preset);
+    dot(390 + index * 48, 430, label, "#a5d8ff", idle && minutes === state.preset);
+  });
+  if (noRelay && state.age === "old") line(275, 400, 275, 600, true);
+  if (idle) line(480, 288, 480, 400, true);
+  const oldLabel = el("text", { x: 70, y: 690, "font-size": 15, fill: "#5c5c5c", opacity: noRelay && state.age === "old" ? 1 : 0.4 });
+  oldLabel.textContent = "Older phone. GitHub stops at this time.";
+  const yourLabel = el("text", { x: 390, y: 478, "font-size": 15, fill: "#5c5c5c", opacity: idle ? 1 : 0.4 });
+  yourLabel.textContent = "VM stops at this time.";
+  const by = result.stoppedBy === "cap" ? "the 12 hour cap" : result.stoppedBy === "github" ? "GitHub" : result.stoppedBy === "both" ? "both clocks" : "your clock";
+  const ping = result.pings ? `Ping every ${result.gap} min.` : "No ping.";
+  document.getElementById("answer").textContent = `${spec.label}. ${when(state.preset)}. ${state.age === "new" ? "New phone." : "Older phone."} ${state.plan === "today" ? "Today." : "The plan."} Stops at ${when(result.stopAt)}, by ${by}. ${ping}`;
+}
+
+function press(parent, id, label, group) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", () => { state[group] = group === "preset" ? Number(id) : id; render(); });
+  button.dataset.id = id;
+  parent.appendChild(button);
+}
+WHO.forEach(item => press(document.getElementById("who"), item.id, item.label, "who"));
+PRESETS.forEach(minutes => press(document.getElementById("preset"), String(minutes), minutes < 60 ? `${minutes} min` : `${minutes / 60} h`, "preset"));
+press(document.getElementById("age"), "new", "New phone", "age");
+press(document.getElementById("age"), "old", "Older phone", "age");
+press(document.getElementById("plan"), "today", "Today, every minute", "plan");
+press(document.getElementById("plan"), "planned", "Plan, one late ping", "plan");
+function render() {
+  document.querySelectorAll("button[data-id]").forEach(button => {
+    const group = button.parentElement.id;
+    const value = group === "preset" ? String(state.preset) : state[group];
+    button.setAttribute("aria-pressed", String(button.dataset.id === value));
+  });
+  draw();
+}
+render();
+</script>
+</body>
+</html>
