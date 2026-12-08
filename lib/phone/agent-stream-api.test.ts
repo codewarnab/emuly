@@ -41,10 +41,12 @@ test("when the direct port is not available, the reply is the relay URL with bea
     auth: "bearer", max_seconds: 280, quality: "saver", control: false, protocol: 1 });
 });
 
-test("the route refuses: no key 401, another site 403, bad body 400, unknown phone 404, not ready 409, old runner 503", async () => {
+test("the route refuses: no key 401, a cookie session 403, bad body 400, unknown phone 404, not ready 409, old runner 503", async () => {
   assert.equal((await setup({ identity: null }).api.ticket(post(), "ph_a")).status, 401);
   const session = { ...AGENT, authKind: "session" as const };
-  assert.equal((await setup({ identity: session as never }).api.ticket(post(undefined, { origin: "https://evil.example" }), "ph_a")).status, 403);
+  const cookie = await setup({ identity: session as never }).api.ticket(post(), "ph_a");
+  assert.equal(cookie.status, 403);
+  assert.equal((await cookie.json()).error, "forbidden");
   const quality = await setup().api.ticket(post({ quality: "native" }), "ph_a");
   assert.equal(quality.status, 400);
   assert.equal((await quality.json()).field, "quality");

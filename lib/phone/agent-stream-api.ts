@@ -1,6 +1,5 @@
 import "server-only";
 import { json, readJsonObject } from "../http.ts";
-import { crossOrigin } from "../auth/origin.ts";
 import { AGENT_FEED_MAX_MS, AGENT_TICKET_TTL_MS } from "../../phone/runner/direct-ticket.mjs";
 import { readAgentNote } from "./agent-note.ts";
 import { phoneNotReady } from "./phone-not-ready.ts";
@@ -44,7 +43,11 @@ export function createAgentStreamApi({ user, phone, capabilities, direct, baseUr
     async ticket(request: Request, id: string) {
       const identity = await user();
       if (!identity) return json({ error: "unauthorized" }, 401);
-      if (crossOrigin(request, identity.authKind)) return json({ error: "forbidden", message: "This request is not allowed from this origin." }, 403);
+      // Agent keys only. The relay URL accepts only a Bearer key (a cookie WebSocket would be open to
+      // other sites), so a session would get a URL it cannot open. The phone page has its own feed route.
+      if (identity.authKind !== "agent") {
+        return json({ error: "forbidden", message: "The live feed needs an agent key as a Bearer header. The phone page in the browser has its own live view." }, 403);
+      }
       const options = await readOptions(request);
       if (options instanceof Response) return options;
       const stored = await phone(identity.id, id);

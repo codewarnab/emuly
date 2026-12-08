@@ -133,7 +133,7 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
       { name: "control", type: "boolean", note: "Default true. false makes a read-only feed." }],
     example: {},
     reply: { url: "wss://<codespace>-8791.app.github.dev/agent?ticket=...", relay: false, expires_in: 30, max_seconds: 1800, quality: "bot", control: true, protocol: 1 },
-    errors: ["invalid_input", "phone_not_ready", "runner_update_required"], docs: FEED },
+    errors: ["invalid_input", "forbidden", "phone_not_ready", "runner_update_required"], docs: FEED },
   { method: "GET", path: "/v1/phones/{id}/stream", auth: "key", summary: "The live feed through Emuly (WebSocket), when stream-ticket returns relay: true. Send the key as a Bearer header.",
     query: [{ name: "quality", type: "string", values: ["bot", "saver", "auto"] }, { name: "control", type: "string", values: ["0", "1"], note: "0 is read-only." }],
     docs: FEED },
