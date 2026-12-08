@@ -81,7 +81,7 @@ export function createPhoneApi({ user, service, template, usage, defaults, clien
             field: "play_store", allowed: [true, false] }, 400);
         }
         const id = await service.create(identity.id, { ...template(playStore), machine, idleTimeoutMin: idle, devicePreset: preset as string, playStore,
-          clientIp: clientIp?.(request) });
+          clientIp: clientIp?.(request), homeRepair: identity.authKind === "session" });
         if (!baseUrl) return json({ id }, 201);
         const wait = `/v1/phones/${encodeURIComponent(id)}?wait_for=ready&timeout_s=60`;
         return json({ id, status: "starting", wait, open_phone: openPhone(baseUrl(), id),

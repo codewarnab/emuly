@@ -43,13 +43,16 @@ export async function mutatePhone(_previous: MutationResult, form: FormData): Pr
         ...templateRepository(playStore), machine: PHONE_MACHINE.name, idleTimeoutMin: minutes, playStore,
         devicePreset: devicePreset(form.get("devicePreset"))?.id ?? DEFAULT_DEVICE_PRESET,
         clientIp: clientIp(new Request("http://action", { headers: await headers() })),
+        // The New phone button: a person waits, so an empty home screen gets one Android restart.
+        homeRepair: true,
       });
       message = "Phone created. GitHub is preparing the codespace.";
     } else if (operation === "start" || operation === "stop" || operation === "keep" || operation === "retryBoot") {
       const value = form.get("phoneId");
       if (typeof value !== "string" || !PHONE_ID.test(value)) throw new PhoneInputError("Invalid phone ID");
       id = value;
-      await (operation === "stop" ? phoneControl().requestStop(user.id, id) : phoneControl()[operation](user.id, id));
+      await (operation === "stop" ? phoneControl().requestStop(user.id, id)
+        : operation === "start" ? phoneControl().start(user.id, id, true) : phoneControl()[operation](user.id, id));
       message = operation === "retryBoot" ? "Android boot requested." : operation === "keep" ? "Keep it started. The phone stops again when GitHub is available. Check Activity for progress."
         : operation === "stop" ? "Stop requested. Android saves its state, then GitHub stops the codespace. The status changes to stopped when it finishes." : "Wake requested. Check Activity for progress.";
     } else if (operation === "delete") {

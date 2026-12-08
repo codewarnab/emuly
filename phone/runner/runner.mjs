@@ -442,7 +442,7 @@ let systemRestart;
 // What boot.sh's empty home screen check did on the last boot: "restarted" or "still_missing", else
 // undefined. boot.sh explains the race. Emuly writes it into the phone's events for users and agents.
 let bootNote;
-const BOOT_NOTES = ["restarted", "still_missing"];
+const BOOT_NOTES = ["restarted", "still_missing", "not_repaired"];
 async function readBootNote() {
   const text = (await readFile(join(ROOT, ".boot-note"), "utf8").catch(() => "")).trim();
   return BOOT_NOTES.includes(text) ? text : undefined;
@@ -483,7 +483,7 @@ const routes = {
     busy: { viewers: scrcpy.viewers(), links: links.count(), work: requestsInFlight + lifecycleWork + fetches.active() + (adbBusy ? 1 : 0) + (boot || stopping ? 1 : 0),
       idle_ms: Date.now() - lastRequestAt } }),
 
-  "POST /boot": ({ diagnosticOperation, attempt }) => {
+  "POST /boot": ({ diagnosticOperation, attempt, repairHome }) => {
     if (stopSettled) { stopping = undefined; stopSettled = false; } else if (stopping) bootDuringStop = true;
     // Emuly sends its boot attempt id; a retry that joins this boot sends the newer one.
     if (typeof attempt === "string" && attempt.length <= 40) bootAttempt = attempt;
@@ -494,7 +494,9 @@ const routes = {
       scrcpy.closeAll();
       const operation = typeof diagnosticOperation === "string" && /^[a-f0-9]{32}$/.test(diagnosticOperation) ? diagnosticOperation : undefined;
       await run("bash", [join(ROOT, "scripts", "boot.sh")], { timeout: 600000,
-        env: { ...process.env, EMULY_DIAGNOSTICS: operation ? "1" : "0", PH_OPERATION_ID: operation ?? "disabled" } });
+        env: { ...process.env, EMULY_DIAGNOSTICS: operation ? "1" : "0",
+        // Emuly sends true only when a person started the phone from the dashboard (boot.sh, empty home screen check).
+        EMULY_REPAIR_HOME: repairHome === true ? "1" : "0", PH_OPERATION_ID: operation ?? "disabled" } });
       bootNote = await readBootNote();
       apps.resume();
       talkback.reset();

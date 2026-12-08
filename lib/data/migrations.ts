@@ -581,4 +581,8 @@ export const MIGRATIONS = [
   // What boot.sh's empty home screen check did on the last boot ("restarted" or "still_missing"),
   // so agents see it in GET /v1/phones/:id. NULL for a normal boot; each new boot clears it.
   `ALTER TABLE phones ADD COLUMN boot_note TEXT;`,
+  // 1 when a person started the phone from the dashboard: then boot.sh restarts Android once if the
+  // home screen is empty after the SystemUI startup race. 0 for agents: adb, installs and app starts
+  // work without the home screen, so an agent gets boot_note "not_repaired" and no restart delay.
+  `ALTER TABLE phones ADD COLUMN home_repair INTEGER NOT NULL DEFAULT 0;`,
 ];

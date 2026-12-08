@@ -883,7 +883,9 @@ test("setup boots Android once, persists failures until Retry boot, and records 
       if (path === "/health") return Response.json({ booted: false });
       assert.equal(path, "/boot");
       // The boot attempt id: the runner tags its push event with it (runner-events.ts).
-      assert.deepEqual(Object.keys(body ?? {}), ["attempt"]);
+      // repairHome: false for the synced first boot, true after the dashboard's Retry boot (phones.home_repair).
+      assert.deepEqual(Object.keys(body ?? {}), ["attempt", "repairHome"]);
+      assert.equal(body?.repairHome, boots > 0);
       const attempt = (await f.asyncDatabase.execute("SELECT android_started_at FROM phones WHERE id = 'phone-aaaa'")).rows[0]?.android_started_at;
       assert.equal(body?.attempt, attempt);
       boots++;

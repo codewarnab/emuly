@@ -242,7 +242,12 @@ for _ in $(seq 1 20); do
   sleep 1
 done
 [ "$layer_ok" = 0 ] && [ "$missing" -lt 5 ] && { echo "display: check gave no clear answer ($missing missing), no restart"; layer_ok=1; }
-if [ "$layer_ok" = 0 ]; then
+if [ "$layer_ok" = 0 ] && [ "${EMULY_REPAIR_HOME:-0}" != 1 ]; then
+  # An agent started this phone (EMULY_REPAIR_HOME is not 1). Agents do not need the home screen:
+  # adb, installs and app starts work. So do not restart; tell the agent why the screen is empty.
+  echo "display: app layer missing after a SystemUI restart, no restart (agent start)"
+  echo not_repaired > "$BOOT_NOTE"
+elif [ "$layer_ok" = 0 ]; then
   echo "display: app layer missing after a SystemUI restart, restarting Android once"
   # stop/start restarts only the framework (tested on phone-eager-egret). A user build (Google Play) has no su.
   if [ "$(adb -s "emulator-$PORT" shell getprop ro.build.type 2>/dev/null | tr -d '[:space:]')" = user ]; then

@@ -270,7 +270,8 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
       const tell = operation === "start" ? { tell_user: tellUser(baseUrl(), id) } : {};
       if (done) return json({ ...tell, ...done, ...open });
       if (operation === "stop") await (service.requestStop ?? service.stop)(identity.id, id);
-      else await service.start(identity.id, id);
+      // A dashboard session is a person; an agent key is not (phones.home_repair).
+      else await service.start(identity.id, id, identity.authKind === "session");
       return json({ ...tell, ...changeAccepted(id, operation), ...open }, 202);
     } catch (error) {
       return fail(identity, error, `The ${operation} request could not be confirmed. Check the phone before retrying.`);

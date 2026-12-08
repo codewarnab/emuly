@@ -5,13 +5,16 @@ export const BOOT_FAILED_DETAIL = "Android boot failed. Retry boot.";
 
 /**
  * What boot.sh's empty home screen check did (phone/scripts/boot.sh explains the race):
- * "restarted" when Android restarted once and the home screen came back, "still_missing" when it did not.
+ * "restarted" when Android restarted once and the home screen came back, "still_missing" when it did not,
+ * "not_repaired" when the home screen was empty but an agent started the phone, so boot.sh did not restart it.
  */
-export type BootNote = "restarted" | "still_missing";
-export const BOOT_NOTES: readonly BootNote[] = ["restarted", "still_missing"];
+export type BootNote = "restarted" | "still_missing" | "not_repaired";
+export const BOOT_NOTES: readonly BootNote[] = ["restarted", "still_missing", "not_repaired"];
 export const BOOT_NOTE_MESSAGES: Record<BootNote, string> = {
   restarted: "Android restarted once during boot: SystemUI started too slowly on the busy first boot, so the home screen was empty. The restart fixed it.",
   still_missing: "The home screen may be empty: SystemUI started too slowly on the busy first boot, and one Android restart did not fix it. Stop and start the phone.",
+  // An agent started the phone, so boot.sh did not restart Android (phones.home_repair is 0).
+  not_repaired: "The home screen shows only the wallpaper: SystemUI started too slowly on the busy first boot. Emuly did not restart Android because an agent started this phone. adb, app installs, app starts, taps and screenshots of apps still work. To get the home screen back, stop and start the phone, or ask the user to start it from the dashboard.",
 };
 /** The agent API field: absent after a normal boot. */
 export function bootNoteView(value: unknown) {
