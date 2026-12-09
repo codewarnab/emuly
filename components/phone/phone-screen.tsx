@@ -526,5 +526,5 @@ export function AndroidElapsed({ started }: { started: string | null }) {
   const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
   return <p role="timer" aria-live="off">This step has run for {Math.floor(seconds / 60)} min {String(seconds % 60).padStart(2, "0")} sec</p>;
 }
-const BADGE_VISITS = 20;
+const BADGE_VISITS = 50;
 const SPOT_MS = 6000;
