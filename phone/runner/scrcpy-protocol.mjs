@@ -24,7 +24,10 @@ export const AUDIO_BIT_RATE = 64_000;
 // 1080x2400 phone gives about 486x1080. That is right for the live view (less bandwidth and delay).
 // bot: for agents that decode the feed (docs/live-feed-plan.md). 720 is enough to read a screen,
 // and 30 fps keeps the encode cost low on the 4-core codespace while a game runs.
-export const liveQualities = { auto: [1080, 30, 4_000_000], sharp: [1080, 30, 8_000_000], saver: [720, 15, 1_500_000], bot: [720, 30, 2_000_000] };
+// auto: 60 fps, the same as scrcpy's own window, so swipes and scrolls look smooth. scrcpy sends a
+// frame only when the screen changes, so a still screen costs nothing more. A slow network still
+// falls back to saver (15 fps).
+export const liveQualities = { auto: [1080, 60, 4_000_000], sharp: [1080, 30, 8_000_000], saver: [720, 15, 1_500_000], bot: [720, 30, 2_000_000] };
 // native (recordings only): max_size=0 keeps the phone's real screen size, at up to 60 fps.
 // It starts its own encoder, because no live viewer uses it.
 export const qualities = { ...liveQualities, native: [0, 60, 12_000_000] };
@@ -63,11 +66,12 @@ export function controlMessage(input, { pointerBase = 0 } = {}) {
     const key = action => { const b = Buffer.alloc(14); b[1] = action; b.writeUInt32BE(keys[input.key], 2); b.writeUInt32BE(meta, 10); return b; };
     return input.action ? key(input.action === "down" ? 0 : 1) : Buffer.concat([key(0), key(1)]);
   }
-  if (!["touch", "wheel"].includes(type) || !integer(input.width, 65535) || !integer(input.height, 65535) ||
+  if (!["touch", "hover", "wheel"].includes(type) || !integer(input.width, 65535) || !integer(input.height, 65535) ||
       !input.width || !input.height || !integer(input.x, input.width - 1) || !integer(input.y, input.height - 1)) throw new Error("Invalid position");
-  const b = Buffer.alloc(type === "touch" ? 32 : 21);
-  b[0] = type === "touch" ? 2 : 3;
-  const offset = type === "touch" ? 10 : 1;
+  const pointerEvent = type === "touch" || type === "hover";
+  const b = Buffer.alloc(pointerEvent ? 32 : 21);
+  b[0] = pointerEvent ? 2 : 3;
+  const offset = pointerEvent ? 10 : 1;
   b.writeUInt32BE(input.x, offset); b.writeUInt32BE(input.y, offset + 4);
   b.writeUInt16BE(input.width, offset + 8); b.writeUInt16BE(input.height, offset + 10);
   if (type === "touch") {
@@ -75,6 +79,13 @@ export function controlMessage(input, { pointerBase = 0 } = {}) {
     b[1] = { down: 0, up: 1, move: 2, cancel: 3 }[input.action];
     b.writeBigUInt64BE(BigInt(input.pointer + pointerBase), 2);
     b.writeUInt16BE(["up", "cancel"].includes(input.action) ? 0 : 65535, 22);
+  } else if (type === "hover") {
+    // A mouse with no button down, as scrcpy's own window sends it. Android answers hover only
+    // from the mouse pointer ID (-1), never from a finger, so pointerBase does not apply.
+    // Pressure and buttons stay 0. Actions: 7 = HOVER_MOVE, 10 = HOVER_EXIT.
+    if (!["move", "exit"].includes(input.action)) throw new Error("Invalid hover");
+    b[1] = input.action === "move" ? 7 : 10;
+    b.writeBigUInt64BE(0xFFFFFFFFFFFFFFFFn, 2);
   } else {
     if (![input.dx, input.dy].every(n => Number.isFinite(n) && Math.abs(n) <= 16)) throw new Error("Invalid wheel");
     b.writeInt16BE(Math.round(input.dx / 16 * 32767), 13); b.writeInt16BE(Math.round(input.dy / 16 * 32767), 15);

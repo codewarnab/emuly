@@ -49,7 +49,7 @@ const OPEN = 1;
  * share=false gives every viewer its own session that ends with it (the old behaviour).
  */
 export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLingerMs = SWITCH_LINGER_MS,
-  now = Date.now, capabilities = ["clipboard"], onInput = () => {} }) {
+  now = Date.now, capabilities = ["clipboard", "hover"], onInput = () => {} }) {
   const entries = new Map();
   let serial = 0;
 
@@ -220,6 +220,8 @@ export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLing
         // A keyframe request comes from the browser decoder (stale video), not from the user.
         if (input.type === "keyframe") { requestKeyframe(entry); return; }
         if (!control) return viewer.close();
+        // A hover only shows where the mouse is. It does not change the screen or count as input.
+        if (input.type === "hover") { entry.session.write(bytes); return; }
         inputAccepted = true;
         if (input.type === "touch") {
           if (["up", "cancel"].includes(input.action)) touches.delete(input.pointer);

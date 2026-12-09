@@ -27,13 +27,13 @@ const controlIcons = {
   stopRecord: <><circle cx="12" cy="12" r="8" /><rect x="9" y="9" width="6" height="6" fill="currentColor" /></>,
 };
 
+
 type DesktopOs = "windows" | "mac" | "linux";
 const osLogos: Record<DesktopOs, { label: string; icon: React.ReactNode }> = {
   windows: { label: "Windows", icon: <path d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z" /> },
   mac: { label: "macOS", icon: <><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5a4.3 4.3 0 0 0-3.4-1.8c-1.4-.1-2.8.9-3.5.9s-1.9-.8-3.1-.8A4.6 4.6 0 0 0 4.5 9.8c-1.7 2.9-.4 7.2 1.2 9.6.8 1.2 1.7 2.5 3 2.4 1.2 0 1.6-.8 3.1-.8s1.8.8 3.1.8 2.1-1.2 2.9-2.4a10 10 0 0 0 1.3-2.7 4.1 4.1 0 0 1-2.7-4.1z" /><path d="M14.1 5.6A4 4 0 0 0 15 2.7a4.1 4.1 0 0 0-2.7 1.4 3.8 3.8 0 0 0-1 2.8 3.4 3.4 0 0 0 2.8-1.3z" /></> },
   linux: { label: "Linux", icon: <><path d="M12 2c-2.2 0-3.6 1.8-3.6 4.4 0 1.3-.3 2.2-1.2 3.4C5.8 11.6 5 13.6 5 15.6c0 .7.1 1.3.3 1.9-.8.4-1.8.9-1.8 1.7 0 1.2 2.4 1.3 3.3 2.2.7.7 1.4.8 2.2.4.6-.3 1.6-.4 3-.4s2.4.1 3 .4c.8.4 1.5.3 2.2-.4.9-.9 3.3-1 3.3-2.2 0-.8-1-1.3-1.8-1.7.2-.6.3-1.2.3-1.9 0-2-.8-4-2.2-5.8-.9-1.2-1.2-2.1-1.2-3.4C15.6 3.8 14.2 2 12 2z" /><circle cx="10.5" cy="6.5" r=".9" fill="var(--panel2)" /><circle cx="13.5" cy="6.5" r=".9" fill="var(--panel2)" /><path d="M10.8 8.3h2.4L12 9.6z" fill="#e8a33d" /></> },
 };
-
 function ControlIcon({ name }: { name: keyof typeof controlIcons }) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{controlIcons[name]}</svg>;
@@ -201,15 +201,70 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5 
     const height = showCanvas ? canvas.current!.height : image.current!.naturalHeight;
     return screenPoint(event.clientX, event.clientY, element.getBoundingClientRect(), width, height);
   }
+  // Mouse hover, as scrcpy's own window sends it: Android then shows hover states, such as app
+  // icons that grow under the mouse. At most one hover for each animation frame (about 60 a second).
+  const hoverPoint = useRef<{ x: number; y: number; width: number; height: number }>(undefined);
+  const hoverFrame = useRef(0), hovering = useRef(false);
+  function hover(point: { x: number; y: number; width: number; height: number }) {
+    if (!fresh || !video.active || !video.capabilities.includes("hover")) return;
+    hoverPoint.current = point;
+    if (hoverFrame.current) return;
+    hoverFrame.current = requestAnimationFrame(() => {
+      hoverFrame.current = 0;
+      const next = hoverPoint.current;
+      if (next && video.send({ type: "hover", action: "move", ...next })) hovering.current = true;
+    });
+  }
+  function hoverExit() {
+    cancelAnimationFrame(hoverFrame.current); hoverFrame.current = 0;
+    const last = hoverPoint.current;
+    if (hovering.current && last) video.send({ type: "hover", action: "exit", ...last });
+    hovering.current = false;
+  }
+  useEffect(() => () => cancelAnimationFrame(hoverFrame.current), []);
+  // A ripple at the tap point, drawn at once. The phone's answer needs a network round trip and a
+  // video frame; the ripple shows the tap was received before that. Plain DOM, no React render.
+  const ripples = useRef<HTMLDivElement>(null);
+  function ripple(event: { clientX: number; clientY: number }) {
+    const layer = ripples.current;
+    if (!layer || layer.childElementCount >= 10) return;
+    const box = layer.getBoundingClientRect(), mark = document.createElement("span");
+    mark.className = s.tapRipple;
+    mark.style.left = `${event.clientX - box.left}px`; mark.style.top = `${event.clientY - box.top}px`;
+    mark.addEventListener("animationend", () => mark.remove(), { once: true });
+    setTimeout(() => mark.remove(), 1000);
+    layer.append(mark);
+  }
   const wheel = useRef<(event: WheelEvent) => void>(() => {});
+  // Smooth wheel. Each wheel event used to go to the phone as one jump, so a scroll looked steppy and
+  // uneven (a trackpad sends many small events at irregular times). Now the page adds the wheel
+  // movement up and sends a part of what is left once each animation frame, so the list glides and
+  // slows down, like a finger scroll.
+  const wheelLeft = useRef({ dx: 0, dy: 0, point: undefined as ReturnType<typeof position>, frame: 0 });
+  function wheelStep() {
+    const left = wheelLeft.current;
+    left.frame = 0;
+    if (!left.point || !video.active) { left.dx = left.dy = 0; return; }
+    // About 40% of what is left each frame: a 60 Hz screen sends nearly all of it in about 120 ms.
+    const part = (n: number) => Math.abs(n) < 0.05 ? n : Math.max(-16, Math.min(16, n * 0.4));
+    const dx = part(left.dx), dy = part(left.dy);
+    left.dx -= dx; left.dy -= dy;
+    if (dx || dy) video.send({ type: "wheel", ...left.point, dx, dy });
+    if (left.dx || left.dy) left.frame = requestAnimationFrame(wheelStep);
+  }
   wheel.current = event => {
     const point = position(event);
     if (!point || !video.active) return;
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 3 : event.deltaMode === 2 ? 1 / 16 : 100;
-    video.send({ type: "wheel", ...point, dx: Math.max(-16, Math.min(16, -event.deltaX / unit)),
-      dy: Math.max(-16, Math.min(16, -event.deltaY / unit)) });
+    const left = wheelLeft.current;
+    // Cap what is waiting, so a fast spin does not keep the list moving long after the wheel stops.
+    left.dx = Math.max(-48, Math.min(48, left.dx - event.deltaX / unit));
+    left.dy = Math.max(-48, Math.min(48, left.dy - event.deltaY / unit));
+    left.point = point;
+    left.frame ||= requestAnimationFrame(wheelStep);
   };
+  useEffect(() => () => cancelAnimationFrame(wheelLeft.current.frame), []);
   useEffect(() => {
     const element = stage.current;
     const handler = (event: WheelEvent) => wheel.current(event);
@@ -309,6 +364,7 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5 
         else textInput.current?.focus({ preventScroll: true });
         const point = position(event);
         if (!point || !fresh) return;
+        ripple(event);
         if (!video.active) { void input({ type: "tap", x: point.x, y: point.y }); return; }
         if (pointers.current.size >= 10) return;
         const used = new Set(pointers.current.values());
@@ -319,6 +375,9 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5 
       }} onPointerMove={event => {
         const pointer = pointers.current.get(event.pointerId), point = position(event);
         if (pointer !== undefined && point) video.send({ type: "touch", action: "move", pointer, ...point });
+        else if (point && event.pointerType === "mouse" && event.buttons === 0) hover(point);
+      }} onPointerLeave={event => {
+        if (event.pointerType === "mouse") hoverExit();
       }} onPointerUp={event => {
         const pointer = pointers.current.get(event.pointerId), point = position(event);
         if (pointer !== undefined && point) video.send({ type: "touch", action: "up", pointer, ...point });
@@ -364,6 +423,7 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5 
       <canvas ref={canvas} className={s.screenImage} style={{ display: showCanvas ? "block" : "none" }} aria-label="Live Android screen" />
       {frame && <img ref={image} src={frame} alt="Android screen" className={s.screenImage} style={{ display: showCanvas ? "none" : "block" }} />}
       {!frame && !video.painted && <div className={s.screenPlaceholder} style={{ aspectRatio: aspect, width: `calc(var(--screen-height) * ${aspect})` }}>{video.stopped ? "Phone stopped" : live ? (video.starting ? "Starting video..." : "Connecting to the screen...") : resting ? "Resting" : "Waiting for Android..."}</div>}
+      <div ref={ripples} className={s.tapLayer} aria-hidden="true" />
       <AgentOverlay id={id} live={live} delayMs={video.active ? video.stats.delay : 0}
         onActivity={at => { setLastAgentAt(at); setAgentNow(at); }} />
     </div>

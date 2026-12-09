@@ -6,8 +6,7 @@
 .connection[data-live="true"] i { background: var(--safe); box-shadow: 0 0 0 3px var(--safe-soft); }
 .viewer { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .display { min-width: 0; max-width: 100%; }
-.screenTouch { position: relative; width: fit-content; max-width: 100%; margin: auto; background: #0b0e14; border-radius: 14px; overflow: hidden; cursor: url("/cursors/touch.svg") 16 16, pointer; touch-action: none; outline: 1px solid var(--line); box-shadow: 0 4px 16px var(--shadow); }
-.screenTouch:active { cursor: url("/cursors/touch-pressed.svg") 16 16, pointer; }
+.screenTouch { position: relative; width: fit-content; max-width: 100%; margin: auto; background: #0b0e14; border-radius: 14px; overflow: hidden; cursor: crosshair; touch-action: none; outline: 1px solid var(--line); box-shadow: 0 4px 16px var(--shadow); }
 .screenTouch.screenDim { cursor: default; }
 .textInput { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; pointer-events: none; caret-color: transparent; }
 .screenTouch:focus-visible { outline: 2px solid #b6caff; outline-offset: 4px; }
@@ -28,8 +27,9 @@
 .footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0 12px; color: var(--dim); font-size: 10px; }
 .footer > :last-child { font-family: var(--mono); }
 .clipboardAnchor { position: relative; }
-/* A popover beside the copy button, over the phone, so it shows where the user clicked. */
-.clipboardPanel { position: absolute; z-index: 20; top: 50%; right: calc(100% + 10px); transform: translateY(-50%); box-sizing: border-box; width: min(280px, calc(100vw - 32px)); display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+/* A popover beside its button, on the side away from the phone, so it never covers the screen.
+   On narrow screens there is no room beside the phone: it floats at the bottom of the window. */
+.clipboardPanel { position: absolute; z-index: 20; top: 50%; left: calc(100% + 10px); transform: translateY(-50%); box-sizing: border-box; width: min(280px, calc(100vw - 32px)); display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 .clipboardHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--dim); font-size: 11px; font-weight: 600; }
 .clipboardClose { padding: 0 4px; border: 0; background: transparent; color: var(--dim); font-size: 16px; line-height: 1; cursor: pointer; }
 .clipboardClose:hover { color: var(--text); }
@@ -48,6 +48,13 @@
 .clipboardHint { margin: 0; color: var(--dim); font-size: 12px; }
 .clipboardActions { display: flex; flex-wrap: wrap; gap: 6px; }
 .error { margin: 0; padding: 0 20px 16px; color: var(--danger); font-size: 12px; }
+.tapLayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.tapRipple { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: rgba(255,255,255,.35); border: 1.5px solid rgba(255,255,255,.7); animation: tapRipple 380ms ease-out forwards; }
+@keyframes tapRipple {
+  from { opacity: 1; transform: scale(.35); }
+  to { opacity: 0; transform: scale(1.4); }
+}
+@keyframes tapRippleFade { from { opacity: 1; } to { opacity: 0; } }
 .agentLayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .agentTap, .agentFinger { position: absolute; box-sizing: border-box; width: 28px; height: 28px; border: 1.5px solid rgba(255,255,255,.9); border-radius: 50%; background: radial-gradient(circle, #fff 0%, rgba(120,160,255,.55) 100%); box-shadow: 0 0 0 4px rgba(90,130,255,.25), 0 4px 14px rgba(0,0,0,.35); }
 .agentTap { transform: translate(-50%,-50%); animation: agentTap 900ms cubic-bezier(.2,.8,.2,1) forwards; }
@@ -99,6 +106,7 @@
 }
 .agentStatus { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
+  .tapRipple { animation: tapRippleFade 300ms linear forwards; }
   .agentTap { animation: none; opacity: 1; transform: translate(-50%,-50%); }
   .agentTap::before, .agentTap::after { display: none; animation: none; }
   .agentSwipe { animation: none; opacity: 1; }
@@ -135,8 +143,12 @@
 @keyframes spotPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
 .spotPanel { width: 220px; grid-template-columns: minmax(0, 1fr); gap: 4px; text-align: left; border-color: var(--accent); font-size: 12px; color: var(--dim); animation: spotIn .3s cubic-bezier(.2, .9, .25, 1); }
 .spotPanel strong { font-weight: 500; font-size: 13px; color: var(--text); }
-.spotPanel::after { content: ""; position: absolute; top: 50%; right: -6px; width: 10px; height: 10px; margin-top: -5px; border: solid var(--accent); border-width: 1px 1px 0 0; background: var(--panel2); transform: rotate(45deg); }
+.spotPanel::after { content: ""; position: absolute; top: 50%; left: -6px; width: 10px; height: 10px; margin-top: -5px; border: solid var(--accent); border-width: 0 0 1px 1px; background: var(--panel2); transform: rotate(45deg); }
 @keyframes spotIn { from { opacity: 0; transform: translate(6px, -50%); } }
 .promoted { color: var(--accent); }
 .badge { position: absolute; top: -6px; right: -10px; padding: 1px 5px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 9px; line-height: 14px; letter-spacing: .02em; }
 @media (prefers-reduced-motion: reduce) { .spot { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); } .spotPanel { animation: none; } }
+@media (max-width: 680px) {
+  .clipboardPanel { position: fixed; z-index: 50; top: auto; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; transform: none; box-shadow: 0 12px 40px rgba(0,0,0,.28); }
+  .spotPanel::after { display: none; }
+}
