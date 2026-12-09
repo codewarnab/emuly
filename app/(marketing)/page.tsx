@@ -54,7 +54,7 @@ const AGENTS = [
   { name: "Replit", light: "replit", dark: "replit" },
 ];
 
-const faqItem = (f: (typeof FAQS)[number]) => <details key={f.q} id={faqId(f.q)}><summary>{f.q}</summary><p>{f.a}{f.link && <> <Link href={f.link.href}>{f.link.text}</Link>.</>}</p></details>;
+const faqItem = (f: (typeof FAQS)[number]) => <details key={f.q} id={faqId(f.q)}><summary>{f.q}</summary><p>{f.a}{f.link && <> <Link href={f.link.href}>{f.link.text}</Link>.</>}{f.also && <> Guides: {f.also.map((l, i) => <span key={l.href}>{i > 0 && ", "}<Link href={l.href}>{l.text}</Link></span>)}.</>}</p></details>;
 
 export default function LandingPage() {
   // Only self-host reads the base URL; with the flag off the page stays byte-for-byte as before.
