@@ -82,7 +82,7 @@ function Sheet({ close, onDirect }: { close: () => void; onDirect?: () => void }
       {onDirect && <p className={`${s.line} ${s.directStep}`}>Connect straight from your computer. No settings. <button type="button" className={s.link} onClick={onDirect}>Show me</button></p>}
       {onDirect && <div className={`${s.or} ${s.directStep}`} aria-hidden="true">or</div>}
       <p className={s.line}>Set your DNS to 1.1.1.1, turn on Secure DNS, or try another network.</p>
-      <CopyButton className={s.copy} text={ui.agentPrompt} label="Copy prompt for your agent" />
+      <CopyButton className={s.copy} text={ui.agentPrompt} label="Copy prompt for your agent" toast="Prompt copied. Paste it into your coding agent" />
       <footer className={s.sources}>
         <span>Sources</span>
         {DIRECT_BLOCKED_HINT.sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noreferrer">{source.title.split(":")[0]}</a>)}

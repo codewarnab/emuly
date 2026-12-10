@@ -38,7 +38,7 @@ export function SkillInstall({ base }: { base?: string }) {
 
   return <>
     <button type="button" className={s.link} onClick={() => setOpen(true)}>Just the skill?</button>
-    {open && <Dialog title="Install the Emuly skill" close={() => setOpen(false)} className={s.sheet}>
+    {open && <Dialog title="Install the Emuly skill" close={() => setOpen(false)} className={s.sheet} drawer>
       <div className={s.body}>
 
         <figure className={s.window} aria-label="What happens after you paste the prompt">
@@ -86,7 +86,7 @@ export function SkillInstall({ base }: { base?: string }) {
         </figure>
 
         <div className={s.foot}>
-          <CopyButton text={skillInstallPrompt(promptBase)} label="Copy install prompt" className={s.copyBtn} />
+          <CopyButton text={skillInstallPrompt(promptBase)} label="Copy install prompt" toast="Install prompt copied. Paste it into your coding agent" className={s.copyBtn} />
           <span className={s.fine}>Works with {SKILL_AGENTS.length} coding agents, not just these</span>
         </div>
       </div>

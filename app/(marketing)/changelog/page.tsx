@@ -61,6 +61,7 @@ export default function ChangelogPage() {
                 className={s.tryButton}
                 text={`${PROMPT_INTRO}\n\n${tryPrompt}`}
                 label="Try now"
+                toast="Prompt copied. Paste it into your coding agent to try it"
                 description={`Try ${lead} now: copy a prompt for your agent`}
               />}
             </div></li>)}

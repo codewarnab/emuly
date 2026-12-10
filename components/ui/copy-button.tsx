@@ -27,7 +27,7 @@ export async function copyPending(text: Promise<string>) {
   return true;
 }
 
-export function CopyButton({ text, label = "Copy", toast = "Copied", description, className, prepareSetupPrompt = false }: {
+export function CopyButton({ text, label = "Copy", toast = "Copied to the clipboard", description, className, prepareSetupPrompt = false }: {
   text: string;
   /** Toast text after a plain copy. */
   toast?: string;

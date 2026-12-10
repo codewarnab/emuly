@@ -69,7 +69,22 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     positions.current = next;
   }, [toasts]);
 
-  return <ToastContext value={notify}>{children}<div className={s.toasts} ref={stack} aria-live="polite" aria-relevant="additions">
+  // The stack is a manual popover, so it sits in the top layer above an open modal dialog and its backdrop.
+  // The top layer stacks in show order, so it shows again after each dialog opens and when a toast arrives.
+  const raise = useCallback(() => {
+    const element = stack.current;
+    if (!element?.showPopover) return;
+    if (element.matches(":popover-open")) element.hidePopover();
+    element.showPopover();
+  }, []);
+  useEffect(() => {
+    const later = () => requestAnimationFrame(raise);
+    raise();
+    window.addEventListener(TOP_LAYER_EVENT, later);
+    return () => window.removeEventListener(TOP_LAYER_EVENT, later);
+  }, [raise]);
+  useLayoutEffect(() => { if (toasts.length && document.querySelector("dialog[open]")) raise(); }, [toasts.length, raise]);
+  return <ToastContext value={notify}>{children}<div className={s.toasts} ref={stack} popover="manual" aria-live="polite" aria-relevant="additions">
     {ghosts.map(ghost => <ToastGhost key={ghost.id} {...ghost} clear={clearGhost} />)}
     {toasts.map(item => <div className={s.toastSlot} key={item.id} data-toast-id={item.id}>
       <Toast {...item} remove={remove} />
@@ -102,10 +117,19 @@ function Toast({ id, message, remove }: ToastItem & { remove: Remove }) {
     const timer = setTimeout(dismiss, remaining.current);
     return () => { clearTimeout(timer); remaining.current -= Date.now() - started; };
   }, [paused, dismiss]);
-  return <div className={s.toast} ref={node} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-    <span>{message}</span><button aria-label="Dismiss notification" onClick={dismiss}>×</button>
+  return <div className={s.toast} data-timed ref={node} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+    <ToastIcon message={message} /><span>{message}</span><button aria-label="Dismiss notification" onClick={dismiss}><CloseIcon /></button>
   </div>;
 }
+
+const PROBLEM = /\b(could not|couldn't|cannot|can't|unavailable|failed|error|denied|invalid|not )/i;
+function ToastIcon({ message }: { message: string }) {
+  const problem = PROBLEM.test(message);
+  return <i className={s.toastIcon} data-problem={problem || undefined} aria-hidden="true"><svg viewBox="0 0 16 16">{problem
+    ? <path d="M8 4.5v4.2M8 11.2v.1" />
+    : <path d="m4.6 8.3 2.3 2.2 4.5-4.8" />}</svg></i>;
+}
+const CloseIcon = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>;
 
 // The toast that leaves is copied at its last position, so it can slide out while the stack closes at the same time.
 function ToastGhost({ id, message, top, left, width, clear }: GhostItem & { clear: (id: number) => void }) {
@@ -121,10 +145,11 @@ function ToastGhost({ id, message, top, left, width, clear }: GhostItem & { clea
     return () => animation.cancel();
   }, [id, clear]);
   return <div className={s.toast} ref={node} aria-hidden="true" style={{ position: "fixed", top, left, width, boxSizing: "border-box", pointerEvents: "none" }}>
-    <span>{message}</span><button tabIndex={-1}>×</button>
+    <ToastIcon message={message} /><span>{message}</span><button tabIndex={-1}><CloseIcon /></button>
   </div>;
 }
 
+export const TOP_LAYER_EVENT = "emuly:top-layer";
 const MANUAL_COPY_EVENT = "emuly:manual-copy";
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 

@@ -11,7 +11,7 @@ export function Mini({ title, rows }: { title: string; rows: MiniRow[] }) {
       {rows.map(([k, v, info]) => (
         <div className={s.kv} key={k}>
           <span className={s.k}>{k}{info && <span className={s.info} title={info} aria-label={info} role="img" tabIndex={0}>ⓘ</span>}</span>
-          <span className={`${s.kvV} ${s.copyValue}`}>{v}{["slot", "adb"].includes(k.toLowerCase()) && <CopyButton text={v} description={`Copy ${k}`} />}</span>
+          <span className={`${s.kvV} ${s.copyValue}`}>{v}{["slot", "adb"].includes(k.toLowerCase()) && <CopyButton text={v} description={`Copy ${k}`} toast={`${k} copied to the clipboard`} />}</span>
         </div>
       ))}
     </div>
@@ -22,7 +22,7 @@ export function UrlRow({ url }: { url: string }) {
   return (
     <div className={s.urlrow}>
       <code>{url}</code>
-      <CopyButton text={url} />
+      <CopyButton text={url} toast="Link copied to the clipboard" />
     </div>
   );
 }

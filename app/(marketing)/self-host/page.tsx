@@ -45,7 +45,7 @@ export default function SelfHostPage() {
     <main id="main-content" tabIndex={-1} className={s.wrap}>
       <h1>Self-host Emuly</h1>
       <p className={s.lead}>Your agent sets it up. You sign in.</p>
-      <CopyButton text={SELF_HOST_SETUP_PROMPT} label="Copy setup prompt" />
+      <CopyButton text={SELF_HOST_SETUP_PROMPT} label="Copy setup prompt" toast="Setup prompt copied. Paste it into your coding agent" />
 
       <ol className={s.steps}>
         {STEPS.map((step, i) => <li key={step.title} className={step.who === "You" ? s.you : s.agent}>
