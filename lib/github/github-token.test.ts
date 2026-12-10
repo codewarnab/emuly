@@ -12,6 +12,8 @@ import { seal, open, contexts } from "../auth/crypto.ts";
 import { insertSession } from "../auth/session-store.ts";
 
 test("tokens refresh once for concurrent callers, persist encrypted, keep sessions during an outage, and invalidate sessions on rejection", async () => {
+  const envNames = ["EMULY_DB", "EMULY_TOKEN_KEY", "EMULY_GITHUB_CLIENT_ID", "EMULY_GITHUB_CLIENT_SECRET"];
+  const savedEnv = envNames.map(name => [name, process.env[name]] as const);
   const directory = mkdtempSync(join(tmpdir(), "emuly-token-test-"));
   process.env.EMULY_DB = join(directory, "test.db");
   process.env.EMULY_TOKEN_KEY = randomBytes(32).toString("base64");
@@ -77,6 +79,10 @@ test("tokens refresh once for concurrent callers, persist encrypted, keep sessio
     await assert.rejects(getAccessToken(userId, options), /^Error: Sign in again$/);
     assert.equal(database.prepare("SELECT count(*) AS n FROM sessions").get()?.n, 0);
   } finally {
+    for (const [name, value] of savedEnv) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
     client.close();
     database.close();
     globalThis.gc?.();

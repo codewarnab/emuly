@@ -39,9 +39,7 @@ test("a stored digest matches only the token it was derived from", () => {
   assert.equal(agentDeviceTokenMatches(hash, "secret-token2"), false);
   assert.equal(agentDeviceTokenMatches(hash, ""), false);
   assert.equal(agentDeviceTokenMatches(hash, "SECRET-TOKEN"), false);
-});
-
-test("a missing or malformed digest never matches a token", () => {
+  // A missing or malformed digest never matches a token.
   for (const hash of [null, undefined, "", "a".repeat(63), "a".repeat(65), "Z".repeat(64), "a".repeat(64) + "\n"])
     assert.equal(agentDeviceTokenMatches(hash, "secret-token"), false, String(hash));
 });

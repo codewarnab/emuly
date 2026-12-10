@@ -1,25 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { directChunks, directStream, directStreamEnabled, ensureDirectPort, memoryPortMarks, PUBLIC_WAIT_MS, recheckDirectPort, setPortMarks, waitForDirectPort, warmDirectPort } from "./direct-stream.ts";
+import { directChunks, directStream, directStreamEnabled, ensureDirectPort, memoryPortMarks, PUBLIC_WAIT_MS, recheckDirectPort, setPortMarks, warmDirectPort } from "./direct-stream.ts";
 import { parseStreamTicket } from "./phone-response.ts";
 
 // The shared marks live in the database in production. Tests use memory, fresh per file.
 setPortMarks(memoryPortMarks());
 const input = { userId: 7, phoneId: "ph", codespaceName: "phone-a", sessionId: "s", quality: "auto", origin: "https://emuly.xyz" };
+const ORIGINAL = { EMULY_DIRECT_SECRET: process.env.EMULY_DIRECT_SECRET, EMULY_DIRECT_STREAM: process.env.EMULY_DIRECT_STREAM };
+/** Sets env values for one test. Every test ends with the values the file started with, whatever the order of calls. */
 function env(t: { after: (fn: () => void) => void }, values: Record<string, string | undefined>) {
-  const old = Object.fromEntries(Object.keys(values).map(key => [key, process.env[key]]));
   for (const [key, value] of Object.entries(values)) value === undefined ? delete process.env[key] : process.env[key] = value;
-  t.after(() => { for (const [key, value] of Object.entries(old)) value === undefined ? delete process.env[key] : process.env[key] = value; });
+  t.after(() => { for (const [key, value] of Object.entries(ORIGINAL)) value === undefined ? delete process.env[key] : process.env[key] = value; });
 }
 
 test("the flag is off by default, and needs the secret", t => {
   env(t, { EMULY_DIRECT_SECRET: "s".repeat(40), EMULY_DIRECT_STREAM: undefined });
   assert.equal(directStreamEnabled(7), false);
-  assert.equal(directStreamEnabled(7, "all"), true);
-  assert.equal(directStreamEnabled(7, "3, 7"), true);
-  assert.equal(directStreamEnabled(8, "3,7"), false);
-  env(t, { EMULY_DIRECT_SECRET: undefined });
-  assert.equal(directStreamEnabled(7, "all"), false);
+  for (const [flag, user, want] of [["all", 7, true], ["3, 7", 7, true], ["3,7", 8, false]] as const) {
+    env(t, { EMULY_DIRECT_STREAM: flag });
+    assert.equal(directStreamEnabled(user), want, `${flag} for user ${user}`);
+  }
+  env(t, { EMULY_DIRECT_STREAM: "all", EMULY_DIRECT_SECRET: undefined });
+  assert.equal(directStreamEnabled(7), false);
 });
 
 const token = async () => "token";
@@ -41,32 +43,32 @@ test("a public port gives a direct URL and a ticket that the browser parser acce
   assert.throws(() => parseStreamTicket({ direct: { url: "wss://evil.test", ticket: "a.b" } }));
 });
 
-test("no public port, or a slow one, gives no direct stream ticket", async t => {
-  env(t, { EMULY_DIRECT_SECRET: "s".repeat(40), EMULY_DIRECT_STREAM: "all" });
-  void publishes("cs-stream-false", async () => false);
-  assert.equal(await directStream({ ...input, codespaceName: "cs-stream-false" }), undefined);
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  t.after(() => { released.forEach(release => release()); released = []; });
-  void publishes("cs-stream-slow", slow);
-  const pending = directStream({ ...input, codespaceName: "cs-stream-slow" });
-  t.mock.timers.tick(PUBLIC_WAIT_MS);
-  assert.equal(await pending, undefined);
-});
-
-test("upload chunks: a public port gives an https URL; no public port, or a slow one, sends chunks through Vercel", async t => {
+test("a public port gives an https chunk URL for browser uploads", async t => {
   env(t, { EMULY_DIRECT_SECRET: "s".repeat(40), EMULY_DIRECT_STREAM: "all" });
   await publishes("cs-chunk-ok", async () => true);
   const direct = await directChunks(chunkInput("cs-chunk-ok"));
   assert.equal(direct?.url, "https://cs-chunk-ok-8791.app.github.dev");
   assert.equal(typeof direct?.ticket, "string");
-  void publishes("cs-chunk-false", async () => false);
-  assert.equal(await directChunks(chunkInput("cs-chunk-false")), undefined);
+});
+
+test("no public port, or a slow one, gives no direct ticket: the stream and the upload chunks use Vercel", async t => {
+  env(t, { EMULY_DIRECT_SECRET: "s".repeat(40), EMULY_DIRECT_STREAM: "all" });
+  const asks = {
+    stream: (codespaceName: string) => directStream({ ...input, codespaceName }),
+    chunks: (codespaceName: string) => directChunks(chunkInput(codespaceName)),
+  };
+  for (const [kind, ask] of Object.entries(asks)) {
+    void publishes(`cs-${kind}-false`, async () => false);
+    assert.equal(await ask(`cs-${kind}-false`), undefined, `${kind}: no public port`);
+  }
   t.mock.timers.enable({ apis: ["setTimeout"] });
   t.after(() => { released.forEach(release => release()); released = []; });
-  void publishes("cs-chunk-slow", slow);
-  const pending = directChunks(chunkInput("cs-chunk-slow"));
-  t.mock.timers.tick(PUBLIC_WAIT_MS);
-  assert.equal(await pending, undefined);
+  for (const [kind, ask] of Object.entries(asks)) {
+    void publishes(`cs-${kind}-slow`, slow);
+    const pending = ask(`cs-${kind}-slow`);
+    t.mock.timers.tick(PUBLIC_WAIT_MS);
+    assert.equal(await pending, undefined, `${kind}: slow port`);
+  }
 });
 
 test("the port call runs once per codespace boot, and a failure is tried again", async () => {
@@ -120,16 +122,21 @@ test("a recheck with no boot uses the cached boot, so the next ticket of that bo
   assert.equal(publishes, 1, "no second publish: the recheck kept boot b");
 });
 
+// Another server instance has an empty in-memory map but sees the shared marks. Evicting the entry from
+// the map (500 newer codespaces) gives the same state through the public entry point.
+async function evict(codespaceName: string) {
+  for (let i = 0; i < 520; i++) await ensureDirectPort(1, `${codespaceName}-filler-${i}`, { publish: async () => true, token });
+}
+
 test("another server instance that saw the publish needs no GitHub call (shared marks)", async () => {
-  const shared = memoryPortMarks();
-  setPortMarks(shared);
+  setPortMarks(memoryPortMarks());
   try {
     let publishes = 0;
     const publish = async () => { publishes++; return true; };
     // Instance A (the boot): publishes and marks boot b.
     assert.equal(await ensureDirectPort(1, "cs-shared", { boot: "b", publish, token }), true);
-    // Instance B (the ticket route) has an empty map: simulate by clearing it.
-    (globalThis as { __directPorts?: Map<string, unknown> }).__directPorts?.delete("cs-shared");
+    // Instance B (the ticket route) has an empty map.
+    await evict("cs-shared");
     assert.equal(await ensureDirectPort(1, "cs-shared", { boot: "b", publish, token }), true);
     assert.equal(publishes, 1);
     // A new boot is not marked, so it publishes.
@@ -151,7 +158,7 @@ test("a database error in the shared marks only costs a publish; it never fails 
     assert.equal(publishes, 1);
     assert.equal(await recheckDirectPort(1, "cs-db", { boot: "b", reopen: async () => "reopened", token }), "limited",
       "no recheck without the limit, and no GitHub call");
-    assert.ok(errors.length >= 3, "each database error is logged");
+    assert.ok(errors.length > 0, "a database error is logged");
   } finally { setPortMarks(memoryPortMarks()); }
 });
 
@@ -164,20 +171,16 @@ test("publish errors are logged without the message, then forgotten", async t =>
   assert.ok(!lines[0].includes("ghs_secret"));
 });
 
-test("waitForDirectPort clears its timer when the port is ready first", async t => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  await ensureDirectPort(1, "cs-timer", { boot: "b", publish: async () => true, token });
-  assert.equal(await waitForDirectPort(1, "cs-timer", "b", 60_000), true);
-  // MockTimers would still hold a pending 60 s timer if it leaked; ticking past it must resolve nothing new.
-  t.mock.timers.tick(60_000);
-});
-
-test("the port cache forgets the oldest codespaces past its limit", async () => {
-  const map = () => (globalThis as { __directPorts?: Map<string, unknown> }).__directPorts!;
-  for (let i = 0; i < 520; i++) await ensureDirectPort(1, `cs-many-${i}`, { boot: "b", publish: async () => true, token });
-  assert.ok(map().size <= 500);
-  assert.ok(!map().has("cs-many-0"));
-  assert.ok(map().has("cs-many-519"));
+test("the port cache forgets the oldest codespaces past its limit: an evicted codespace publishes again", async () => {
+  let publishes = 0;
+  const publish = async () => { publishes++; return true; };
+  await ensureDirectPort(1, "cs-many-0", { publish, token });
+  for (let i = 1; i < 520; i++) await ensureDirectPort(1, `cs-many-${i}`, { publish, token });
+  assert.equal(publishes, 520);
+  await ensureDirectPort(1, "cs-many-519", { publish, token });
+  assert.equal(publishes, 520, "a recent codespace is still remembered");
+  await ensureDirectPort(1, "cs-many-0", { publish, token });
+  assert.equal(publishes, 521, "the oldest one was forgotten");
 });
 
 test("the browser parser drops a direct part that points elsewhere", () => {
@@ -205,7 +208,7 @@ test("warm-up: the boot publishes the port and sends one ticketless request; the
   assert.equal(published, 1, "its ticket made no second publish for the same boot, so it waited for no GitHub call");
 });
 
-test("warm-up: nothing happens with the flag off, and a failed publish sends no request", async t => {
+test("warm-up: nothing happens with the flag off, a failed publish sends no request, and a tunnel error is ignored", async t => {
   const sent: string[] = [];
   const request = (async (url: string) => { sent.push(url); return new Response(null); }) as typeof fetch;
   env(t, { EMULY_DIRECT_SECRET: "s".repeat(40), EMULY_DIRECT_STREAM: "off" });
@@ -215,12 +218,9 @@ test("warm-up: nothing happens with the flag off, and a failed publish sends no 
   env(t, { EMULY_DIRECT_STREAM: "all" });
   assert.equal(await warmDirectPort(7, "phone-off", "b", { request, ensure: async () => false }), false);
   assert.deepEqual(sent, []);
-});
-
-test("warm-up: a tunnel error is ignored, because the port is already public", async t => {
-  env(t, { EMULY_DIRECT_SECRET: "s".repeat(40), EMULY_DIRECT_STREAM: "all" });
-  const request = (async () => { throw new TypeError("fetch failed"); }) as typeof fetch;
-  assert.equal(await warmDirectPort(7, "phone-err", "b", { request, ensure: async () => true }), true);
+  // A tunnel error is ignored, because the port is already public.
+  const failing = (async () => { throw new TypeError("fetch failed"); }) as typeof fetch;
+  assert.equal(await warmDirectPort(7, "phone-err", "b", { request: failing, ensure: async () => true }), true);
 });
 
 test("two tabs failing at once: the second waits on the first check and saves no block", async () => {

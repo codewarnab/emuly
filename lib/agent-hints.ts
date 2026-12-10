@@ -215,7 +215,7 @@ function triggerOf(request: Request, response: Response, sent?: AdbBody): HintCo
  * opened one level, so the commands inside it count too.
  * Works for one shell string and for separate args. Empty for anything else.
  */
-export function shellCommands(args: unknown[]): string[] {
+function shellCommands(args: unknown[]): string[] {
   if (args[0] !== "shell" || !args.every(arg => typeof arg === "string")) return [];
   return splitCommands((args.slice(1) as string[]).join(" ")).flatMap(command => {
     const inner = /^(?:sh|bash)\s+-c\s+(['"])(.*)\1$/.exec(command);

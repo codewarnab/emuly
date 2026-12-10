@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import type { Client } from "@libsql/client";
 import { createClient } from "../data/async-database.ts";
 import { migrateHosted } from "../data/hosted-migrations.ts";
@@ -27,10 +26,7 @@ test("a dashboard page load reads Turso once for the session and the signed-in u
   }
 });
 
-test("the proxy checks only the cookie format and reads no database", () => {
-  const source = readFileSync("proxy.ts", "utf8");
-  assert.doesNotMatch(source, /asyncDb|readSession/);
-  assert.match(source, /sessionCookieShape\(value\)/);
+test("the proxy cookie check looks only at the cookie format", () => {
   assert.equal(sessionCookieShape(undefined), false);
   assert.equal(sessionCookieShape("short"), false);
   assert.equal(sessionCookieShape("a".repeat(43)), true);

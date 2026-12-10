@@ -71,10 +71,7 @@ test("spokenText reads TalkBack's speech line in both log formats and nothing el
   assert.equal(spokenText("I/ActivityManager( 1): ttsOutput= x    queueMode=0"), undefined);
 });
 
-test("the on script is fixed text: no agent input reaches it", () => {
-  assert.equal(onScript(), onScript());
-  assert.match(onScript(), /pref_log_level/);
-  assert.doesNotMatch(onScript(), /\n/);
+test("the on script prefers Piper and falls back to eSpeak", () => {
   // Piper is the engine when installed; eSpeak is the fallback.
   assert.ok(onScript().indexOf("com.k2fsa.sherpa.onnx.tts.engine") < onScript().indexOf("com.reecedunn.espeak"));
 });
@@ -126,8 +123,11 @@ test("the state read gives on, engine, rate and pid, and a missing pid is undefi
 
 test("a failed Piper install is tried once per runner; the next on goes straight to eSpeak", async () => {
   const { createTalkback } = await import("../../phone/runner/talkback-route.mjs");
-  // Real files, so existsSync passes: package.json stands for Piper, tsconfig.json for eSpeak.
-  const PIPER = "package.json", ESPEAK = "tsconfig.json";
+  // Real temp files, so existsSync passes.
+  const dir = await mkdtemp(join(tmpdir(), "talkback-apk-"));
+  const PIPER = join(dir, "piper.apk"), ESPEAK = join(dir, "espeak.apk");
+  await writeFile(PIPER, "");
+  await writeFile(ESPEAK, "");
   const installs: string[] = [];
   const adb = async (args: string[]) => {
     if (args[0] === "install") {

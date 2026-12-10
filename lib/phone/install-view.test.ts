@@ -14,28 +14,27 @@ test("install push needs runner 42 and an events URL", () => {
   assert.equal(installPushOn(42, undefined), false);
 });
 
-test("dashboard message drops a bad install and keeps a good one", () => {
-  const result = parseDashboardMessage({ version: 3, changeKey: "4.1", phones: [], installs: { p1: install(idA), p2: { id: "bad" } } });
-  assert.deepEqual(result, { version: 3, changeKey: "4.1", installs: { p1: install(idA) }, links: {}, actions: [], display: null, log: [] });
-  assert.deepEqual(parseDashboardMessage({ version: 1 }).installs, {});
-  assert.throws(() => parseDashboardMessage({ installs: {} }));
-});
-
-test("dashboard message keeps a good links summary and drops a bad one", () => {
+test("parseDashboardMessage drops bad rows and keeps good ones, field by field", () => {
   const good = { links: [{ port: 3000, route: "ssh", open: true }], egress: { mode: "direct", port: null, lock: false, laptop_connected: null, udp: "open" } };
-  const result = parseDashboardMessage({ version: 2, links: { p1: good, p2: { links: [{ port: 0, route: "ssh", open: true }], egress: good.egress } } });
-  assert.deepEqual(result.links, { p1: good });
-});
-
-test("dashboard message keeps good agent actions and drops bad ones without hiding installs", () => {
   const tap = { id: 4, at: "t", action: { type: "tap", x: 1, y: 2 }, note: "Open menu" };
-  const result = parseDashboardMessage({ version: 5, installs: { p1: install(idA) }, display: { width: 1080, height: 2400 },
-    actions: [tap, { id: 5, at: "t", action: { type: "bad" } }, { id: "6", at: "t", action: { type: "text" } }, null] });
-  assert.deepEqual(result.actions, [tap]);
-  assert.deepEqual(result.display, { width: 1080, height: 2400 });
-  assert.deepEqual(result.installs, { p1: install(idA) });
-  const broken = parseDashboardMessage({ version: 5, actions: "nope", display: { width: -1, height: 2 } });
-  assert.deepEqual([broken.actions, broken.display], [[], null]);
+  const row = { id: 7, time: "10:00:00 UTC", at: "2026-11-08T10:00:00Z", ok: true, error: false, parts: [{ type: "text", value: "Started" }] };
+  const cases: [string, Record<string, unknown>, Record<string, unknown>][] = [
+    ["installs", { version: 3, changeKey: "4.1", phones: [], installs: { p1: install(idA), p2: { id: "bad" } } },
+      { version: 3, changeKey: "4.1", installs: { p1: install(idA) }, links: {}, actions: [], display: null, log: [] }],
+    ["links", { version: 2, links: { p1: good, p2: { links: [{ port: 0, route: "ssh", open: true }], egress: good.egress } } }, { links: { p1: good } }],
+    ["actions keep installs and display", { version: 5, installs: { p1: install(idA) }, display: { width: 1080, height: 2400 },
+      actions: [tap, { id: 5, at: "t", action: { type: "bad" } }, { id: "6", at: "t", action: { type: "text" } }, null] },
+      { actions: [tap], display: { width: 1080, height: 2400 }, installs: { p1: install(idA) } }],
+    ["bad actions and display", { version: 5, actions: "nope", display: { width: -1, height: 2 } }, { actions: [], display: null }],
+    ["log", { version: 1, log: [row, { ...row, id: "8" }, { ...row, id: 9, parts: [{ type: "bold", value: "x" }] }, null] }, { log: [row] }],
+    ["bad log", { version: 1, log: "nope" }, { log: [] }],
+    ["no installs", { version: 1 }, { installs: {} }],
+  ];
+  for (const [name, message, expected] of cases) {
+    const result = parseDashboardMessage(message) as unknown as Record<string, unknown>;
+    for (const [key, value] of Object.entries(expected)) assert.deepEqual(result[key], value, `${name}: ${key}`);
+  }
+  assert.throws(() => parseDashboardMessage({ installs: {} }));
 });
 
 test("only a new version after the first message is a change", () => {
@@ -54,13 +53,6 @@ test("backstop runs only for an unfinished install after 60 s", () => {
   assert.equal(backstopDue(0, 120_000, "succeeded"), false);
   assert.equal(backstopDue(0, 59_999, "installing"), false);
   assert.equal(backstopDue(0, 60_000, "installing"), true);
-});
-
-test("dashboard message keeps good log rows and drops bad ones", () => {
-  const row = { id: 7, time: "10:00:00 UTC", at: "2026-11-08T10:00:00Z", ok: true, error: false, parts: [{ type: "text", value: "Started" }] };
-  const result = parseDashboardMessage({ version: 1, log: [row, { ...row, id: "8" }, { ...row, id: 9, parts: [{ type: "bold", value: "x" }] }, null] });
-  assert.deepEqual(result.log, [row]);
-  assert.deepEqual(parseDashboardMessage({ version: 1, log: "nope" }).log, []);
 });
 
 test("new log rows go on top, each id once, at most the limit", () => {

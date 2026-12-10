@@ -18,12 +18,9 @@ test("POST /text escapes shell characters and refuses control characters, so tex
 
 const shell = (text: string) => ["shell", "input", "text", text];
 
-test("/adb input text: plain text runs as sent and reports what was typed", () => {
+test("/adb input text: plain text runs as sent; spaces and shell characters are escaped, so nothing is lost or run", () => {
   assert.deepEqual(planInputText(shell("user@mail.com")),
     { run: { shell: shell("user@mail.com") }, report: { typed: "user@mail.com", typed_with: "input_text", fixed: [] } });
-});
-
-test("/adb input text: spaces and shell characters are escaped, so nothing is lost or run", () => {
   const plan = planInputText(shell("P@ss w0rd!&$x"))!;
   assert.deepEqual(plan.run, { shell: shell("P@ss%sw0rd\\!\\&\\$x") });
   assert.equal(plan.report.typed, "P@ss w0rd!&$x");
@@ -38,23 +35,23 @@ test("/adb input text: non-ASCII and long text are pasted", () => {
   assert.deepEqual(plan.run, { paste: "café 👋" });
   assert.equal(plan.report.typed_with, "paste");
   assert.deepEqual(planInputText(shell("x".repeat(501)))!.run, { paste: "x".repeat(501) });
+  // Quoted non-ASCII or long text is pasted as what the quotes mean.
+  const accented = planInputText(shell("'h\u00e9llo'"))!;
+  assert.deepEqual(accented.run, { paste: "h\u00e9llo" });
+  assert.equal(accented.report.typed_with, "paste");
+  const long = planInputText(shell(`'${"x".repeat(600)}'`))!;
+  assert.deepEqual(long.run, { paste: "x".repeat(600) });
 });
 
 test("/adb input text: hand-escaped text is sent as is, never escaped twice", () => {
-  for (const [text, typed] of [["hello%sworld", "hello world"], ["'it'\\''s'", "it's"], ["'it'\"'\"'s'", "it's"], ["'a'\"b\"", "ab"], ["\"a b\"", "a b"], ["a\\&b", "a&b"]]) {
+  for (const [text, typed] of [["hello%sworld", "hello world"], ["'it'\\''s'", "it's"], ["'it'\"'\"'s'", "it's"], ["'a'\"b\"", "ab"], ["\"a b\"", "a b"], ["a\\&b", "a&b"],
+    // Inside double quotes a backslash stays unless it escapes $ ` " or \.
+    ['"C:\\path"', "C:\\path"], ['"a\\$b"', "a$b"], ['"say \\"hi\\""', 'say "hi"']]) {
     const plan = planInputText(shell(text))!;
     assert.deepEqual(plan.run, { shell: shell(text) }, text);
     assert.equal(plan.report.typed, typed, text);
     assert.deepEqual(plan.report.fixed, []);
   }
-});
-
-test("/adb input text: empty quotes run as sent with no report, and half-quoted text is escaped", () => {
-  assert.equal(planInputText(shell("''")), null);
-  assert.equal(planInputText(shell('""')), null);
-  const plan = planInputText(shell("'a' and 'b'"))!;
-  assert.deepEqual(plan.run, { shell: ["shell", "input", "text", inputTextArg("'a' and 'b'")] });
-  assert.equal(plan.report.typed, "'a' and 'b'");
 });
 
 test("/adb input text: partly escaped text is escaped in full, so no part is lost", () => {
@@ -67,24 +64,8 @@ test("/adb input text: partly escaped text is escaped in full, so no part is los
   }
 });
 
-test("/adb input text: quoted non-ASCII or long text is pasted as what the quotes mean", () => {
-  const accented = planInputText(shell("'h\u00e9llo'"))!;
-  assert.deepEqual(accented.run, { paste: "h\u00e9llo" });
-  assert.equal(accented.report.typed_with, "paste");
-  const long = planInputText(shell(`'${"x".repeat(600)}'`))!;
-  assert.deepEqual(long.run, { paste: "x".repeat(600) });
-});
-
-test("/adb input text: inside double quotes a backslash stays unless it escapes $ ` \" or \\", () => {
-  for (const [text, typed] of [['"C:\\path"', "C:\\path"], ['"a\\$b"', "a$b"], ['"say \\"hi\\""', 'say "hi"']]) {
-    const plan = planInputText(shell(text))!;
-    assert.deepEqual(plan.run, { shell: shell(text) }, text);
-    assert.equal(plan.report.typed, typed, text);
-  }
-});
-
-test("/adb input text: other commands, chained one-string forms and control characters run untouched", () => {
-  for (const args of [["shell", "input", "tap", "1", "2"], ["shell", "input text a; input keyevent 66"], shell("a\nb"), ["text", "x"]])
+test("/adb input text: other commands, empty quotes, chained one-string forms and control characters run untouched", () => {
+  for (const args of [shell("''"), shell('""'), ["shell", "input", "tap", "1", "2"], ["shell", "input text a; input keyevent 66"], shell("a\nb"), ["text", "x"]])
     assert.equal(planInputText(args), null, JSON.stringify(args));
 });
 

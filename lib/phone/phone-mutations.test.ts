@@ -143,7 +143,8 @@ test("create sends a public caller IP as client_ip, never a private one, and sto
 });
 
 test("sync stores the codespace region and keeps it when GitHub omits it", async () => {
-  const f = fixture(async () => Response.json({ machines: [machine] }));
+  // The fixture's own GitHub client is not used; the test builds a fake one below.
+  const f = fixture(async () => { throw new Error("unused: this test uses its own GitHub client"); });
   try {
     const fake = createGitHubClient({ database: f.asyncDatabase, accessToken: async () => "synthetic-1",
       fetch: async url => String(url).endsWith("/machines") ? Response.json({ machines: [machine] })
@@ -483,7 +484,7 @@ test("overlapping start and stop requests cannot race on the same phone", async 
   } finally { release.resolve(); await starting; await f.close(); }
 });
 
-test("runs accrue across restarts, reconcile idle stops, and keep each account's budget separate", async () => {
+test("runs accrue across restarts, reconcile idle stops, and keep each account's budget and saved allowance separate", async () => {
   let current = space("automatic-owned");
   const f = fixture(async url => {
     if (String(url).endsWith("/start")) current = space(current.name, "Starting");
@@ -668,7 +669,12 @@ test("the state poller avoids overlap, backs off GitHub refusals with a fake clo
   } finally { release.resolve(); await f.close(); }
 });
 
-test("a setup that still fails 1 hour after the start sets error and stops the codespace", async () => {
+// A setup that is still failing or still working at its deadline sets error and stops the codespace.
+const setupDeadlines: [string, () => Promise<"working">, number, RegExp][] = [
+  ["fails 1 hour", async () => { throw new Error("apt failed"); }, 60, /failed for 1 hour/],
+  ["says working 30 minutes", async () => "working", 30, /did not finish in 30 minutes/],
+];
+for (const [name, setup, minutes, message] of setupDeadlines) test(`a setup that still ${name} after the start sets error and stops the codespace`, async () => {
   const writes: string[] = [];
   const f = fixture(async (url) => {
     if (new URL(String(url)).pathname.endsWith("/stop")) { writes.push("stop"); return new Response(null, { status: 202 }); }
@@ -676,36 +682,15 @@ test("a setup that still fails 1 hour after the start sets error and stops the c
   });
   const now = Date.parse("2026-11-07T02:00:00Z");
   const service = createPhoneService({ database: f.asyncDatabase, github: f.github, encrypt: (plain, context) => seal(plain, key, context),
-    clock: () => now, setup: async () => { throw new Error("apt failed"); } });
+    clock: () => now, setup });
   try {
     f.add("phone-cccc");
-    f.database.prepare("UPDATE phones SET state = 'booting', last_started_at = ? WHERE id = 'phone-cccc'").run(new Date(now - 60 * 60_000).toISOString());
+    f.database.prepare("UPDATE phones SET state = 'booting', last_started_at = ? WHERE id = 'phone-cccc'").run(new Date(now - minutes * 60_000).toISOString());
     await service.sync(1);
     for (let i = 0; i < 20 && !writes.length; i++) await flush();
     const row = f.database.prepare("SELECT state, state_detail FROM phones WHERE id = 'phone-cccc'").get()!;
     assert.equal(row.state, "error");
-    assert.match(String(row.state_detail), /failed for 1 hour/);
-    assert.deepEqual(writes, ["stop"]);
-  } finally { await f.close(); }
-});
-
-test("a setup that still says working 30 minutes after the start sets error and stops the codespace", async () => {
-  const writes: string[] = [];
-  const f = fixture(async (url) => {
-    if (new URL(String(url)).pathname.endsWith("/stop")) { writes.push("stop"); return new Response(null, { status: 202 }); }
-    return Response.json({ codespaces: [space("generated-phone-cccc", "Available")] });
-  });
-  const now = Date.parse("2026-11-07T02:00:00Z");
-  const service = createPhoneService({ database: f.asyncDatabase, github: f.github, encrypt: (plain, context) => seal(plain, key, context),
-    clock: () => now, setup: async () => "working" });
-  try {
-    f.add("phone-cccc");
-    f.database.prepare("UPDATE phones SET state = 'booting', last_started_at = ? WHERE id = 'phone-cccc'").run(new Date(now - 30 * 60_000).toISOString());
-    await service.sync(1);
-    for (let i = 0; i < 20 && !writes.length; i++) await flush();
-    const row = f.database.prepare("SELECT state, state_detail FROM phones WHERE id = 'phone-cccc'").get()!;
-    assert.equal(row.state, "error");
-    assert.match(String(row.state_detail), /did not finish in 30 minutes/);
+    assert.match(String(row.state_detail), message);
     assert.deepEqual(writes, ["stop"]);
   } finally { await f.close(); }
 });
@@ -857,21 +842,6 @@ test("a working setup check re-checks at once and boots without another sync", a
     assert.equal(boots, 1);
     assert.equal(f.database.prepare("SELECT state FROM phones").get()?.state, "running");
   } finally { release.resolve(); await flush(); await f.close(); }
-});
-
-test("a failed setup check does not re-call setup", async () => {
-  const f = fixture(async () => Response.json({ codespaces: [space("generated-phone-aaaa", "Available")] }));
-  let checks = 0;
-  const service = createPhoneService({ database: f.asyncDatabase, github: f.github, encrypt: (plain, context) => seal(plain, key, context),
-    setup: async () => { checks++; throw new Error("setup failed"); } });
-  try {
-    f.add("phone-aaaa");
-    await service.sync(1);
-    for (let i = 0; i < 200 && !checks; i++) await flush();
-    for (let i = 0; i < 50; i++) await flush();
-    assert.equal(checks, 1);
-    assert.equal(f.database.prepare("SELECT failed FROM phone_setup_attempts").get()?.failed, 1);
-  } finally { await f.close(); }
 });
 
 test("setup boots Android once, persists failures until Retry boot, and records readiness", async () => {

@@ -102,9 +102,8 @@ test("An existing dest is not replaced unless overwrite is true", async () => {
 });
 
 test("A download error fails the job with its code, and the temp file is gone", async () => {
-  const error = Object.assign(new Error("The download URL must resolve to public addresses."), { status: 400, code: "private_url" });
   const { AppError } = await import("../../phone/runner/safe-download.mjs");
-  const t = await setup({ downloadError: new AppError(400, "private_url", error.message) });
+  const t = await setup({ downloadError: new AppError(400, "private_url", "The download URL must resolve to public addresses.") });
   try {
     const job = await t.fetches.create(start());
     await t.fetches.idle();

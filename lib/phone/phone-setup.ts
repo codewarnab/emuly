@@ -30,7 +30,8 @@ function agentDeviceExport() {
  * A short hash of every uploaded file. The runner reports it in /health, so the server can
  * tell that a runner started by autostart.sh runs the scripts of this server version.
  */
-export function scriptsVersion(root = join(process.cwd(), "phone")) {
+export function scriptsVersion() {
+  const root = join(process.cwd(), "phone");
   const hash = createHash("sha256");
   for (const file of FILES) hash.update(file).update("\0").update(readFileSync(join(/* turbopackIgnore: true */ root, file), "utf8").replace(/\r\n/g, "\n"));
   return hash.digest("hex").slice(0, 16);
@@ -63,7 +64,8 @@ touch .failed
  * EMULY_WORKING while setup runs (and starts setup when nothing runs), and
  * exits 1 with a fixed failure marker after a failed run, allowing a later retry.
  */
-export function setupScript(root = join(process.cwd(), "phone"), cursor = 0, preset = DEFAULT_DEVICE_PRESET, directKey?: string, eventsFile?: string, runnerKey?: string, playStore = false) {
+export function setupScript(cursor = 0, preset = DEFAULT_DEVICE_PRESET, directKey?: string, eventsFile?: string, runnerKey?: string, playStore = false) {
+  const root = join(process.cwd(), "phone");
   // Windows checkouts and editors can add CRLF; bash on the codespace rejects it.
   const files: [string, string][] = [...FILES.map(file => [file, Buffer.from(readFileSync(join(/* turbopackIgnore: true */ root, file), "utf8").replace(/\r\n/g, "\n")).toString("base64")] as [string, string]),
     ["runner/ws.cjs", readFileSync(join(process.cwd(), "node_modules/next/dist/compiled/ws/index.js")).toString("base64")],
@@ -71,7 +73,7 @@ export function setupScript(root = join(process.cwd(), "phone"), cursor = 0, pre
     ["device.env", Buffer.from(deviceEnv(preset, playStore)).toString("base64")],
     ["run.sh", Buffer.from(RUN.replace('builtin cd', `export EMULY_DIAGNOSTICS=${diagnosticOperation() ? "1" : "0"}\nexport PH_OPERATION_ID=${diagnosticOperation() ?? "disabled"}\n${agentDeviceExport()}\nbuiltin cd`)).toString("base64")]];
   const writes = files.map(([file, body]) => `mkdir -p "$(dirname "${file}")"\necho '${body}' | base64 -d > "${file}"`);
-  const hash = scriptsVersion(root);
+  const hash = scriptsVersion();
   writes.push(`echo '${hash}' > .scripts-version`);
   // A plain shell, not a login shell: the image's rvm profile fails under bash and kills the run.
   // Node comes from the image's nvm, which the profile would add to PATH.
@@ -184,20 +186,20 @@ export function createPhoneSetup({ token, exec = codespaceExec }: {
    * Asks the runner directly through GitHub's port forward, without SSH. True when a runner
    * that autostart.sh started already answers with this server's scripts.
    */
-  async function quickCheck(userId: number, codespaceName: string, waitMs = 0, fetcher: typeof fetch = fetch,
+  async function quickCheck(userId: number, codespaceName: string, waitMs = 0,
     pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))) {
     if (!isCodespaceName(codespaceName)) return false;
     // On a wake, autostart.sh starts the runner a few seconds after the codespace is Available.
     // Ask again for waitMs before setup falls back to SSH (measured 2026-11-14: one early ask missed it).
     const until = Date.now() + waitMs;
     for (;;) {
-      if (await askHealth(userId, codespaceName, fetcher)) return true;
+      if (await askHealth(userId, codespaceName)) return true;
       if (Date.now() + QUICK_CHECK_PAUSE_MS > until) return false;
       await pause(QUICK_CHECK_PAUSE_MS);
     }
   }
-  async function askHealth(userId: number, codespaceName: string, fetcher: typeof fetch) {
-    const health = await readHealth(userId, codespaceName, fetcher);
+  async function askHealth(userId: number, codespaceName: string) {
+    const health = await readHealth(userId, codespaceName);
     // A changed EMULY_DIRECT_SECRET leaves the old key on disk; a mismatch sends setup over SSH, which writes the new one.
     // A newer runner counts as ready: an old deploy (such as the VM scheduler before its redeploy) never installs its older runner.
     return health?.ok === true && typeof health.version === "number"
@@ -205,11 +207,11 @@ export function createPhoneSetup({ token, exec = codespaceExec }: {
       && (health.key ?? null) === runnerKeyFingerprint(runnerSecret(codespaceName));
   }
   /** The runner's GET /health through GitHub's port forward, or null when it does not answer. */
-  async function readHealth(userId: number, codespaceName: string, fetcher: typeof fetch = fetch): Promise<RunnerHealth | null> {
+  async function readHealth(userId: number, codespaceName: string): Promise<RunnerHealth | null> {
     if (!isCodespaceName(codespaceName)) return null;
     try {
       const secret = await token(userId);
-      const response = await fetcher(`https://${runnerHost(codespaceName, PORTS.RUNNER)}/health`, { headers: { "X-Github-Token": secret },
+      const response = await fetch(`https://${runnerHost(codespaceName, PORTS.RUNNER)}/health`, { headers: { "X-Github-Token": secret },
         redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(5000) });
       if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) { await response.body?.cancel(); return null; }
       const health = await response.json();
@@ -222,7 +224,7 @@ export function createPhoneSetup({ token, exec = codespaceExec }: {
     const events = runnerEventsFile(codespaceName, { baseUrl: process.env.EMULY_BASE_URL, secret: env.tokenKeys[0], bypass: runnerEventsBypass() });
     let result;
     try {
-      result = await exec({ token: secret, codespaceName, command: "bash --noprofile --norc -s", stdin: setupScript(undefined, await progressCursor(), preset, directKeyFile(codespaceName), events, runnerKey, playStore), timeoutMs: 90_000, outputLimit: 32768 });
+      result = await exec({ token: secret, codespaceName, command: "bash --noprofile --norc -s", stdin: setupScript(await progressCursor(), preset, directKeyFile(codespaceName), events, runnerKey, playStore), timeoutMs: 90_000, outputLimit: 32768 });
     } catch (error) {
       throw new PhoneSetupError("Could not reach the codespace. Emuly will retry setup.");
     }

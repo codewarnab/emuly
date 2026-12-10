@@ -7,6 +7,7 @@ import { indexBody, indexResponse, openApiDocument, openApiResponse } from "./v1
 import { ERROR_CODES } from "./error-codes.ts";
 import { parseFeedback } from "./feedback/userjot.ts";
 import { DEVICE_PRESETS } from "./shared/device-presets.ts";
+import { SETTINGS_KEYS } from "./data/settings.ts";
 import { IDLE_MAX, IDLE_MIN } from "./shared/idle.ts";
 
 const BASE = "https://emuly.example";
@@ -27,7 +28,8 @@ const FILES = routeFiles("app/v1").map(file => {
   return { path, methods };
 });
 
-test("each spec entry has a route file that exports its method", () => {
+test("spec integrity: entries and route files match both ways, each entry once, docs and errors real, examples fit", () => {
+  // Every spec entry has a route file that exports its method.
   for (const route of V1_API_SPEC) {
     const parts = route.path.split("/").map(part => part.startsWith("{") ? "{}" : part);
     // Longest file path that is the route itself, or a catch-all parent of it.
@@ -36,21 +38,25 @@ test("each spec entry has a route file that exports its method", () => {
     assert.ok(file, `${routeKey(route)} has no route file`);
     if (!file.path.includes("[...")) assert.ok(file.methods.includes(route.method), `${file.path} does not export ${route.method}`);
   }
-});
-
-test("each spec entry is listed once", () => {
+  // Every route file has a spec entry for each method it exports.
+  const specPaths = V1_API_SPEC.map(route => ({ method: route.method,
+    path: route.path.split("/").map(part => part.startsWith("{") ? "{}" : part).join("/") }));
+  for (const file of FILES) {
+    // A catch-all needs at least one entry under it; a plain file needs one entry per method.
+    const base = file.path.split("/[...")[0];
+    for (const method of file.methods) {
+      const found = file.path.includes("[...")
+        ? specPaths.some(s => s.method === method && s.path.startsWith(base + "/"))
+        : specPaths.some(s => s.method === method && s.path === file.path);
+      assert.ok(found, `${method} ${file.path} has no spec entry`);
+    }
+  }
   const keys = V1_API_SPEC.map(routeKey);
-  assert.deepEqual(keys.filter((key, i) => keys.indexOf(key) !== i), []);
-});
-
-test("each docs link points to a skill file, and each error is a known code", () => {
+  assert.deepEqual(keys.filter((key, i) => keys.indexOf(key) !== i), [], "each spec entry is listed once");
   for (const route of V1_API_SPEC) {
     if (route.docs) assert.ok(existsSync(join(SKILL, route.docs)), `${routeKey(route)}: ${route.docs} does not exist`);
     for (const code of route.errors ?? []) assert.ok((ERROR_CODES as readonly string[]).includes(code), `${routeKey(route)}: ${code} is not in ERROR_CODES`);
   }
-});
-
-test("each example body uses only spec fields and has every required field", () => {
   for (const route of V1_API_SPEC.filter(r => r.example)) {
     const names = new Set(route.body?.map(f => f.name));
     for (const key of Object.keys(route.example!)) assert.ok(names.has(key), `${routeKey(route)}: example field ${key} is not in body`);
@@ -122,21 +128,6 @@ test("the OpenAPI file has a sound 3.1 structure", async () => {
   assert.equal((await response.json()).openapi, "3.1.0");
 });
 
-test("each route file has a spec entry for each method it exports", () => {
-  const specPaths = V1_API_SPEC.map(route => ({ method: route.method,
-    path: route.path.split("/").map(part => part.startsWith("{") ? "{}" : part).join("/") }));
-  for (const file of FILES) {
-    // A catch-all needs at least one entry under it; a plain file needs one entry per method.
-    const base = file.path.split("/[...")[0];
-    for (const method of file.methods) {
-      const found = file.path.includes("[...")
-        ? specPaths.some(s => s.method === method && s.path.startsWith(base + "/"))
-        : specPaths.some(s => s.method === method && s.path === file.path);
-      assert.ok(found, `${method} ${file.path} has no spec entry`);
-    }
-  }
-});
-
 test("body field types match the handlers for adb/upload, webhooks, settings and app-installs", () => {
   const upload = findRoute("POST /v1/phones/{id}/adb/upload")!;
   assert.equal(upload.consumes, undefined, "adb/upload reads JSON (adbUpload in lib/phone/phone-agent-api.ts)");
@@ -144,8 +135,7 @@ test("body field types match the handlers for adb/upload, webhooks, settings and
   for (const key of ["POST /v1/webhooks", "PATCH /v1/webhooks/{id}"]) {
     assert.deepEqual(findRoute(key)!.body!.find(f => f.name === "events")!.type, ["string", "array"], key);
   }
-  const settings = readFileSync("lib/data/settings.ts", "utf8").match(/const keys = \[([^\]]+)\]/)![1].match(/"(\w+)"/g)!.map(k => k.slice(1, -1));
-  assert.deepEqual(findRoute("PATCH /v1/settings")!.body!.map(f => f.name).sort(), settings.sort());
+  assert.deepEqual(findRoute("PATCH /v1/settings")!.body!.map(f => f.name).sort(), [...SETTINGS_KEYS].sort());
   assert.ok(findRoute("POST /v1/phones/{id}/app-installs")!.body!.some(f => f.name === "allowDowngrade"));
 });
 

@@ -11,6 +11,18 @@ import { migrateHosted } from "./hosted-migrations.ts";
 import { choosePlan, chosenPlan, clearAllowanceOverride, userSettings, updateSettings, SettingsInputError, saveHoursSetting } from "./settings.ts";
 import { createSettingsApi } from "./settings-api.ts";
 
+const DEFAULTS = { allowance_core_hours: 120, default_machine: null, default_idle_min: 30, auto_stop_before_empty: false,
+  auto_keep: false, agent_delete_phones: false };
+
+async function memoryDatabase() {
+  const database = createClient({ url: "file::memory:" });
+  await migrateHosted(database);
+  for (const id of [1, 2]) await database.execute({ sql: `INSERT INTO users
+    (id, github_id, login, token_cipher, token_scopes, created_at, last_seen_at)
+    VALUES (?, ?, 'fixture', ?, 'codespace', '2026-11-01', '2026-11-01')`, args: [id, id, Buffer.from("fixture")] });
+  return database;
+}
+
 test("settings default to Free, 30-minute idle and auto-stop off; partial updates persist without touching another user", async () => {
   const directory = mkdtempSync(join(tmpdir(), "emuly-settings-"));
   const filename = join(directory, "test.db");
@@ -20,8 +32,7 @@ test("settings default to Free, 30-minute idle and auto-stop off; partial update
     for (const id of [1, 2]) await database.execute({ sql: `INSERT INTO users
       (id, github_id, login, token_cipher, token_scopes, created_at, last_seen_at)
       VALUES (?, ?, 'fixture', ?, 'codespace', '2026-11-01', '2026-11-01')`, args: [id, id, Buffer.from("fixture")] });
-    const defaults = { allowance_core_hours: 120, default_machine: null, default_idle_min: 30, auto_stop_before_empty: false,
-      auto_keep: false, agent_delete_phones: false };
+    const defaults = DEFAULTS;
     assert.deepEqual(await userSettings(database, 1), defaults);
     await database.execute("INSERT INTO billing_settings (user_id, plan_name) VALUES (1, 'pro')");
     assert.equal((await userSettings(database, 1)).allowance_core_hours, 180);
@@ -39,9 +50,6 @@ test("settings default to Free, 30-minute idle and auto-stop off; partial update
     assert.deepEqual(saved, { allowance_core_hours: 0, default_machine: "fixture-2-core", default_idle_min: 240,
       auto_stop_before_empty: true, auto_keep: true, agent_delete_phones: false });
     assert.deepEqual(await userSettings(database, 2), defaults);
-    await clearAllowanceOverride(database, 1);
-    assert.equal((await userSettings(database, 1)).allowance_core_hours, 180);
-    await updateSettings(database, 1, { allowance_core_hours: 0 });
     for (const invalid of [null, [], {}, { user_id: 2 }, { auto_keep: 1 }, { default_idle_min: 4 }, { default_idle_min: 241 }, { default_idle_min: 30.5 },
       { allowance_core_hours: -1 }, { allowance_core_hours: Infinity }, { allowance_core_hours: "120" },
       { auto_stop_before_empty: 1 }, { default_machine: "bad/path" },
@@ -49,7 +57,34 @@ test("settings default to Free, 30-minute idle and auto-stop off; partial update
       await assert.rejects(updateSettings(database, 1, invalid), SettingsInputError);
       assert.deepEqual(await userSettings(database, 1), saved);
     }
+  } finally {
+    database.close();
+    // Native SQLite statements can retain Windows file handles until collection.
+    globalThis.gc?.();
+    await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
 
+test("clearAllowanceOverride returns one user to the plan allowance", async () => {
+  const database = await memoryDatabase();
+  try {
+    await database.execute("INSERT INTO billing_settings (user_id, plan_name) VALUES (1, 'pro')");
+    await updateSettings(database, 1, { allowance_core_hours: 0 });
+    await updateSettings(database, 2, { allowance_core_hours: 7 });
+    assert.equal((await userSettings(database, 1)).allowance_core_hours, 0);
+    await clearAllowanceOverride(database, 1);
+    assert.equal((await userSettings(database, 1)).allowance_core_hours, 180);
+    assert.equal((await userSettings(database, 2)).allowance_core_hours, 7, "another user keeps their override");
+  } finally {
+    database.close();
+  }
+});
+
+test("PATCH /v1/settings checks sign-in, origin and content type, then saves only valid input for the caller", async () => {
+  const database = await memoryDatabase();
+  try {
+    await updateSettings(database, 1, { default_machine: "fixture-2-core", default_idle_min: 240, auto_stop_before_empty: true, auto_keep: true });
+    const saved = await userSettings(database, 1);
     let signedIn = false;
     const patch = createSettingsApi({ database, user: async () => signedIn ? { id: 1 } : null });
     const request = (body = '{"auto_stop_before_empty":false,"auto_keep":false}', headers: Record<string, string> = {}) =>
@@ -67,12 +102,9 @@ test("settings default to Free, 30-minute idle and auto-stop off; partial update
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "private, no-store");
     assert.deepEqual(await response.json(), { ...saved, auto_stop_before_empty: false, auto_keep: false });
-    assert.deepEqual(await userSettings(database, 2), defaults);
+    assert.deepEqual(await userSettings(database, 2), DEFAULTS);
   } finally {
     database.close();
-    // Native SQLite statements can retain Windows file handles until collection.
-    globalThis.gc?.();
-    await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 

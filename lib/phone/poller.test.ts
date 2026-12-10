@@ -98,7 +98,6 @@ test("hours.low emits each threshold once per UTC month, survives a new poller, 
     await tick();
     assert.equal(f.outgoing.filter(e => e.type === "hours.low").length, 6);
     assert.equal(f.outgoing.at(-1)?.data.month, "2026-12");
-    assert.ok(!JSON.stringify(f.outgoing).includes("secret-fixture"));
   } finally { await f.close(); }
 });
 

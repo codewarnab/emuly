@@ -2,14 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AGENT_NOTE_MAX, cleanAgentNote, readAgentNote } from "./agent-note.ts";
 
-test("a note is decoded, made one line and trimmed", () => {
+test("a note is decoded, made one line and trimmed; an empty note is null", () => {
   assert.equal(cleanAgentNote("  Open   settings \n now "), "Open settings now");
   assert.equal(cleanAgentNote("Type%20the%20e-mail%20%E2%9C%89"), "Type the e-mail ✉");
   assert.equal(cleanAgentNote("100% done"), "100% done", "text that is not percent-encoded stays");
   assert.equal(cleanAgentNote("a\u0000b‮c"), "a b c", "control and format characters go");
-});
-
-test("an empty note is null", () => {
+  // An empty note is null.
   for (const value of [null, undefined, "", "   ", "\n\t"]) assert.equal(cleanAgentNote(value), null);
 });
 

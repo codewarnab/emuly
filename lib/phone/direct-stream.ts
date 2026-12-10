@@ -7,7 +7,8 @@ import { claimLease, leaseHeld } from "../data/coordination.ts";
 import { logError } from "../shared/log-error.ts";
 
 /** EMULY_DIRECT_STREAM: "off" (default), "all", or a comma list of user ids. */
-export function directStreamEnabled(userId: number, flag = process.env.EMULY_DIRECT_STREAM ?? "off") {
+export function directStreamEnabled(userId: number) {
+  const flag = process.env.EMULY_DIRECT_STREAM ?? "off";
   if (!process.env.EMULY_DIRECT_SECRET) return false;
   if (flag === "all") return true;
   return flag.split(",").map(item => item.trim()).includes(String(userId));

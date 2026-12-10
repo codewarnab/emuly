@@ -5,7 +5,6 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { AGENT_DEVICE_VERSION } from "../agent-device-version.ts";
 
 // The setup dependency uses TypeScript parameter properties, so this process needs transformation.
 // Node 26 transforms types by default and dropped the flag; older releases need it.
@@ -22,39 +21,21 @@ function generatedScript() {
   });
 }
 
-/** Decodes run.sh from the setup script's upload payload. */
-function runScript(script: string) {
-  const encoded = script.match(/echo '([A-Za-z0-9+/=]+)' \| base64 -d > "run\.sh"/)?.[1];
-  assert.ok(encoded, "run.sh is part of the upload payload");
-  return Buffer.from(encoded, "base64").toString("utf8");
-}
-
-test("the setup check loops 75 times and can report ready, working or failed", () => {
-  const script = generatedScript();
-  assert.match(script, /for i in \$\(seq 1 75\)/);
-  assert.match(script, /EMULY_READY/);
-  assert.match(script, /EMULY_WORKING/);
-  assert.match(script, /EMULY_FAILED/);
-});
-
-test("RUN starts an early emulator boot before setup when the AVD already exists", () => {
-  const script = generatedScript();
-  const run = runScript(script);
-  const avdCheck = run.indexOf('[ -d "$HOME/.android/avd/t.avd" ]');
-  const earlyBoot = run.indexOf("bash scripts/boot.sh cold");
-  const setup = run.indexOf("bash scripts/setup.sh");
-  assert.ok(avdCheck >= 0, "RUN checks for the AVD");
-  assert.ok(earlyBoot > avdCheck && setup > earlyBoot, "the early boot starts before setup");
-  assert.match(run, /early-boot\.log/);
-});
-
-test("run.sh and the launcher export the pinned agent-device version", () => {
-  const script = generatedScript();
-  const line = `export AGENT_DEVICE_VERSION=${AGENT_DEVICE_VERSION}`;
-  assert.match(AGENT_DEVICE_VERSION, /^\d+\.\d+\.\d+$/);
-  assert.ok(script.includes(`${line}\n`), "the setup launcher exports the pinned version");
-  const run = runScript(script);
-  assert.ok(run.includes(`${line}\n`), "run.sh exports the same pinned version");
+test("the setup check reports ready, working or failed from the EMULY_* markers the script prints", () => {
+  const result = execFileSync(process.execPath, ["--conditions=react-server", ...transform,
+    "--input-type=module", "--eval", `
+      const { createPhoneSetup } = await import(process.argv[1]);
+      const run = (output, code = 0) => createPhoneSetup({ token: async () => "token", exec: async () => ({ output, code }) })(1, "space-a");
+      process.stdout.write(JSON.stringify([
+        (await run("EMULY_READY\\n")).state,
+        (await run("EMULY_WORKING\\n")).state,
+        (await run("EMULY_FAILED\\n", 1)).state,
+        (await run("EMULY_READY\\n", 1)).state,
+        (await run("nothing useful\\n")).state,
+      ]));
+    `, pathToFileURL(resolve("lib/phone/phone-setup.ts")).href], { encoding: "utf8", timeout: 10_000,
+    env: { ...process.env, EMULY_TOKEN_KEY: Buffer.alloc(32, 7).toString("base64") } });
+  assert.deepEqual(JSON.parse(result), ["ready", "working", "failed", "failed", "failed"]);
 });
 
 test("setup packages an Apps runner that loads with plain Node outside the repository", async () => {
@@ -76,14 +57,12 @@ test("setup packages an Apps runner that loads with plain Node outside the repos
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-test("setup uploads autostart.sh and a scripts version, and run.sh marks a finished setup", () => {
+test("a runner with old files is replaced even when its version number did not change", () => {
   const script = generatedScript();
-  assert.match(script, /base64 -d > "scripts\/autostart\.sh"/);
-  assert.match(script, /echo '[a-f0-9]{16}' > \.scripts-version/);
-  // A runner with old files is replaced even when its version number did not change.
-  const hash = script.match(/echo '([a-f0-9]{16})' > \.scripts-version/)![1];
+  const hash = script.match(/echo '([a-f0-9]{16})' > \.scripts-version/)?.[1];
+  assert.ok(hash, "setup uploads a scripts version");
+  // quickCheck compares the runner's /health "scripts" value with this hash.
   assert.ok(script.includes(`grep -q '"scripts":"${hash}"'`));
-  assert.match(runScript(script), /touch \.setup-done/);
 });
 
 test("the quick check skips SSH only for a runner with this server's scripts", () => {
@@ -97,15 +76,16 @@ test("the quick check skips SSH only for a runner with this server's scripts", (
       };
       const current = { ok: true, version: RUNNER_VERSION, scripts: scriptsVersion() };
       const late = body => { let asks = 0; return async (url, init) => ++asks < 3 ? new Response("", { status: 502 }) : reply(body)(url, init); };
+      const check = (name, wait, fetcher, pause) => { globalThis.fetch = fetcher; return setup.quickCheck(1, name, wait, pause); };
       process.stdout.write(JSON.stringify([
-        await setup.quickCheck(1, "space-a", 0, reply(current)),
-        await setup.quickCheck(1, "space-a", 0, reply({ ...current, scripts: "0000000000000000" })),
-        await setup.quickCheck(1, "space-a", 0, reply({ ok: true, version: RUNNER_VERSION })),
-        await setup.quickCheck(1, "space-a", 0, async () => { throw new Error("offline"); }),
-        await setup.quickCheck(1, "bad name/..", 0, reply(current)),
+        await check("space-a", 0, reply(current)),
+        await check("space-a", 0, reply({ ...current, scripts: "0000000000000000" })),
+        await check("space-a", 0, reply({ ok: true, version: RUNNER_VERSION })),
+        await check("space-a", 0, async () => { throw new Error("offline"); }),
+        await check("bad name/..", 0, reply(current)),
         // A wake asks again until the autostarted runner answers; a create asks once.
-        await setup.quickCheck(1, "space-a", 20_000, late(current), async () => {}),
-        await setup.quickCheck(1, "space-a", 0, late(current), async () => {}),
+        await check("space-a", 20_000, late(current), async () => {}),
+        await check("space-a", 0, late(current), async () => {}),
       ]));
     `, pathToFileURL(resolve("lib/phone/phone-setup.ts")).href], { encoding: "utf8", timeout: 10_000 });
   assert.deepEqual(JSON.parse(result), [true, false, false, false, false, true, false]);
@@ -115,7 +95,7 @@ function scriptWithRunnerKey(runnerKey?: string) {
   return execFileSync(process.execPath, ["--conditions=react-server", ...transform,
     "--input-type=module", "--eval", `
       const { setupScript } = await import(process.argv[1]);
-      process.stdout.write(setupScript(undefined, 0, undefined, undefined, undefined, process.argv[2] || undefined));
+      process.stdout.write(setupScript(0, undefined, undefined, undefined, process.argv[2] || undefined));
     `, pathToFileURL(resolve("lib/phone/phone-setup.ts")).href, runnerKey ?? ""], {
     encoding: "utf8", timeout: 10_000, maxBuffer: 2 * 1024 * 1024,
   });

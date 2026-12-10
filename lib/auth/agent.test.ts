@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createClient } from "../data/async-database.ts";
 import { migrateHosted } from "../data/hosted-migrations.ts";
-import { createSetupCode, exchangeSetupCode, findAgentKey, hasOutdatedAgent, noteClientVersion, OUTDATED_WINDOW_MS, revokeAgentKey,
+import { createSetupCode, exchangeSetupCode, findAgentKey, hasOutdatedAgent, noteClientVersion, revokeAgentKey,
   AGENT_KEY_PREFIX, SETUP_CODE_PREFIX, DEVICE_CODE_PREFIX, DEVICE_CODE_TTL_MS, DEVICE_POLL_INTERVAL_MS,
   AgentDeviceLimitError, approveDeviceCode, createDeviceCode, denyDeviceCode, getDeviceRequest, normalizeUserCode,
   pollDeviceCode } from "../data/agents.ts";
@@ -75,47 +75,32 @@ test("findAgentKey writes last_used_at in the background, at most once a minute,
   const client = await fixture();
   try {
     const { key } = (await exchangeSetupCode(client, (await createSetupCode(client, 1, NOW)).code, "Busy agent", NOW))!;
-    const updates: string[] = [];
     const tasks: Promise<unknown>[] = [];
-    let failWrites = false;
-    const watched = {
-      execute: (query: { sql: string; args: unknown[] }) => {
-        if (query.sql.startsWith("UPDATE agent_keys SET last_used_at")) {
-          updates.push(String(query.args[0]));
-          if (failWrites) return Promise.reject(new Error("database is busy"));
-        }
-        return client.execute(query as never);
-      },
-    } as unknown as typeof client;
     const call = async (at: number) => {
-      const found = await findAgentKey(watched, key, at, task => tasks.push(task));
+      const found = await findAgentKey(client, key, at, task => tasks.push(task));
       await Promise.all(tasks);
       return found;
     };
+    const stored = async () => (await client.execute("SELECT last_used_at FROM agent_keys WHERE name = 'Busy agent'")).rows[0]!.last_used_at;
 
     assert.ok(await call(NOW + 1_000));
     assert.ok(await call(NOW + 11_000));
-    assert.deepEqual(updates, [new Date(NOW + 1_000).toISOString()], "two calls 10 s apart write once");
+    assert.equal(await stored(), new Date(NOW + 1_000).toISOString(), "two calls 10 s apart write once");
 
     assert.ok(await call(NOW + 61_000));
-    assert.equal(updates.length, 2, "a call 60 s after the last write writes again");
+    assert.equal(await stored(), new Date(NOW + 61_000).toISOString(), "a call 60 s after the last write writes again");
 
-    failWrites = true;
+    await client.execute("CREATE TRIGGER busy BEFORE UPDATE ON agent_keys BEGIN SELECT RAISE(ABORT, 'database is busy'); END");
     assert.ok(await call(NOW + 125_000), "a failed write does not fail the call");
-    assert.equal(updates.length, 3);
+    assert.equal(await stored(), new Date(NOW + 61_000).toISOString());
+    await client.execute("DROP TRIGGER busy");
 
     // The call returns before the write finishes: the write goes to `background`, not into the await.
-    let release!: () => void;
-    const gate = new Promise<void>(resolve => { release = resolve; });
-    const slow = { execute: async (query: { sql: string }) => {
-      if (query.sql.startsWith("UPDATE")) await gate;
-      return client.execute(query as never);
-    } } as unknown as typeof client;
     const pending: Promise<unknown>[] = [];
-    assert.ok(await findAgentKey(slow, key, NOW + 999_000, task => pending.push(task)));
+    assert.ok(await findAgentKey(client, key, NOW + 999_000, task => pending.push(task)));
     assert.equal(pending.length, 1, "the write was handed to background");
-    release();
     await Promise.all(pending);
+    assert.equal(await stored(), new Date(NOW + 999_000).toISOString());
   } finally {
     client.close();
   }
@@ -369,7 +354,7 @@ test("the console compares each key's last versions with the live ones, so a new
     assert.equal(await hasOutdatedAgent(client, 1, v2, NOW), true, "a new CLI with an old skill is still old");
     await call(v2);
     assert.equal(await hasOutdatedAgent(client, 1, v2, NOW), false, "both up to date");
-    const later = NOW + OUTDATED_WINDOW_MS + 60_000;
+    const later = NOW + 30 * 24 * 60 * 60 * 1000 + 60_000;
     assert.equal(await hasOutdatedAgent(client, 1, v1, later), false, "a key unused for 30 days does not count");
     await client.execute("UPDATE agent_keys SET revoked_at = ?", [new Date(NOW).toISOString()]);
     assert.equal(await hasOutdatedAgent(client, 1, v1, NOW), false, "a revoked key does not count");

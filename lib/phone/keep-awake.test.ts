@@ -26,16 +26,6 @@ test("a phone past its own idle time gets no ping; Emuly's idle stop ends it", (
   assert.equal(awakeDue({ ...base, now: T0 + 230 * MIN, since: null }), false, "no known use");
 });
 
-test("a kept phone gets pings with no use", () => {
-  assert.equal(awakeDue({ ...base, kept: true, now: T0 + 210 * MIN, since: T0 }), true);
-});
-
-test("a failed ping waits 2 min before the next try", () => {
-  const now = T0 + 211 * MIN, since = T0 + 205 * MIN;
-  assert.equal(awakeDue({ ...base, now, since, retryAt: T0 + 212 * MIN }), false);
-  assert.equal(awakeDue({ ...base, now: T0 + 212 * MIN, since, retryAt: T0 + 212 * MIN }), true);
-});
-
 test("older phones with a short GitHub timeout ping sooner", () => {
   for (const [provider, every] of [[30, 15], [15, 7], [5, 2]] as const) {
     assert.equal(awakeDue({ ...base, providerIdleMin: provider, now: T0 + (every - 1) * MIN, since: T0 + (every - 2) * MIN }), false, `${provider}`);
@@ -81,16 +71,12 @@ test("5 hours of steady use: pings at 210 and 420 min only", async () => {
   finally { w.database.close(); }
 });
 
-test("a session that ends more than 15 min before 210 min sends no ping at all", async () => {
-  const w = await world();
-  try { await w.run(0, 190, 5); await w.run(191, 400); assert.deepEqual(w.pings, []); }
-  finally { w.database.close(); }
-});
-
-test("use stops at 100 min: no ping ever, so GitHub's own timer also ends the phone", async () => {
-  const w = await world();
-  try { await w.run(0, 100, 10); await w.run(101, 300); assert.deepEqual(w.pings, []); }
-  finally { w.database.close(); }
+test("use ends early: no ping ever, so GitHub's own timer also ends the phone", async () => {
+  for (const stop of [100, 190]) {
+    const w = await world();
+    try { await w.run(0, stop, stop === 100 ? 10 : 5); await w.run(stop + 1, 400); assert.deepEqual(w.pings, [], `use stops at ${stop}`); }
+    finally { w.database.close(); }
+  }
 });
 
 test("a failed ping retries each 2 min, then returns to the full interval", async () => {

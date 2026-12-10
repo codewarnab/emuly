@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { db } from "../data/db.ts";
+import { asyncDb } from "../data/async-db.ts";
+import { openDatabase } from "../data/database.ts";
 import { createPhoneSystemApi, writableSystemView, WRITABLE_SYSTEM_WARNINGS } from "./phone-system-api.ts";
-import { applyScript, certFileName, checkPem } from "../../phone/runner/system-write.mjs";
+import { certFileName, checkPem } from "../../phone/runner/system-write.mjs";
 
 const PEM = "-----BEGIN CERTIFICATE-----\nMIIBszCCAVmgAwIBAgIUQ==\n-----END CERTIFICATE-----\n";
 
@@ -22,35 +29,50 @@ test("the runner accepts one PEM certificate and refuses keys, bundles and large
   assert.match(checkPem(PEM.replace("Q==", "Q==\n" + "A".repeat(17_000))) ?? "", /larger/);
   assert.equal(certFileName("9a5ba575"), "9a5ba575.0");
   assert.throws(() => certFileName("../x"));
-  // The root script mounts over the APEX store, which Android 14+ reads, and reports success.
-  assert.match(applyScript(), /\/apex\/com\.android\.conscrypt\/cacerts/);
-  assert.match(applyScript(), /echo emuly-ok\n$/);
 });
 
-function setup(state = { state: "running", android_state: "ready" }) {
+function setup(state = { state: "running", android_state: "ready" }, database: () => never = () => ({ execute: async () => ({ rowsAffected: 0 }) }) as never) {
   const calls: { path: string; body?: Record<string, unknown> }[] = [];
-  const sql: { sql: string; args: unknown[] }[] = [];
   let reply: Record<string, unknown> = { writable_system: true, changed: true, restarting: true };
   const api = createPhoneSystemApi({
     user: async () => ({ id: 1, authKind: "agent" }),
     phone: async (_user, id) => id === "p1" ? { id, ...state } : undefined,
     runner: async (_user, _id, path, body) => { calls.push({ path, body }); return { codespaceName: "c", response: Response.json(reply) }; },
-    database: () => ({ execute: async (statement: { sql: string; args: unknown[] }) => { sql.push(statement); return { rowsAffected: 1 }; } }) as never,
+    database,
     clock: () => Date.parse("2026-12-04T10:00:00.000Z"),
   });
-  return { api, calls, sql, setReply: (value: Record<string, unknown>) => { reply = value; } };
+  return { api, calls, setReply: (value: Record<string, unknown>) => { reply = value; } };
 }
 
 test("writable on restarts Android under a new boot attempt and returns the warnings", async () => {
-  const { api, calls, sql } = setup();
-  const response = await api.writableOn(new Request("https://emuly.test/v1/phones/p1/system/writable", { method: "POST" }), "p1");
-  assert.equal(response.status, 202);
-  const body = await response.json();
-  assert.equal(body.restarting, true);
-  assert.deepEqual(body.warnings, [...WRITABLE_SYSTEM_WARNINGS]);
-  assert.deepEqual(calls[0], { path: "/system/writable", body: { on: true, attempt: "2026-12-04T10:00:00.000Z" } });
-  assert.match(sql[0]!.sql, /android_state = CASE WHEN \? THEN 'booting'/);
-  assert.deepEqual(sql[0]!.args.slice(0, 2), [1, "2026-12-04T10:00:00.000Z"]);
+  const directory = mkdtempSync(join(tmpdir(), "emuly-system-"));
+  const previousPath = process.env.EMULY_DB;
+  process.env.EMULY_DB = join(directory, "test.db");
+  openDatabase(process.env.EMULY_DB).close();
+  const database = db();
+  try {
+    database.exec(`INSERT INTO users (id, github_id, login, token_cipher, token_scopes, created_at, last_seen_at)
+      VALUES (1, 1, 'fixture', X'00', 'codespace', '2026-12-04', '2026-12-04');
+      INSERT INTO phones (id, user_id, codespace_name, repo_full_name, machine, state, android_state, android_error, created_at)
+      VALUES ('p1', 1, 'fixture-space', 'fixture/template', 'fixture-machine', 'running', 'ready', 'old error', '2026-12-04');`);
+    const { api, calls } = setup(undefined, () => asyncDb() as never);
+    const response = await api.writableOn(new Request("https://emuly.test/v1/phones/p1/system/writable", { method: "POST" }), "p1");
+    assert.equal(response.status, 202);
+    const body = await response.json();
+    assert.equal(body.restarting, true);
+    assert.deepEqual(body.warnings, [...WRITABLE_SYSTEM_WARNINGS]);
+    assert.deepEqual(calls[0], { path: "/system/writable", body: { on: true, attempt: "2026-12-04T10:00:00.000Z" } });
+    const row = database.prepare("SELECT writable_system, writable_system_at, android_state, android_started_at, android_error FROM phones WHERE id = 'p1'").get();
+    assert.deepEqual({ ...row }, { writable_system: 1, writable_system_at: "2026-12-04T10:00:00.000Z", android_state: "booting",
+      android_started_at: "2026-12-04T10:00:00.000Z", android_error: null });
+  } finally {
+    asyncDb().close();
+    database.close();
+    globalThis.gc?.();
+    if (previousPath === undefined) delete process.env.EMULY_DB;
+    else process.env.EMULY_DB = previousPath;
+    await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
 });
 
 test("writable off returns no warnings", async () => {

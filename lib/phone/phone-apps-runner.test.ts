@@ -35,7 +35,7 @@ test("APK chunks are idempotent, preserve byte order, reject conflicts and produ
     await apps.cancel(created.id);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
-test("Runner restart expires incomplete uploads; cancellation frees phone admission", async () => {
+test("Runner restart expires incomplete uploads and raises seq; cancellation frees phone admission", async () => {
   const root = await mkdtemp(join(tmpdir(), "apps-restart-"));
   const deps = { root, sdk: "/unavailable-sdk", run: async () => "", adb: async () => "", booted: async () => true, exclusive: async (work: () => Promise<unknown>) => work() };
   try {
@@ -44,6 +44,7 @@ test("Runner restart expires incomplete uploads; cancellation frees phone admiss
     await assert.rejects(apps.create({ source: "upload", key: randomUUID(), filename: "next.apk", totalBytes: 5 }));
     const recovered = await createApps(deps);
     assert.equal(recovered.status(operation.id).stage, "expired");
+    assert.equal(recovered.status(operation.id).seq, operation.seq + 1, "seq is stored, so the expiry raises it past the old value");
     const next = await recovered.create({ source: "upload", key: randomUUID(), filename: "next.apk", totalBytes: 5 });
     assert.equal((await recovered.cancel(next.id)).stage, "cancelled");
     const final = await recovered.create({ source: "upload", key: randomUUID(), filename: "final.apk", totalBytes: 5 });
@@ -125,18 +126,6 @@ test("Each save raises seq, seq survives a restart, and onChange gets each stage
     await throwing.content(next.id, Buffer.from("abc"), 0, createHash("sha256").update("abc").digest("hex"));
     assert.equal((await throwing.complete(next.id)).stage, "validating", "nor complete");
     await throwing.cancel(next.id);
-  } finally { await rm(root, { recursive: true, force: true }); }
-});
-
-test("seq is stored, so a restart that expires an upload raises it past the old value", async () => {
-  const root = await mkdtemp(join(tmpdir(), "apps-seq-restart-"));
-  const deps = { root, sdk: "/unavailable-sdk", run: async () => "", adb: async () => "", booted: async () => true, exclusive: async (work: () => Promise<unknown>) => work() };
-  try {
-    const apps = await createApps(deps);
-    const operation = await apps.create({ source: "upload", key: randomUUID(), filename: "test.apk", totalBytes: 5 });
-    const recovered = await createApps(deps);
-    assert.equal(recovered.status(operation.id).stage, "expired");
-    assert.equal(recovered.status(operation.id).seq, operation.seq + 1);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 

@@ -59,6 +59,7 @@ test("a quiet running phone with an old runner is updated in place and confirmed
   // The phone stays running and ready: only the runner restarted.
   const row = (await client.execute("SELECT state, android_state FROM phones WHERE id = 'p1'")).rows[0]!;
   assert.deepEqual([row.state, row.android_state], ["running", "ready"]);
+  assert.equal((await client.execute("SELECT runner_version FROM phones WHERE id = 'p1'")).rows[0]!.runner_version, 17, "the new version is recorded");
   assert.deepEqual([...await updater.pass()], [["p1", "current"]], "the next pass sees the new runner");
   client.close();
 });
@@ -70,14 +71,6 @@ test("an old deploy never installs its older runner over a newer one, and the ve
   assert.deepEqual([...await updater.pass()], [["p1", "newer"]]);
   assert.deepEqual(installs, []);
   assert.equal((await client.execute("SELECT runner_version FROM phones WHERE id = 'p1'")).rows[0]!.runner_version, 25);
-  client.close();
-});
-
-test("an update records the new runner version", async () => {
-  const client = await database([["p1", "running", "ready"]]);
-  const { updater } = harness(client);
-  await updater.pass();
-  assert.equal((await client.execute("SELECT runner_version FROM phones WHERE id = 'p1'")).rows[0]!.runner_version, 17);
   client.close();
 });
 

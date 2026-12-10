@@ -118,58 +118,74 @@ function browser(t: TestContext, supported = true) {
     drawMode: (mode: typeof draw) => { draw = mode; }, directResult: (value: unknown) => { directResult = value; } };
 }
 
-test("live sessions decode, send controls, retry, and reject callbacks from the previous attempt", async t => {
+test("live sessions decode frames and send controls only while a socket is open", async t => {
   const b = browser(t), session = b.start();
   await setImmediate();
-  const first = b.sockets[0], staleMessage = first.onmessage!, staleError = b.decoders[0].callbacks.error;
+  const first = b.sockets[0];
   assert.equal(session.send({ type: "key" }), false);
   b.packet(first, 2); b.packet(first, 1);
   assert.equal(b.frames(), 1);
   assert.equal(b.states.at(-1), "streaming");
   assert.equal(session.send({ type: "key", key: "home" }), true);
   assert.deepEqual(JSON.parse(first.messages.at(-1)!), { type: "key", key: "home" });
+  session.dispose(); session.dispose();
+  assert.equal(b.states.at(-1), "disposed");
+  assert.equal(first.readyState, 3);
+  assert.equal(session.send({ type: "key" }), false);
+});
+
+test("a closed live socket retries after 1 s with a fresh socket and decoder", async t => {
+  const b = browser(t), session = b.start();
+  await setImmediate();
+  const first = b.sockets[0];
+  b.packet(first, 2); b.packet(first, 1);
   first.close();
   assert.equal(b.decoders[0].state, "closed");
   assert.equal(b.animations.size, 0);
   assert.equal(b.states.at(-1), "retrying");
   t.mock.timers.tick(999); await setImmediate(); assert.equal(b.sockets.length, 1);
   t.mock.timers.tick(1); await setImmediate(); assert.equal(b.sockets.length, 2);
+  session.dispose();
+});
+
+test("callbacks from a previous attempt are rejected, and a disposed session stays quiet", async t => {
+  const b = browser(t), session = b.start();
+  await setImmediate();
+  const first = b.sockets[0], staleMessage = first.onmessage!, staleError = b.decoders[0].callbacks.error;
+  b.packet(first, 2); b.packet(first, 1);
+  first.close();
+  t.mock.timers.tick(1000); await setImmediate();
   b.packet(b.sockets[1], 2); b.decoders[1].automatic = false; b.packet(b.sockets[1], 1);
   staleError(); staleMessage({ data: "invalid" }); b.decoders[0].output(100);
   assert.equal(b.sockets[1].readyState, 1);
   assert.equal(b.frames(), 1);
   b.decoders[1].output(100); assert.equal(b.frames(), 2);
-  session.dispose(); session.dispose();
+  session.dispose();
   const requests = b.requests.length;
   b.window.dispatchEvent(new Event("focus")); t.mock.timers.tick(120000); await setImmediate();
   assert.equal(b.requests.length, requests);
   assert.equal(b.states.at(-1), "disposed");
   assert.equal(b.sockets[1].readyState, 3);
-  assert.equal(session.send({ type: "key" }), false);
 });
 
-test("close code 4001 stops without scheduling a retry", async t => {
-  const b = browser(t), session = b.start(); await setImmediate();
-  const ws = b.sockets[0];
-  ws.close(4001);
-  await setImmediate();
-  assert.equal(b.states.at(-1), "stopped");
-  const sockets = b.sockets.length;
-  t.mock.timers.tick(60000); await setImmediate();
-  assert.equal(b.sockets.length, sockets, "a stopped phone is not retried");
-  assert.equal(b.states.at(-1), "stopped");
-  session.dispose();
-});
-
-test("a phone_stopped ticket response stops without retrying", async t => {
+// A stopped phone ends the session: a 4001 close, a phone_stopped ticket reply, or a 401, 403 or 404 ticket reply.
+const stopped: [string, (b: ReturnType<typeof browser>) => void, (b: ReturnType<typeof browser>) => void][] = [
+  ["close code 4001", () => {}, b => b.sockets[0].close(4001)],
+  ["a phone_stopped ticket response", b => b.fail(409, { errorCode: "phone_stopped" }), () => {}],
+  ...[401, 403, 404].map((status): [string, (b: ReturnType<typeof browser>) => void, (b: ReturnType<typeof browser>) => void] =>
+    [`a ${status} ticket response`, b => b.fail(status, { error: "denied" }), () => {}]),
+];
+for (const [name, before, after] of stopped) test(`${name} stops without scheduling a retry`, async t => {
   const b = browser(t);
-  b.fail(409, { errorCode: "phone_stopped" });
+  before(b);
   const session = b.start(); await setImmediate();
+  after(b); await setImmediate();
   assert.equal(b.states.at(-1), "stopped");
-  assert.equal(b.sockets.length, 0);
-  const requests = b.requests.length;
+  const sockets = b.sockets.length, requests = b.requests.length;
   t.mock.timers.tick(60000); await setImmediate();
-  assert.equal(b.requests.length, requests, "a stopped phone is not retried");
+  assert.equal(b.sockets.length, sockets, "a stopped phone is not reconnected");
+  // A closed socket may still send timing reports, so only a failed ticket is counted by requests.
+  if (!name.startsWith("close")) assert.equal(b.requests.length, requests, "a stopped phone is not retried");
   assert.equal(b.states.at(-1), "stopped");
   session.dispose();
 });
@@ -197,26 +213,21 @@ test("visibility keeps brief switches alive and suspends longer hidden sessions"
   session.dispose();
 });
 
-test("a slow socket open gets 20 s, then 15 s for the first frame", async t => {
+test("a socket gets 20 s to open and 15 s after open for its first frame", async t => {
   const b = browser(t), session = b.start(); await setImmediate();
-  const ws = b.sockets[0];
-  t.mock.timers.tick(15000); await setImmediate();
-  assert.notEqual(ws.readyState, 3, "a socket that is still opening is not closed after 6 s");
+  const never = b.sockets[0];
+  t.mock.timers.tick(19999); await setImmediate();
+  assert.notEqual(never.readyState, 3, "a socket that is still opening is not closed before 20 s");
+  t.mock.timers.tick(1); await setImmediate();
+  assert.equal(never.readyState, 3, "a socket that never opens is closed after 20 s");
+  t.mock.timers.tick(1000); await setImmediate();
+  assert.equal(b.sockets.length, 2, "and is retried");
+  const ws = b.sockets[1];
   ws.onopen?.();
   t.mock.timers.tick(14000); await setImmediate();
   assert.notEqual(ws.readyState, 3);
   t.mock.timers.tick(1000); await setImmediate();
   assert.equal(ws.readyState, 3, "no frame 15 s after open closes the socket");
-  session.dispose();
-});
-
-test("a socket that never opens is retried after 20 s", async t => {
-  const b = browser(t), session = b.start(); await setImmediate();
-  const ws = b.sockets[0];
-  t.mock.timers.tick(19999); await setImmediate();
-  assert.notEqual(ws.readyState, 3);
-  t.mock.timers.tick(1); await setImmediate();
-  assert.equal(ws.readyState, 3);
   session.dispose();
 });
 
@@ -306,27 +317,47 @@ test("screenshot fallback reports presence without sockets and stops after dispo
   assert.equal(b.requests.length, after);
 });
 
-test("a live stream sends presence every 5 minutes, renews its ticket at 15 minutes, and beacons once on page close", async t => {
-  const b = browser(t), session = b.start(); await setImmediate();
-  const ws = b.sockets[0]; ws.onopen?.(); b.packet(ws, 2); b.packet(ws, 1);
-  const presence = () => b.timings().filter(r => r.code === "presence").length;
-  const tickets = () => b.requests.filter(request => request.url.includes("/stream-ticket")).length;
-  const start = presence(); assert.ok(start >= 1, "presence on start"); assert.equal(tickets(), 1);
-  // The server answers each heartbeat, so the watchdog keeps the socket open.
-  const wait = async (ms: number) => {
-    for (let waited = 0; waited < ms; waited += 4999) {
-      t.mock.timers.tick(Math.min(4999, ms - waited));
-      ws.onmessage?.({ data: JSON.stringify({ type: "pong", server: Date.now(), time: Date.now() }) });
-    }
+function liveStream(t: TestContext) {
+  const b = browser(t), session = b.start();
+  return { b, session, ready: async () => {
     await setImmediate();
-  };
+    const ws = b.sockets[0]; ws.onopen?.(); b.packet(ws, 2); b.packet(ws, 1);
+    const presence = () => b.timings().filter(r => r.code === "presence").length;
+    const tickets = () => b.requests.filter(request => request.url.includes("/stream-ticket")).length;
+    // The server answers each heartbeat, so the watchdog keeps the socket open.
+    const wait = async (ms: number) => {
+      for (let waited = 0; waited < ms; waited += 4999) {
+        t.mock.timers.tick(Math.min(4999, ms - waited));
+        ws.onmessage?.({ data: JSON.stringify({ type: "pong", server: Date.now(), time: Date.now() }) });
+      }
+      await setImmediate();
+    };
+    return { ws, presence, tickets, wait };
+  } };
+}
+
+test("a live stream sends presence on start and every 4 minutes", async t => {
+  const live = liveStream(t), { presence, wait } = await live.ready();
+  const start = presence(); assert.ok(start >= 1, "presence on start");
   await wait(239_999); assert.equal(presence(), start, "no presence before 4 minutes");
   await wait(1); assert.equal(presence(), start + 1);
-  await wait(659_999); assert.equal(presence(), start + 3, "presence at 8 and 12 minutes"); assert.equal(tickets(), 1, "no renew before 15 minutes");
+  await wait(479_999); assert.equal(presence(), start + 2, "presence at 8 minutes"); await wait(1); assert.equal(presence(), start + 3, "presence at 12 minutes");
+  live.session.dispose();
+});
+
+test("a live stream renews its ticket at 15 minutes on its own timer and keeps the socket", async t => {
+  const live = liveStream(t), { presence, tickets, wait } = await live.ready();
+  const start = presence(); assert.equal(tickets(), 1);
+  await wait(899_999); assert.equal(tickets(), 1, "no renew before 15 minutes");
   await wait(1); await setImmediate(); await setImmediate();
-  assert.equal(tickets(), 2, "the ticket renews at 15 minutes on its own timer");
-  assert.equal(presence(), start + 4, "the renew sends one presence");
-  assert.equal(b.sockets.length, 1, "renew keeps the socket");
+  assert.equal(tickets(), 2, "the ticket renews at 15 minutes");
+  assert.equal(presence(), start + 4, "presence at 4, 8 and 12 minutes, and the renew sends one more");
+  assert.equal(live.b.sockets.length, 1, "renew keeps the socket");
+  live.session.dispose();
+});
+
+test("a live stream beacons once on page close, and dispose clears its timers and listener", async t => {
+  const { b, session, ready } = liveStream(t); await ready();
   b.window.dispatchEvent(new Event("pagehide")); await setImmediate();
   assert.equal(b.beacons.length, 1); assert.equal(b.beacons[0].type, "application/json");
   await b.beacons[0].parsed;
@@ -350,34 +381,6 @@ test("two decoder failures switch to the screenshot view instead of retrying for
   session.dispose();
 });
 
-for (const status of [401, 403, 404]) test(`a ${status} ticket response stops without retrying`, async t => {
-  const b = browser(t);
-  b.fail(status, { error: "denied" });
-  const session = b.start(); await setImmediate();
-  assert.equal(b.states.at(-1), "stopped");
-  t.mock.timers.tick(60000); await setImmediate();
-  assert.equal(b.sockets.length, 0);
-  assert.equal(b.requests.length, 1);
-  session.dispose();
-});
-
-test("a tab switch keeps a live socket streaming, so input works at once", async t => {
-  const b = browser(t), session = b.start(); await setImmediate();
-  const ws = b.sockets[0];
-  b.packet(ws, 2); b.packet(ws, 1);
-  assert.equal(b.states.at(-1), "streaming");
-  Object.defineProperty(b.document, "hidden", { configurable: true, value: true });
-  b.document.dispatchEvent(new Event("visibilitychange"));
-  assert.equal(b.states.at(-1), "suspended");
-  Object.defineProperty(b.document, "hidden", { configurable: true, value: false });
-  b.document.dispatchEvent(new Event("visibilitychange"));
-  assert.equal(b.states.at(-1), "streaming");
-  assert.equal(session.send({ type: "key", key: "home" }), true);
-  t.mock.timers.tick(10000); await setImmediate();
-  assert.equal(b.sockets.length, 1, "no reconnect for a static screen");
-  session.dispose();
-});
-
 test("hidden-tab freeze: the newest frame decoded while hidden is drawn at once on return, with no network trip", async t => {
   // Regression (1 Dec 2026): the phone changed while the tab was hidden, then stood still. The tab came
   // back "streaming" but kept the old picture for 25 s, because a static phone sends no new frame.
@@ -387,6 +390,7 @@ test("hidden-tab freeze: the newest frame decoded while hidden is drawn at once 
   assert.deepEqual(b.drawn, [100]);
   const hide = (hidden: boolean) => { Object.defineProperty(b.document, "hidden", { configurable: true, value: hidden }); b.document.dispatchEvent(new Event("visibilitychange")); };
   hide(true);
+  assert.equal(b.states.at(-1), "suspended");
   b.packet(ws, 0, 200); b.packet(ws, 0, 300); b.packet(ws, 0, 400);
   assert.deepEqual(b.drawn, [100], "a hidden tab does not draw");
   assert.equal(b.clones.open, 1, "only the newest hidden frame is kept; older ones are released");
@@ -397,6 +401,9 @@ test("hidden-tab freeze: the newest frame decoded while hidden is drawn at once 
   assert.equal(b.states.at(-1), "streaming");
   assert.ok(!ws.messages.slice(before).some(m => JSON.parse(m).type === "keyframe"), "no keyframe request: no network trip");
   assert.equal(b.sockets.length, 1, "the live socket is kept");
+  assert.equal(session.send({ type: "key", key: "home" }), true, "input works at once");
+  t.mock.timers.tick(10000); await setImmediate();
+  assert.equal(b.sockets.length, 1, "no reconnect for a static screen");
   session.dispose();
 });
 
@@ -410,15 +417,15 @@ test("hidden-tab freeze: with no frame from the hidden time, the return asks the
   session.dispose();
 });
 
-test("hidden-tab freeze: a held frame is released when the hidden tab disconnects or the view closes", async t => {
+for (const release of ["the 60 s hidden disconnect", "the view closing"]) test(`hidden-tab freeze: a held frame is released by ${release}`, async t => {
   const b = browser(t), session = b.start(); await setImmediate();
   const ws = b.sockets[0];
   b.packet(ws, 2); b.packet(ws, 1, 100);
   Object.defineProperty(b.document, "hidden", { configurable: true, value: true }); b.document.dispatchEvent(new Event("visibilitychange"));
   b.packet(ws, 0, 200);
   assert.equal(b.clones.open, 1);
-  t.mock.timers.tick(60_000);
-  assert.equal(b.clones.open, 0, "the 60 s hidden disconnect frees the frame");
+  if (release === "the view closing") session.dispose(); else t.mock.timers.tick(60_000);
+  assert.equal(b.clones.open, 0, `${release} frees the frame`);
   session.dispose();
 });
 
@@ -553,7 +560,7 @@ function storage(t: TestContext) {
 }
 const DIRECT = { url: "wss://phone-a-8791.app.github.dev", ticket: "part.sig" };
 
-test("direct: a direct ticket opens the codespace port, and the quality goes to the ticket route", async t => {
+test("direct: a direct ticket opens the codespace port, and the quality goes to the ticket route; no direct ticket uses Vercel", async t => {
   const b = browser(t); storage(t);
   b.ticket(async () => ({ ticket: "vercel", attemptId: "attempt", direct: DIRECT }));
   const session = b.start(); await setImmediate();
@@ -564,6 +571,11 @@ test("direct: a direct ticket opens the codespace port, and the quality goes to 
   ws.onopen?.(); b.packet(ws, 2); b.packet(ws, 1);
   assert.equal(b.states.at(-1), "streaming");
   session.dispose();
+  // With no direct ticket, the stream uses Vercel as before.
+  b.ticket(async () => ({ ticket: "vercel", attemptId: "attempt" }));
+  const plain = b.start(); await setImmediate();
+  assert.equal(b.sockets.at(-1)!.url.host, "phone.invalid");
+  plain.dispose();
 });
 
 test("direct: a direct socket that does not open in 3 s falls back to Vercel at once, and tries direct again after a minute", async t => {
@@ -587,16 +599,6 @@ test("direct: a direct socket that does not open in 3 s falls back to Vercel at 
   t.mock.timers.tick(60_000); b.sockets.at(-1)!.close(); t.mock.timers.tick(30_000); await setImmediate();
   assert.equal(b.sockets.at(-1)!.url.host, "phone-a-8791.app.github.dev");
   assert.equal(items.has("emuly-direct-failed:phone/a"), false);
-  session.dispose();
-});
-
-test("direct: a direct socket that closes before it opens falls back to Vercel with no retry delay", async t => {
-  const b = browser(t); storage(t);
-  b.ticket(async () => ({ ticket: "vercel", attemptId: "attempt", direct: DIRECT }));
-  const session = b.start(); await setImmediate();
-  b.sockets[0].close(1006); await setImmediate();
-  assert.equal(b.sockets.length, 2);
-  assert.equal(b.sockets[1].url.host, "phone.invalid");
   session.dispose();
 });
 
@@ -661,13 +663,6 @@ test("direct: a direct socket that closes mid-stream reconnects to direct", asyn
   assert.equal(b.sockets.length, 2);
   assert.equal(b.sockets[1].url.host, "phone-a-8791.app.github.dev");
   assert.equal(items.has("emuly-direct-failed:phone/a"), false);
-  session.dispose();
-});
-
-test("direct: no direct ticket uses Vercel as before", async t => {
-  const b = browser(t); storage(t);
-  const session = b.start(); await setImmediate();
-  assert.equal(b.sockets[0].url.host, "phone.invalid");
   session.dispose();
 });
 

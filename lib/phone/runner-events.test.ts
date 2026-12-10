@@ -85,7 +85,7 @@ test("an event before Emuly wrote booting for this attempt is dropped; the sync 
   assert.equal((await phone(client)).android_state, "idle");
 });
 
-test("a second copy of the same event changes nothing", async () => {
+test("a second copy of the same event, from push or from the boot call, changes nothing", async () => {
   const client = await database();
   const checks: string[] = [];
   await handleRunnerEvent(request({ type: "boot.ready", attempt: ATTEMPT }), deps(client, { checks }));
@@ -93,6 +93,8 @@ test("a second copy of the same event changes nothing", async () => {
   assert.equal((await again.json()).result, "already");
   assert.equal(checks.length, 1, "no second /health check");
   assert.equal((await client.execute("SELECT COUNT(*) AS n FROM events")).rows[0]!.n, 1, "one step event");
+  // The boot call shares the same finish: it also sees "already", not a failure.
+  assert.equal(await finishBoot(client, { userId: 1, id: "p1", attempt: ATTEMPT, booted: true }, NOW), "already");
 });
 
 test("boot.failed for the current attempt marks the boot failed", async () => {
@@ -102,12 +104,6 @@ test("boot.failed for the current attempt marks the boot failed", async () => {
   const row = await phone(client);
   assert.equal(row.android_state, "failed");
   assert.equal(row.android_ready_at, null, "a failed boot does not set ready_at");
-});
-
-test("push and the boot call share one finish: the later one sees 'already', not a failure", async () => {
-  const client = await database();
-  await handleRunnerEvent(request({ type: "boot.ready", attempt: ATTEMPT }), deps(client));
-  assert.equal(await finishBoot(client, { userId: 1, id: "p1", attempt: ATTEMPT, booted: true }, NOW), "already");
 });
 
 test("signature: another phone's key, a changed body or a bad header is refused; the old server key still works", async () => {

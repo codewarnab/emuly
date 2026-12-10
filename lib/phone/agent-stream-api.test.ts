@@ -1,19 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createAgentStreamApi, relayOptions, relayUrl } from "./agent-stream-api.ts";
+import { createAgentStreamApi, runnerFeedQuery } from "./agent-stream-api.ts";
 
 const READY = { id: "ph_a", state: "running", android_state: "ready", codespace_name: "phone-a", android_started_at: "2026-12-08T10:00:00Z" };
 const AGENT = { id: 7, login: "fixture", authKind: "agent" as const, agentKeyId: 3 };
 
-type Setup = { identity?: typeof AGENT | null; stored?: Record<string, unknown>; capabilities?: string[]; fresh?: string[]; direct?: boolean };
-function setup({ identity = AGENT, stored = READY, capabilities = ["agentStream"], fresh, direct = true }: Setup = {}) {
+type Setup = { identity?: typeof AGENT | null; stored?: Record<string, unknown>; capabilities?: string[]; fresh?: string[]; direct?: boolean; base?: string };
+function setup({ identity = AGENT, stored = READY, capabilities = ["agentStream"], fresh, direct = true, base = "https://emuly.example" }: Setup = {}) {
   const calls: { direct: unknown[]; actions: unknown[]; health: number } = { direct: [], actions: [], health: 0 };
   const api = createAgentStreamApi({
     user: async () => identity,
     phone: async (_userId, id) => stored && id === stored.id ? stored as never : undefined,
     capabilities: { get: async () => { calls.health++; return capabilities; }, forget: () => { capabilities = fresh ?? capabilities; } },
     direct: async input => { calls.direct.push(input); return direct ? { url: "wss://phone-a-8791.app.github.dev/agent?ticket=t" } : undefined; },
-    baseUrl: () => "https://emuly.example",
+    baseUrl: () => base,
     action: call => { calls.actions.push(call); },
   });
   return { api, calls };
@@ -70,13 +70,15 @@ test("a cached answer from before a runner update is asked again once; a current
   assert.equal(current.calls.health, 1);
 });
 
-test("relay URLs follow the server scheme, and the relay query falls back to safe defaults", () => {
-  assert.equal(relayUrl("http://localhost:4321", "ph a", { quality: "bot", control: true }), "ws://localhost:4321/v1/phones/ph%20a/stream?quality=bot");
-  assert.deepEqual(relayOptions(new URLSearchParams("quality=native&control=0")), { quality: "bot", control: false });
-  assert.deepEqual(relayOptions(new URLSearchParams("quality=auto")), { quality: "auto", control: true });
+test("relay URLs follow the server scheme, and the relay query falls back to safe defaults", async () => {
+  const { api } = setup({ direct: false, base: "http://localhost:4321" });
+  assert.equal((await (await api.ticket(post({ quality: "bot", control: true }), "ph_a")).json()).url,
+    "ws://localhost:4321/v1/phones/ph_a/stream?quality=bot");
+  assert.equal(runnerFeedQuery(new URLSearchParams("quality=native&control=0")).toString(), "quality=bot&control=0");
+  assert.equal(runnerFeedQuery(new URLSearchParams("quality=auto")).toString(), "quality=auto");
 });
 
-test("a JSON content type with an empty body still means the defaults", async () => {
+test("a missing body, or a JSON content type with an empty body, means the defaults", async () => {
   const { api } = setup();
   const request = new Request("https://emuly.example/v1/phones/ph_a/stream-ticket", { method: "POST", headers: { "content-type": "application/json" } });
   const response = await api.ticket(request, "ph_a");

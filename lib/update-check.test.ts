@@ -24,14 +24,16 @@ test("hints only when GitHub has a newer version", async () => {
   });
 });
 
-test("a no stays quiet until a still newer version ships", async () => {
-  const dismissFile = file();
+test("a no stays quiet after the daily refetch, until a still newer version ships", async () => {
   let version = "2026-11-20.1";
-  let now = 0;
-  const check = createUpdateCheck({ current: "2026-11-15.2", enabled: true, dismissFile,
-    fetchText: async () => remote(version)(), clock: () => now });
+  let now = 0; let reads = 0;
+  const check = createUpdateCheck({ current: "2026-11-15.2", enabled: true, dismissFile: file(),
+    fetchText: async () => { reads += 1; return remote(version)(); }, clock: () => now });
   assert.equal(await check.dismiss(), "2026-11-20.1");
   assert.equal(await check.hint("http://x"), null);
+  now += 25 * 60 * 60_000;
+  assert.equal(await check.hint("http://x"), null);
+  assert.equal(reads, 2, "the hint read GitHub again after 24 h");
   version = "2026-11-25.1"; now += 25 * 60 * 60_000;
   assert.equal((await check.hint("http://x"))?.latest, "2026-11-25.1");
 });
@@ -43,14 +45,4 @@ test("off, offline, or garbage never hints", async () => {
   assert.equal(await offline.hint("http://x"), null);
   const garbage = createUpdateCheck({ current: "2026-11-15.2", enabled: true, dismissFile: file(), fetchText: async () => "nope" });
   assert.equal(await garbage.hint("http://x"), null);
-});
-
-test("a no stays quiet after the daily refetch when no newer version ships", async () => {
-  let now = 0; let reads = 0;
-  const check = createUpdateCheck({ current: "2026-11-15.2", enabled: true, dismissFile: file(),
-    fetchText: async () => { reads += 1; return remote("2026-11-20.1")(); }, clock: () => now });
-  assert.equal(await check.dismiss(), "2026-11-20.1");
-  now += 25 * 60 * 60_000;
-  assert.equal(await check.hint("http://x"), null);
-  assert.equal(reads, 2, "the hint read GitHub again after 24 h");
 });

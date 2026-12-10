@@ -16,24 +16,15 @@ test("each stored state pair maps to one stage", () => {
     [{ state: "stopped" }, "stopped"],
     [{ state: "error" }, "failed"],
     [{ state: "deleted" }, "failed"],
+    // A stop is stopping while Android saves, before the codespace state changes (phone-mutations.ts stopWith).
+    [{ state: "running", android_state: "stopping" }, "stopping"],
+    // A failed stop is stop_failed, not a failed boot.
+    [{ state: "running", android_state: "failed", android_error: STOP_UNCONFIRMED }, "stop_failed"],
+    [{ state: "running", android_state: "failed", android_error: "Emulator crashed" }, "failed"],
+    // A keep is keeping in every state, because it never starts Android.
+    ...["stopped", "booting", "running", "stopping"].map((state): [PhoneFacts, string] => [{ state, android_state: "idle", keeping: 1 }, "keeping"]),
   ];
   for (const [facts, stage] of cases) assert.equal(phoneStage(facts), stage, JSON.stringify(facts));
-});
-
-test("a stop is stopping while Android saves, before the codespace state changes", () => {
-  // phone-mutations.ts stopWith: android_state turns stopping while state is still running.
-  assert.equal(phoneStage({ state: "running", android_state: "stopping" }), "stopping");
-});
-
-test("a failed stop is stop_failed, not a failed boot", () => {
-  assert.equal(phoneStage({ state: "running", android_state: "failed", android_error: STOP_UNCONFIRMED }), "stop_failed");
-  assert.equal(phoneStage({ state: "running", android_state: "failed", android_error: "Emulator crashed" }), "failed");
-});
-
-test("a keep is keeping in every state, because it never starts Android", () => {
-  for (const state of ["stopped", "booting", "running", "stopping"]) {
-    assert.equal(phoneStage({ state, android_state: "idle", keeping: 1 }), "keeping", state);
-  }
 });
 
 test("a start never goes back from android_setup to codespace_starting", async () => {

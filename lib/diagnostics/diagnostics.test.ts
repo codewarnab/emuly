@@ -213,20 +213,21 @@ test("local exports omit private linkage, timestamps, and rejected content; shut
 test("a slow diagnostics database never slows the user or agent request", async () => {
   const f = await fixture();
   try {
-    // Every diagnostic transaction takes 300 ms to open. The request work must not wait for any of them.
+    // Every diagnostic transaction stays shut until the request is done. If the request waited, it would hang.
+    let open!: () => void;
+    const gate = new Promise<void>(resolve => { open = resolve; });
     const slow = new Proxy(f.database, { get(target, key) {
       if (key === "transaction") return async (...args: Parameters<typeof target.transaction>) => {
-        await new Promise(resolve => setTimeout(resolve, 300));
+        await gate;
         return target.transaction(...args);
       };
       const value = Reflect.get(target, key);
       return typeof value === "function" ? value.bind(target) : value;
     } });
     const store = createDiagnostics(slow);
-    const started = performance.now();
     const op = await store.operation(1, "phone-aaaa", "create");
     assert.equal(await store.scope(op, () => measure("github_create", async () => 7)), 7);
-    assert.ok(performance.now() - started < 100, "the request waited for diagnostics");
+    open();
     await store.settled();
     assert.equal((await f.database.execute({ sql: "SELECT count(*) AS n FROM diagnostic_steps WHERE code = 'github_create' AND outcome = 'succeeded'", args: [] })).rows[0]?.n, 1);
   } finally { f.close(); }

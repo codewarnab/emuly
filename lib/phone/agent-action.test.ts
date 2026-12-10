@@ -2,14 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { adbCommandLabel, adbEventMeta, parseAdbAction, parseWmSize, setsDisplaySize } from "./agent-action.ts";
 
-test("taps parse with or without a shell prefix and round fractional coordinates", () => {
+test("taps parse with or without a shell prefix and round fractional coordinates; bad coordinates are refused", () => {
   assert.deepEqual(parseAdbAction(["shell", "input", "tap", "540", "1200"]), { type: "tap", x: 540, y: 1200 });
   assert.deepEqual(parseAdbAction(["input", "tap", "10.4", "20.6"]), { type: "tap", x: 10, y: 21 });
   assert.equal(parseAdbAction(["shell", "input", "tap", "540"]), null);
   assert.equal(parseAdbAction(["shell", "input", "tap", "540", "1200", "3"]), null);
-});
-
-test("coordinates must be finite non-negative numbers", () => {
+  // Coordinates must be finite non-negative numbers.
   assert.equal(parseAdbAction(["input", "tap", "-5", "10"]), null);
   assert.equal(parseAdbAction(["input", "tap", "abc", "10"]), null);
   assert.equal(parseAdbAction(["input", "tap", "", "10"]), null);
@@ -80,16 +78,14 @@ test("event meta keeps the action only on success, with the agent key and note",
   }
 });
 
-test("wm size prefers an override over the physical panel", () => {
+test("wm size prefers an override over the physical panel; no usable size is null", () => {
   assert.deepEqual(parseWmSize("Physical size: 1080x2400\n"), { width: 1080, height: 2400 });
   assert.deepEqual(parseWmSize("Physical size: 1080x2400\nOverride size: 720x1600\n"), { width: 720, height: 1600 });
   // The override can be listed before the physical size; it still wins.
   assert.deepEqual(parseWmSize("Override size: 720x1600\nPhysical size: 1080x2400"), { width: 720, height: 1600 });
   assert.deepEqual(parseWmSize("Physical size: 1080x2400\r\nOverride size: 720x1600\r\n"), { width: 720, height: 1600 });
   assert.deepEqual(parseWmSize("  Physical size: 1080x2400"), { width: 1080, height: 2400 });
-});
-
-test("wm size output without a usable size is null", () => {
+  // Output without a usable size is null.
   assert.equal(parseWmSize(""), null);
   assert.equal(parseWmSize("Physical size: 0x0"), null);
   assert.equal(parseWmSize("Physical size: 1080x"), null);

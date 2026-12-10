@@ -74,49 +74,6 @@ test("an /adb tap gets the tap hint in the same reply, once per 10 minutes", asy
   assert.ok((await tap(["shell", "input tap 540 1200"])).hints);
 });
 
-test("no tap hint for other adb input, failed taps or hints off", async () => {
-  const box = createHintBox();
-  const swipe = await box.begin(tapReq(["shell", "input swipe 1 2 3 4"]))(json({}));
-  assert.deepEqual(await swipe.json(), {});
-  const failed = await box.begin(tapReq(["shell", "input tap 1 2"]))(Response.json({ error: "x" }, { status: 502 }));
-  assert.deepEqual(await failed.json(), { error: "x" });
-  const off = await box.begin(tapReq(["shell", "input tap 1 2"], { ...key, "x-emuly-hints": "off" }))(json({}));
-  assert.deepEqual(await off.json(), {});
-});
-
-test("an /adb am start or monkey launch gets the apps/open hint, failed or not", async () => {
-  const box = createHintBox();
-  const start = await box.begin(tapReq(["shell", "am start -n com.app/.Main"]))(json({ exit_code: 1 }));
-  assert.deepEqual((await start.json() as { hints?: unknown }).hints, [{ code: "use_apps_open", message: HINTS.use_apps_open }]);
-  const box2 = createHintBox();
-  const monkey = await box2.begin(tapReq(["shell", "monkey", "-p", "com.app", "1"]))(Response.json({ error: "x" }, { status: 502 }));
-  assert.deepEqual(await monkey.json(), { error: "x", hints: [{ code: "use_apps_open", message: HINTS.use_apps_open }] });
-  const other = await createHintBox().begin(tapReq(["shell", "am force-stop com.app"]))(json({}));
-  assert.deepEqual(await other.json(), {});
-});
-
-test("/adb install gets the app-installs hint; base64 always and binary or oversized cat get the pull hint", async () => {
-  const hintOf = async (args: string[], response: Response) =>
-    ((await (await createHintBox().begin(tapReq(args))(response)).json()) as { hints?: { code: string }[] }).hints?.[0]?.code;
-  assert.equal(await hintOf(["install", "@file0"], json({ exit_code: 0 })), "use_app_installs");
-  assert.equal(await hintOf(["shell", "base64 /sdcard/a.png"], json({ stdout: "iVBO" })), "use_pull");
-  assert.equal(await hintOf(["shell", "cat", "/sdcard/a.png"], Response.json({ stdout: "x" }, { headers: { "x-emuly-output": "binary" } })), "use_pull");
-  assert.equal(await hintOf(["shell", "sleep 1; am start -n com.app/.Main"], json({})), "use_apps_open");
-  assert.equal(await hintOf(["shell", "am start-service -n com.app/.Sync"], json({})), undefined, "a service start is not an app launch");
-  assert.equal(await hintOf(["shell", "cat /sdcard/big"], Response.json({ error: "x" }, { status: 413 })), "use_pull");
-  assert.equal(await hintOf(["shell", "cat /sdcard/a.txt"], json({ stdout: "hello" })), undefined);
-  assert.equal(await hintOf(["shell", "pm install /data/local/tmp/a.apk"], json({})), undefined);
-});
-
-test("/adb nc or cmd connectivity gets the links hint", async () => {
-  const hintOf = async (args: string[]) =>
-    ((await (await createHintBox().begin(tapReq(args))(json({ exit_code: 1 }))).json()) as { hints?: { code: string }[] }).hints?.[0]?.code;
-  assert.equal(await hintOf(["shell", "nc -z 10.0.2.2 3000"]), "use_links");
-  assert.equal(await hintOf(["shell", "echo hi | toybox nc 10.0.2.2 3000"]), "use_links");
-  assert.equal(await hintOf(["shell", "cmd", "connectivity", "airplane-mode"]), "use_links");
-  assert.equal(await hintOf(["shell", "ls /sdcard/sync"]), undefined);
-});
-
 test("a large JSON reply with no content-length is not read in full, and the hint waits for the next reply", async () => {
   const box = createHintBox();
   await box.begin(req("POST", "/v1/phones/p1/adb"))(png());
@@ -131,13 +88,6 @@ test("a large JSON reply with no content-length is not read in full, and the hin
   assert.equal(out.headers.get("content-type"), "application/json");
   const next = await box.begin(req("GET", "/v1/phones/p1"))(json({}));
   assert.ok(((await next.json()) as { hints?: unknown[] }).hints?.length, "the owed hint goes out on the next small reply");
-});
-
-test("shellCommands splits outside quotes and opens sh -c", async () => {
-  const { shellCommands } = await import("./agent-hints.ts");
-  assert.deepEqual(shellCommands(["shell", "echo 'x;am start' && ls | wc"]), ["echo 'x;am start'", "ls", "wc"]);
-  assert.deepEqual(shellCommands(["shell", "sh -c \"sleep 1; am start -n a/.B\""]), ["sleep 1", "am start -n a/.B"]);
-  assert.deepEqual(shellCommands(["shell", "echo a\\;b"]), ["echo a\\;b"]);
 });
 
 test("a 401 gets no hint and adds no caller", async () => {
@@ -163,19 +113,77 @@ test("emuly install itself gets no app-installs hint", async () => {
   assert.equal((await reply.json() as { hints?: unknown[] }).hints, undefined);
 });
 
+const hintOf = async (args: string[], response: Response, headers: Record<string, string> = key) => {
+  const reply = await createHintBox().begin(tapReq(args, headers))(response);
+  return ((await reply.json()) as { hints?: { code: string }[] }).hints?.[0]?.code;
+};
+const refused = () => Response.json({ error: "invalid_input" }, { status: 400 });
+const talkbackOn = () => Response.json({ exit_code: 0, talkback_on: true }, { headers: { "x-emuly-talkback": "on" } });
+
+const adbHintCases: { name: string; args: string[]; response: () => Response; headers?: Record<string, string>; hint: string | undefined }[] = [
+  // tap
+  { name: "other adb input gets no tap hint", args: ["shell", "input swipe 1 2 3 4"], response: () => json({}), hint: undefined },
+  { name: "a failed tap gets no tap hint", args: ["shell", "input tap 1 2"], response: () => Response.json({ error: "x" }, { status: 502 }), hint: undefined },
+  { name: "hints off gets no tap hint", args: ["shell", "input tap 1 2"], response: () => json({}), headers: { ...key, "x-emuly-hints": "off" }, hint: undefined },
+  // apps/open
+  { name: "am start, even failed", args: ["shell", "am start -n com.app/.Main"], response: () => json({ exit_code: 1 }), hint: "use_apps_open" },
+  { name: "monkey, even failed", args: ["shell", "monkey", "-p", "com.app", "1"], response: () => Response.json({ error: "x" }, { status: 502 }), hint: "use_apps_open" },
+  { name: "am force-stop is not a launch", args: ["shell", "am force-stop com.app"], response: () => json({}), hint: undefined },
+  { name: "am start after another command", args: ["shell", "sleep 1; am start -n com.app/.Main"], response: () => json({}), hint: "use_apps_open" },
+  { name: "a service start is not an app launch", args: ["shell", "am start-service -n com.app/.Sync"], response: () => json({}), hint: undefined },
+  // installs and pulls
+  { name: "install", args: ["install", "@file0"], response: () => json({ exit_code: 0 }), hint: "use_app_installs" },
+  { name: "base64 always", args: ["shell", "base64 /sdcard/a.png"], response: () => json({ stdout: "iVBO" }), hint: "use_pull" },
+  { name: "cat with binary output", args: ["shell", "cat", "/sdcard/a.png"], response: () => Response.json({ stdout: "x" }, { headers: { "x-emuly-output": "binary" } }), hint: "use_pull" },
+  { name: "cat that was too big", args: ["shell", "cat /sdcard/big"], response: () => Response.json({ error: "x" }, { status: 413 }), hint: "use_pull" },
+  { name: "cat of small text", args: ["shell", "cat /sdcard/a.txt"], response: () => json({ stdout: "hello" }), hint: undefined },
+  { name: "pm install", args: ["shell", "pm install /data/local/tmp/a.apk"], response: () => json({}), hint: undefined },
+  // links
+  { name: "nc", args: ["shell", "nc -z 10.0.2.2 3000"], response: () => json({ exit_code: 1 }), hint: "use_links" },
+  { name: "nc after a pipe", args: ["shell", "echo hi | toybox nc 10.0.2.2 3000"], response: () => json({ exit_code: 1 }), hint: "use_links" },
+  { name: "cmd connectivity", args: ["shell", "cmd", "connectivity", "airplane-mode"], response: () => json({ exit_code: 1 }), hint: "use_links" },
+  { name: "ls is not connectivity", args: ["shell", "ls /sdcard/sync"], response: () => json({ exit_code: 1 }), hint: undefined },
+  // /ui
+  { name: "a UI dump", args: ["shell", "uiautomator dump /sdcard/ui.xml"], response: () => json({ exit_code: 0 }), hint: "use_ui_route" },
+  { name: "a failed UI dump", args: ["exec-out", "uiautomator", "dump", "/dev/tty"], response: () => Response.json({ error: "x" }, { status: 503 }), hint: "use_ui_route" },
+  // TalkBack the hard way
+  { name: "raw touch events, also refused", args: ["emu", "event", "send", "EV_ABS:ABS_MT_SLOT:0"], response: refused, hint: "use_talkback_route" },
+  { name: "sendevent", args: ["shell", "sendevent /dev/input/event2 3 57 1"], response: () => json({ exit_code: 1 }), hint: "use_talkback_route" },
+  { name: "settings put for TalkBack", args: ["shell", "settings put secure enabled_accessibility_services com.google.android.marvin.talkback/.TalkBackService"], response: () => json({ exit_code: 0 }), hint: "use_talkback_route" },
+  { name: "settings get only on success", args: ["shell", "settings get secure enabled_accessibility_services"], response: refused, hint: undefined },
+  { name: "an app start that names TalkBack is about TalkBack", args: ["shell", "am start -n com.google.android.marvin.talkback/.TalkBackPreferencesActivity"], response: () => json({ exit_code: 0 }), hint: "use_talkback_route" },
+  { name: "an ordinary app start", args: ["shell", "am start -n com.example/.Main"], response: () => json({ exit_code: 0 }), hint: "use_apps_open" },
+  { name: "getevent -lp", args: ["shell", "getevent -lp"], response: () => json({ exit_code: 0 }), hint: undefined },
+  // tap and swipe while TalkBack is on
+  { name: "tap with TalkBack on", args: ["shell", "input tap 100 200"], response: talkbackOn, hint: "use_talkback_route" },
+  { name: "swipe with TalkBack on", args: ["shell", "input swipe 1 2 3 4"], response: talkbackOn, hint: "use_talkback_route" },
+  { name: "tap with TalkBack off", args: ["shell", "input tap 100 200"], response: () => json({ exit_code: 0 }), hint: "tap_by_element" },
+  { name: "keyevent with TalkBack on", args: ["shell", "input keyevent 4"], response: talkbackOn, hint: undefined },
+  // shell splitting: only commands outside quotes count, sh -c is opened one level
+  { name: "a quoted separator is not a command split", args: ["shell", "echo 'x;am start' && ls | wc"], response: () => json({}), hint: undefined },
+  { name: "sh -c is opened", args: ["shell", "sh -c \"sleep 1; am start -n a/.B\""], response: () => json({}), hint: "use_apps_open" },
+  { name: "an escaped separator is not a split", args: ["shell", "echo a\\;am start"], response: () => json({}), hint: undefined },
+];
+
+for (const { name, args, response, headers, hint } of adbHintCases) {
+  test(`/adb hint: ${name}`, async () => {
+    assert.equal(await hintOf(args, response(), headers), hint);
+  });
+}
+
 test("a second chunked APK upload within 10 minutes gets the build-loop hint; later chunks and failures do not count", async () => {
   let now = 0;
   const box = createHintBox(() => now);
   const chunk = (op: string, offset: number, response = json({ stage: "uploading" })) => box.begin(new Request(`${base}/v1/phones/p1/app-installs/${op}/content`,
     { method: "PUT", headers: { ...key, "x-upload-offset": String(offset) } }))(response);
-  const hintOf = async (response: Response) => ((await response.json()) as { hints?: { code: string }[] }).hints?.[0]?.code;
-  assert.equal(await hintOf(await chunk("a", 0)), undefined);
-  assert.equal(await hintOf(await chunk("a", 4_194_304)), undefined, "a later chunk of the same upload does not count");
-  assert.equal(await hintOf(await chunk("b", 0, Response.json({ error: "x" }, { status: 409 }))), undefined, "a refused chunk does not count");
+  const loopHint = async (response: Response) => ((await response.json()) as { hints?: { code: string }[] }).hints?.[0]?.code;
+  assert.equal(await loopHint(await chunk("a", 0)), undefined);
+  assert.equal(await loopHint(await chunk("a", 4_194_304)), undefined, "a later chunk of the same upload does not count");
+  assert.equal(await loopHint(await chunk("b", 0, Response.json({ error: "x" }, { status: 409 }))), undefined, "a refused chunk does not count");
   now += 60_000;
-  assert.equal(await hintOf(await chunk("c", 0)), "use_dev_loop");
+  assert.equal(await loopHint(await chunk("c", 0)), "use_dev_loop");
   now += 11 * 60_000;
-  assert.equal(await hintOf(await chunk("d", 0)), undefined, "the first upload is too old, so this is not a loop yet");
+  assert.equal(await loopHint(await chunk("d", 0)), undefined, "the first upload is too old, so this is not a loop yet");
 });
 
 test("direct uploads (POST app-installs?direct=1) count for the build-loop hint; their relay fallback does not count again", async () => {
@@ -183,43 +191,10 @@ test("direct uploads (POST app-installs?direct=1) count for the build-loop hint;
   const box = createHintBox(() => now);
   const create = () => box.begin(new Request(`${base}/v1/phones/p1/app-installs?direct=1`, { method: "POST", headers: key }))(json({ stage: "uploading" }));
   const relay = () => box.begin(new Request(`${base}/v1/phones/p1/app-installs/a/content`, { method: "PUT", headers: { ...key, "x-upload-offset": "0" } }))(json({ stage: "uploading" }));
-  const hintOf = async (response: Response) => ((await response.json()) as { hints?: { code: string }[] }).hints?.[0]?.code;
-  assert.equal(await hintOf(await create()), undefined);
+  const loopHint = async (response: Response) => ((await response.json()) as { hints?: { code: string }[] }).hints?.[0]?.code;
+  assert.equal(await loopHint(await create()), undefined);
   now += 1_000;
-  assert.equal(await hintOf(await relay()), undefined, "the direct chunks failed and fell back: still one upload");
+  assert.equal(await loopHint(await relay()), undefined, "the direct chunks failed and fell back: still one upload");
   now += 60_000;
-  assert.equal(await hintOf(await create()), "use_dev_loop");
-});
-
-test("a UI dump through /adb gets the /ui hint, also on a failed dump", async () => {
-  const box = createHintBox();
-  const shell = await box.begin(tapReq(["shell", "uiautomator dump /sdcard/ui.xml"]))(json({ exit_code: 0 }));
-  assert.deepEqual(await shell.json(), { exit_code: 0, hints: [{ code: "use_ui_route", message: HINTS.use_ui_route }] });
-  const other = createHintBox();
-  const tty = await other.begin(tapReq(["exec-out", "uiautomator", "dump", "/dev/tty"]))(Response.json({ error: "x" }, { status: 503 }));
-  assert.deepEqual(await tty.json(), { error: "x", hints: [{ code: "use_ui_route", message: HINTS.use_ui_route }] });
-});
-
-test("TalkBack the hard way gets the /talkback hint: raw touch also on errors, settings only on success", async () => {
-  const hintOf = async (args: string[], response: Response) =>
-    ((await (await createHintBox().begin(tapReq(args))(response)).json()) as { hints?: { code: string }[] }).hints?.[0]?.code;
-  const refused = () => Response.json({ error: "invalid_input" }, { status: 400 });
-  assert.equal(await hintOf(["emu", "event", "send", "EV_ABS:ABS_MT_SLOT:0"], refused()), "use_talkback_route");
-  assert.equal(await hintOf(["shell", "sendevent /dev/input/event2 3 57 1"], json({ exit_code: 1 })), "use_talkback_route");
-  assert.equal(await hintOf(["shell", "settings put secure enabled_accessibility_services com.google.android.marvin.talkback/.TalkBackService"], json({ exit_code: 0 })), "use_talkback_route");
-  assert.equal(await hintOf(["shell", "settings get secure enabled_accessibility_services"], refused()), undefined);
-  // An app start that names TalkBack is about TalkBack, not about opening an app.
-  assert.equal(await hintOf(["shell", "am start -n com.google.android.marvin.talkback/.TalkBackPreferencesActivity"], json({ exit_code: 0 })), "use_talkback_route");
-  assert.equal(await hintOf(["shell", "am start -n com.example/.Main"], json({ exit_code: 0 })), "use_apps_open");
-  assert.equal(await hintOf(["shell", "getevent -lp"], json({ exit_code: 0 })), undefined);
-});
-
-test("A tap or swipe through /adb while TalkBack is on gets the talkback hint; with TalkBack off, the tap hint", async () => {
-  const hintOf = async (args: string[], response: Response) =>
-    ((await (await createHintBox().begin(tapReq(args))(response)).json()) as { hints?: { code: string }[] }).hints?.[0]?.code;
-  const on = () => Response.json({ exit_code: 0, talkback_on: true }, { headers: { "x-emuly-talkback": "on" } });
-  assert.equal(await hintOf(["shell", "input tap 100 200"], on()), "use_talkback_route");
-  assert.equal(await hintOf(["shell", "input swipe 1 2 3 4"], on()), "use_talkback_route");
-  assert.equal(await hintOf(["shell", "input tap 100 200"], json({ exit_code: 0 })), "tap_by_element");
-  assert.equal(await hintOf(["shell", "input keyevent 4"], on()), undefined);
+  assert.equal(await loopHint(await create()), "use_dev_loop");
 });
