@@ -32,7 +32,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         "Make a new Emuly phone with Google Play (emuly create --play-store). Open the Play Store and tell me how to sign in."],
       ["Live feed", "gives your agent the phone screen as live video with emuly stream",
         "Watch my Emuly phone's live feed with emuly stream for 10 seconds while you open Settings. Tell me what you saw."],
-      ["Lighter phones", "use about 9 GB of storage instead of 20 GB"],
+      ["Lighter phones", "use about 9 GB of storage instead of 20 GB (delete your old phones and make new ones to free up storage)"],
       ["Screenshots", "now copy to the clipboard"],
     ],
   },

@@ -8,3 +8,4 @@
 .tile dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .specs.bare { margin: 0; padding: 0; border: 0; font-size: 13px; }
 .bare h5 { font-size: 13px; }
+.warn dd, .warn .icon { color: var(--amber); font-weight: 600; }

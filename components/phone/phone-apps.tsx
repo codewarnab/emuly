@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { TimeAgo } from "@/components/ui/event-time";
 import { APK_CHUNK_BYTES, APK_MAX_BYTES, installFinished, type AppInstall, type AppInstallStage, type InstalledApp } from "@/lib/phone/phone-apps-contract";
@@ -13,6 +13,10 @@ const stages: Record<AppInstallStage, string> = { uploading: "Uploading APK", do
   expired: "Installation expired", interrupted: "Installation needs verification" };
 const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 /** First letter of the last package segment, for the app tile. */
+/** A readable name from the package, such as "Firefox" for org.mozilla.firefox. */
+const appName = (packageId: string) => { const last = packageId.split(".").filter(Boolean).pop() ?? packageId; return last.charAt(0).toUpperCase() + last.slice(1); };
+/** A stable tile color for each package. */
+const hue = (packageId: string) => [...packageId].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 5;
 const monogram = (packageId: string) => (packageId.split(".").filter(Boolean).pop() ?? packageId).charAt(0).toUpperCase();
 
 
@@ -51,6 +55,9 @@ function directOff(id: string) {
 function markDirectOff(id: string) {
   try { sessionStorage.setItem(directOffKey(id), String(Date.now() + DIRECT_RETRY_MS)); } catch {}
 }
+
+/** The install icon: an upload arrow into a tray. */
+const heroIcon = <svg viewBox="0 0 24 24" fill="none"><path d="M12 15.5V5m0 0-4 4m4-4 4 4M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 export function PhoneApps({ id, ready, push }: { id: string; ready: boolean; push: boolean }) {
   const base = `/v1/phones/${encodeURIComponent(id)}`;
@@ -241,7 +248,7 @@ export function PhoneApps({ id, ready, push }: { id: string; ready: boolean; pus
     if (!retry) {
       if (active) { setError("An installation is already active. Refresh its status first."); return; }
       if (file && (!/\.apk$/i.test(file.name) || file.size < 1 || file.size > APK_MAX_BYTES)) {
-        setError("Choose one standalone .apk file up to 1 GiB."); return;
+        setError("Choose one standalone .apk file up to 1 GB."); return;
       }
       pending.current = file ? { key: crypto.randomUUID(), file } : { key: crypto.randomUUID(), url: url.trim() };
     }
@@ -305,101 +312,122 @@ export function PhoneApps({ id, ready, push }: { id: string; ready: boolean; pus
     : "Wait for the current installation to finish.";
   /** When a finished operation ended, so a restored record does not read as a new failure. */
   const endedAt = operation && !active ? operation.updatedAt ?? operation.createdAt : undefined;
-  return <section className={s.panel} aria-label="Apps">
-    <div className={s.card}>
-      <div className={s.cardHead}>
-        <h2>Install an app</h2>
-        {!ready && <span className={s.tag} title={blockedReason}>Phone off</span>}
-      </div>
-      {!ready && <p className={s.hint} role="status">Start the phone to install apps.</p>}
-      {needsUpdate && <div className={s.update}>
-        <p>Update this phone to enable app installation. The live screen may reconnect.</p>
-        <Button type="button" tiny disabled={updating || !ready} onClick={() => { void updateRunner(); }}>{updating ? "Checking update…" : "Check update"}</Button>
-      </div>}
-      <div className={`${s.drop} ${dragging ? s.dragging : ""} ${blocked ? s.off : ""}`}
-        title={blocked ? blockedReason : undefined}
-        onDragOver={event => { event.preventDefault(); if (!blocked) setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={event => {
-          event.preventDefault(); setDragging(false);
-          if (blocked) return;
-          if (event.dataTransfer.files.length !== 1) { setError("Drop one APK at a time."); return; }
-          void install(event.dataTransfer.files[0]);
-        }}>
-        <span className={s.dropIcon} aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 15V4" /><path d="m7.5 8.5 4.5-4.5 4.5 4.5" /><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-          </svg>
-        </span>
-        <div className={s.dropBody}>
-          <p className={s.dropTitle}>Drop an APK here</p>
-          <small>Standalone APK · up to 1 GiB</small>
-        </div>
-        <Button type="button" disabled={blocked} onClick={() => input.current?.click()}>Upload APK</Button>
-        <input ref={input} className={s.file} type="file" accept=".apk,application/vnd.android.package-archive" disabled={blocked}
-          aria-label="Choose an APK" onChange={event => {
-            const file = event.target.files?.[0]; event.target.value = "";
-            if (file) void install(file);
-          }} />
-      </div>
-      <form className={s.url} onSubmit={(event: FormEvent) => { event.preventDefault(); void install(); }}>
-        <label htmlFor={`apk-url-${id}`}>Install from URL</label>
-        <div className={`${s.field} ${blocked ? s.blocked : ""}`} title={blocked ? blockedReason : undefined}>
-          <input id={`apk-url-${id}`} type="url" value={url} required maxLength={4096} disabled={blocked}
-            placeholder="https://example.com/app.apk" autoComplete="off" spellCheck={false} onChange={event => setUrl(event.target.value)} />
-          <Button disabled={blocked || !url.trim()}>Install</Button>
-        </div>
-        <small>Direct HTTPS download links. No sign-in links.</small>
-      </form>
+  // The pieces of the panel.
+  const onDrop = (event: DragEvent) => {
+    event.preventDefault(); setDragging(false);
+    if (blocked) return;
+    if (event.dataTransfer.files.length !== 1) { setError("Drop one APK at a time."); return; }
+    void install(event.dataTransfer.files[0]);
+  };
+  const dropHandlers = {
+    onDragOver: (event: DragEvent) => { event.preventDefault(); if (!blocked) setDragging(true); },
+    onDragLeave: () => setDragging(false), onDrop,
+  };
+  const fileInput = <input ref={input} className={s.file} type="file" accept=".apk,application/vnd.android.package-archive" disabled={blocked}
+    aria-label="Choose an APK" onChange={event => {
+      const file = event.target.files?.[0]; event.target.value = "";
+      if (file) void install(file);
+    }} />;
+  const linkIcon = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+  </svg>;
+  const powerIcon = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3v8" /><path d="M6.4 6.6a8 8 0 1 0 11.2 0" />
+  </svg>;
+  const gridIcon = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
+  </svg>;
+
+  const updateBox = needsUpdate && <div className={s.update}>
+    <p>Update this phone to enable app installation. The live screen may reconnect.</p>
+    <Button type="button" tiny disabled={updating || !ready} onClick={() => { void updateRunner(); }}>{updating ? "Checking update…" : "Check update"}</Button>
+  </div>;
+  const errorBox = error && <div className={s.alert} role="alert">
+    <p>{error}</p>
+    {pending.current && <Button type="button" tiny variant="ghost" disabled={!ready || busy} onClick={() => { void install(undefined, true); }}>Retry connection</Button>}
+  </div>;
+  const urlForm = <form className={s.url} onSubmit={(event: FormEvent) => { event.preventDefault(); void install(); }}>
+    <div className={`${s.group} ${blocked ? s.blocked : ""}`} title={blocked ? blockedReason : undefined}>
+      <span className={s.groupIcon}>{linkIcon}</span>
+      <input id={`apk-url-${id}`} type="url" value={url} required maxLength={4096} disabled={blocked} aria-label="APK link"
+        placeholder="Paste a direct .apk link" autoComplete="off" spellCheck={false} onChange={event => setUrl(event.target.value)} />
+      <button type="submit" className={s.groupBtn} disabled={blocked || !url.trim()}>Install</button>
     </div>
-    {error && <div className={s.alert} role="alert">
-      <p>{error}</p>
-      {pending.current && <Button type="button" tiny variant="ghost" disabled={!ready || busy} onClick={() => { void install(undefined, true); }}>Retry connection</Button>}
+  </form>;
+  const operationCard = operation && <article className={s.opCard} aria-label="Installation progress">
+    <div className={s.opHead}>
+      {active ? <span className={s.pulse} aria-hidden="true" /> : <span className={s.opDot} data-stage={operation.stage} aria-hidden="true" />}
+      <p role="status"><strong>{stages[operation.stage] ?? "Checking status"}</strong></p>
+      {endedAt && <small className={s.opTime}><TimeAgo at={endedAt} /></small>}
+    </div>
+    <p className={s.filename}>{operation.filename}</p>
+    {["uploading", "downloading"].includes(operation.stage) && <>
+      <progress aria-label={stages[operation.stage]} value={operation.totalBytes ? operation.bytesReceived : undefined} max={operation.totalBytes ?? undefined} />
+      <small>{size(operation.bytesReceived)}{operation.totalBytes ? ` of ${size(operation.totalBytes)}` : " received"}</small>
+    </>}
+    {["validating", "installing"].includes(operation.stage) && <progress aria-label={stages[operation.stage]} />}
+    {operation.stage === "installing" && <small>You can leave this tab. Installation will continue.</small>}
+    {operation.stage === "uploading" && !busy && !pending.current && <p>This upload stopped when you left the page. Cancel it, then select the APK again.</p>}
+    {operation.message && <p>{operation.message}</p>}
+    <div className={s.opActions}>
+      {operation.canCancel && <Button type="button" tiny variant="ghost" onClick={() => { void cancel(); }}>Cancel</Button>}
+      {active && <Button type="button" tiny variant="ghost" disabled={!ready || busy} onClick={() => { void refreshOperation(); }}>Refresh status</Button>}
+      {!active && <Button type="button" tiny variant="ghost" onClick={dismiss}>Dismiss</Button>}
+    </div>
+  </article>;
+  const offState = <div className={s.offState} role="status">
+    <span className={s.offIcon}>{powerIcon}</span>
+    <div>
+      <p className={s.offTitle}>Phone is off</p>
+      <small>Start the phone to install apps and see the ones on it.</small>
+    </div>
+  </div>;
+  const appsBody = <>
+    {inventoryError && <div className={s.alert} role="alert"><p>{inventoryError}</p></div>}
+    {!inventoryError && apps === null && <ul className={s.list} aria-hidden="true">{[0, 1, 2].map(n => <li key={n} className={s.skel}><span className={s.appIcon} /><span className={s.skelLine} /></li>)}</ul>}
+    {!inventoryError && apps?.length === 0 && <div className={s.emptyState}>
+      <span className={s.emptyIcon}>{gridIcon}</span>
+      <p>No apps yet</p>
+      <small>Apps you install appear here.</small>
     </div>}
-    {operation && <article className={`${s.card} ${s.operation}`} aria-label="Installation progress">
-      <div className={s.opHead}>
-        {active && <span className={s.pulse} aria-hidden="true" />}
-        <p role="status"><strong>{stages[operation.stage] ?? "Checking status"}</strong></p>
+    {apps && apps.length > 0 && <ul className={s.list}>{apps.map(app => <li key={app.packageId}>
+      {/* A monogram, not the real icon: the runner does not send icons (adaptive icons need an on-device renderer). */}
+      <span className={s.appIcon} aria-hidden="true" data-hue={hue(app.packageId)}>{monogram(app.packageId)}</span>
+      <p className={s.appMeta} title={`${app.packageId} · version ${app.versionCode ?? "unknown"}`}>
+        <strong>{appName(app.packageId)}</strong>
+        <span>{app.packageId}</span>
+      </p>
+      <div className={s.appAction}>
+      {app.launchable
+        ? <button type="button" className={s.openBtn} disabled={!ready || !!opening} onClick={() => { void openApp(app.packageId); }}>{opening === app.packageId ? "Opening…" : "Open"}</button>
+        : <span className={s.chip} title="This app has no launcher icon">Background</span>}
       </div>
-      <p className={s.filename}>{operation.filename}</p>
-      {endedAt && <small className={s.hint}>{stages[operation.stage]} · <TimeAgo at={endedAt} /></small>}
-      {["uploading", "downloading"].includes(operation.stage) && <>
-        <progress aria-label={stages[operation.stage]} value={operation.totalBytes ? operation.bytesReceived : undefined} max={operation.totalBytes ?? undefined} />
-        <small>{size(operation.bytesReceived)}{operation.totalBytes ? ` of ${size(operation.totalBytes)}` : " received"}</small>
-      </>}
-      {["validating", "installing"].includes(operation.stage) && <progress aria-label={stages[operation.stage]} />}
-      {operation.stage === "installing" && <small>You can leave this tab. Installation will continue.</small>}
-      {operation.stage === "uploading" && !busy && !pending.current && <p>This upload stopped when you left the page. Cancel it, then select the APK again.</p>}
-      {operation.message && <p>{operation.message}</p>}
-      <div className={s.opActions}>
-        {operation.canCancel && <Button type="button" tiny variant="ghost" onClick={() => { void cancel(); }}>Cancel</Button>}
-        {active && <Button type="button" tiny variant="ghost" disabled={!ready || busy} onClick={() => { void refreshOperation(); }}>Refresh status</Button>}
-        {!active && <Button type="button" tiny variant="ghost" onClick={dismiss}>Dismiss</Button>}
+    </li>)}</ul>}
+    {notice && <p className={s.status} role="status">{notice}</p>}
+  </>;
+  const refreshBtn = ready && <button type="button" className={s.iconBtn} title="Refresh apps" aria-label="Refresh apps" onClick={() => { void refresh(); void refreshOperation(); }}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
+  </button>;
+  const count = apps && apps.length > 0 ? <span className={s.count}>{apps.length}</span> : null;
+
+  return <section className={s.panel} aria-label="Apps">
+    {!ready ? <div className={s.sheet}>{offState}</div> : <>
+      {updateBox}
+      <div className={`${s.hero} ${dragging ? s.dragging : ""} ${blocked ? s.off : ""}`} title={blocked ? blockedReason : undefined} {...dropHandlers}>
+        <span className={s.heroIcon} aria-hidden="true">{heroIcon}</span>
+        <p className={s.heroTitle}>Install an app</p>
+        <small>Drop an APK here, up to 1 GB</small>
+        <Button type="button" tiny disabled={blocked} onClick={() => input.current?.click()}>Choose APK</Button>
+        {fileInput}
+        <div className={s.or}><span>or</span></div>
+        {urlForm}
       </div>
-    </article>}
-    <div className={s.card}>
-      <div className={s.cardHead}>
-        <h2>Installed apps</h2>
-        <Button type="button" tiny variant="ghost" disabled={!ready} onClick={() => { void refresh(); void refreshOperation(); }}>Refresh</Button>
+      {errorBox}
+      {operationCard}
+      <div className={s.appsCard}>
+        <div className={s.sectionHead}><h2>Installed apps {count}</h2>{refreshBtn}</div>
+        {appsBody}
       </div>
-      {inventoryError && <div className={s.alert} role="alert"><p>{inventoryError}</p></div>}
-      {ready && !inventoryError && apps === null && <p className={s.hint} role="status">Loading apps…</p>}
-      {ready && !inventoryError && apps?.length === 0 && <div className={s.empty}>
-        <p>No user-installed apps yet.</p>
-        <small>Apps you install above appear here.</small>
-      </div>}
-      {apps && apps.length > 0 && <ul className={s.list}>{apps.map(app => <li key={app.packageId}>
-        {/* A monogram, not the real icon: the runner does not send icons. Many apps use adaptive
-            icons (XML layers, not one image), so showing them needs an on-device renderer.
-            We can consider this in the future. */}
-        <span className={s.appIcon} aria-hidden="true">{monogram(app.packageId)}</span>
-        <div className={s.appMeta}>
-          <strong>{app.packageId}</strong>
-          <small>Version code {app.versionCode ?? "unavailable"}</small>
-        </div>
-        {app.launchable ? <Button type="button" tiny variant="ghost" disabled={!ready || !!opening} onClick={() => { void openApp(app.packageId); }}>{opening === app.packageId ? "Opening…" : "Open"}</Button> : <span className={s.tag}>No launcher</span>}
-      </li>)}</ul>}
-      {notice && <p className={s.status} role="status">{notice}</p>}
-    </div>
+    </>}
   </section>;
 }

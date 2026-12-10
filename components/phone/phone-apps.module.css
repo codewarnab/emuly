@@ -1,115 +1,113 @@
-/* Compact panel: small type, thin borders, no heavy shadows. */
-.panel { display: grid; gap: 10px; }
-.panel h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text); }
+/* Apps tab: one centered install area, then the installed apps as tiles. */
+.panel { display: grid; gap: 14px; }
+.panel h2 { margin: 0; display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; letter-spacing: -.005em; color: var(--text); }
 .panel p { margin: 0; font-size: 13px; }
 .panel small { display: block; color: var(--dim); font-size: 12px; line-height: 1.45; }
-
-/* Buttons stay small and quiet; only the primary action carries the accent. */
 .panel button { height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; font-weight: 500; }
-
-.card { padding: 14px 16px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); }
-.cardHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.cardHead button, .opActions button {
-  height: 28px; padding: 0 8px; border-color: transparent; background: transparent; color: var(--dim); font-weight: 500;
-}
-.cardHead button:not(:disabled):hover, .opActions button:not(:disabled):hover {
-  background: var(--panel2); border-color: transparent; color: var(--text);
-}
-.cardHead button:disabled, .opActions button:disabled { background: transparent; border-color: transparent; color: var(--dim2); }
-.hint { color: var(--dim); margin-bottom: 12px; }
-.tag { flex: none; padding: 2px 8px; border-radius: 6px; background: var(--panel2); color: var(--dim); font-size: 11px; font-weight: 500; }
-
-/* One-line drop target: icon, label, action. No dead space. */
-.drop {
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 12px;
-  border: 1px dashed var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  transition: border-color 140ms ease, background 140ms ease;
-}
-.drop:hover:not(.off) { border-color: var(--control-line); background: var(--panel2); }
-.dragging { border-color: var(--accent); background: var(--accent-soft); }
-.off { border-color: var(--line2); background: transparent; cursor: not-allowed; }
-.off * { cursor: not-allowed; }
-.dropIcon {
-  flex: none; display: grid; place-items: center;
-  width: 34px; height: 34px; border-radius: 9px;
-  background: var(--accent-soft); color: var(--accent);
-}
-.dropIcon svg { width: 17px; height: 17px; }
-.off .dropIcon { background: var(--panel2); color: var(--dim); }
-.dropBody { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.dropTitle { font-weight: 600; }
 .file { display: none; }
-
-.url { margin-top: 14px; }
-.url label { display: block; margin-bottom: 6px; color: var(--dim); font-size: 12px; font-weight: 500; }
-.field { display: flex; gap: 6px; }
 .blocked, .blocked * { cursor: not-allowed; }
-/* A disabled control swallows hover, so let its wrapper own the cursor and tooltip. */
+.off, .off * { cursor: not-allowed; }
 .off button, .blocked button { pointer-events: none; }
-.url input {
-  flex: 1; min-width: 0; height: 32px; padding: 0 10px;
-  border: 1px solid var(--line); border-radius: 8px;
-  background: var(--panel); color: var(--text); font-size: 13px;
-  transition: border-color 140ms ease;
-}
-.url input:hover:not(:disabled) { border-color: var(--control-line); }
-.url input:focus { border-color: var(--accent); }
-.url input:disabled { background: var(--panel2); cursor: not-allowed; }
-.url input::placeholder { color: var(--dim2); }
-.url small { margin-top: 6px; }
 
-.alert {
-  padding: 10px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-size: 12.5px;
-  overflow-wrap: anywhere;
-}
+.sheet { padding: 18px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 4%, transparent); }
+.sectionHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; padding: 12px 12px 8px 18px; }
+.count { padding: 1px 7px; border-radius: 999px; background: var(--panel2); color: var(--dim); font-size: 11px; font-weight: 600; }
+
+/* Phone off: one calm row, nothing that looks clickable. */
+.offState { display: flex; align-items: center; gap: 14px; padding: 6px 2px; }
+.offIcon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--panel2); color: var(--dim); }
+.offIcon svg { width: 19px; height: 19px; }
+.panel .offTitle { font-weight: 600; font-size: 13.5px; }
+
+/* Install area. */
+.hero { position: relative; display: grid; justify-items: center; gap: 4px; padding: 22px 20px 20px; border: 1px solid var(--line2); border-radius: 14px;
+  background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--accent) 7%, var(--panel)) 0%, var(--panel) 62%);
+  text-align: center; transition: border-color 140ms ease; }
+/* The drop outline shows only while a file is over the area. */
+.hero::after { content: ""; position: absolute; inset: 6px; border: 1.5px dashed transparent; border-radius: 12px; pointer-events: none; transition: border-color 140ms ease, background 140ms ease; }
+.hero.dragging::after { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+/* White tile, thin accent ring, soft glow. */
+.heroIcon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px; border-radius: 13px; color: var(--accent); background: var(--panel);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, var(--line2)), 0 6px 16px -8px color-mix(in srgb, var(--accent) 45%, transparent); }
+.heroIcon svg { width: 22px; height: 22px; }
+.panel .heroTitle { font-size: 14px; font-weight: 650; letter-spacing: -.01em; }
+.hero > button { margin-top: 10px; }
+.or { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 420px; margin: 12px 0 4px; color: var(--dim2); font-size: 11.5px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line2); }
+.url { width: 100%; max-width: 420px; text-align: left; }
+.panel .fine { margin-top: 6px; color: var(--dim2); font-size: 11.5px; }
+
+/* Joined link field: icon, input and button read as one control. */
+.group { display: flex; align-items: center; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+  transition: border-color 140ms ease, box-shadow 140ms ease; overflow: hidden; }
+.group:hover { border-color: var(--control-line); }
+.group:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.groupIcon { flex: none; display: grid; place-items: center; width: 34px; color: var(--dim2); }
+.groupIcon svg { width: 15px; height: 15px; }
+.group input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 13px; }
+.group input::placeholder { color: var(--dim2); }
+.panel .groupBtn { flex: none; height: 30px; margin: 0 4px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--panel2); color: var(--text); font-weight: 600; cursor: pointer; transition: background 140ms ease; }
+.panel .groupBtn:not(:disabled):hover { background: var(--accent); color: var(--on-accent); }
+.panel .groupBtn:disabled { color: var(--dim2); cursor: default; }
+
+.alert { padding: 10px 12px; border-radius: 10px; background: var(--danger-soft); color: var(--danger); font-size: 12.5px; overflow-wrap: anywhere; }
 .alert button { margin-top: 8px; height: 28px; }
+.update { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); font-size: 12.5px; }
 
-.update { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; margin-bottom: 12px; border-radius: 10px; background: var(--accent-soft); font-size: 12.5px; }
-
-/* Progress card: status dot, stage, slim bar. */
-.operation { display: grid; gap: 8px; }
+/* Install progress. */
+.opCard { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line2); }
 .opHead { display: flex; align-items: center; gap: 7px; }
 .opHead strong { font-size: 13px; font-weight: 600; }
+.panel .opTime { margin-left: auto; color: var(--dim2); }
 .pulse { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-out infinite; }
 @keyframes pulse { 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+.opDot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--dim2); }
+.opDot[data-stage="succeeded"] { background: var(--safe); }
+.opDot[data-stage="failed"], .opDot[data-stage="interrupted"] { background: var(--danger); }
 .filename { color: var(--dim); font-size: 12px; overflow-wrap: anywhere; font-family: var(--mono); }
-.operation progress { width: 100%; height: 6px; border: 0; border-radius: 999px; background: var(--panel2); appearance: none; overflow: hidden; }
-.operation progress::-webkit-progress-bar { background: var(--panel2); border-radius: 999px; }
-.operation progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; transition: width 240ms ease; }
-.operation progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
+.opCard progress { width: 100%; height: 6px; border: 0; border-radius: 999px; background: var(--panel2); appearance: none; overflow: hidden; }
+.opCard progress::-webkit-progress-bar { background: var(--panel2); border-radius: 999px; }
+.opCard progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; transition: width 240ms ease; }
+.opCard progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
 .opActions { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -8px; }
+.opActions button { height: 28px; padding: 0 8px; border-color: transparent; background: transparent; color: var(--dim); }
+.opActions button:not(:disabled):hover { background: var(--panel2); border-color: transparent; color: var(--text); }
 
-/* Inventory rows: tile, package, version, action. */
-.list { list-style: none; margin: 0 -8px; padding: 0; display: grid; gap: 1px; }
-.list li { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; transition: background 120ms ease; }
+/* Installed apps: one card, one row for each app. */
+.appsCard { border: 1px solid var(--line2); border-radius: 16px; background: var(--panel);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 5%, transparent); overflow: hidden; }
+.list { list-style: none; margin: 0; padding: 0 6px 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 2px 8px; }
+.list li { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px; border-radius: 10px; transition: background 120ms ease; }
 .list li:hover { background: var(--panel2); }
-.appIcon {
-  flex: none; display: grid; place-items: center;
-  width: 30px; height: 30px; border-radius: 8px;
-  background: var(--accent-soft); color: var(--accent);
-  font-size: 12px; font-weight: 700;
-}
-.appMeta { flex: 1; min-width: 0; }
-.appMeta strong { display: block; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
-.appMeta small { margin-top: 1px; font-size: 11.5px; }
-
-.empty { display: flex; align-items: center; gap: 8px; padding: 12px; border: 1px dashed var(--line2); border-radius: 10px; color: var(--dim); }
-.empty p { font-size: 12.5px; }
-
-.status { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 12px; }
+.appAction { flex: none; display: flex; }
+.appIcon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
+.appIcon[data-hue="1"] { background: color-mix(in srgb, var(--safe) 14%, transparent); color: var(--safe); }
+.appIcon[data-hue="2"] { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+.appIcon[data-hue="3"] { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.appIcon[data-hue="4"] { background: var(--panel2); color: var(--text); }
+.panel .appMeta { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
+.appMeta strong { flex: none; font-size: 13px; font-weight: 600; }
+.appMeta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--dim2); font-family: var(--mono); font-size: 11.5px; }
+.panel .openBtn { flex: none; height: 26px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; transition: background 140ms ease; }
+.panel .openBtn:not(:disabled):hover { background: var(--accent-soft); }
+.chip { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--panel2); color: var(--dim); font-size: 11px; font-weight: 500; }
+.panel .iconBtn { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--dim); cursor: pointer; transition: background 140ms ease, color 140ms ease; }
+.panel .iconBtn:hover { background: var(--panel2); color: var(--text); }
+.iconBtn svg { width: 15px; height: 15px; }
+.emptyState { display: grid; justify-items: center; gap: 4px; padding: 18px 12px 26px; text-align: center; }
+.emptyState p { font-weight: 600; }
+.emptyIcon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 4px; border-radius: 12px; background: var(--panel2); color: var(--dim); }
+.emptyIcon svg { width: 18px; height: 18px; }
+.skel { pointer-events: none; }
+.skel .appIcon { background: var(--panel2); }
+.skelLine { flex: 1; height: 9px; max-width: 180px; border-radius: 6px; background: var(--panel2); animation: skel 1.2s ease-in-out infinite alternate; }
+@keyframes skel { to { opacity: .45; } }
+.status { margin: 0 12px 12px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 12px; }
 
 @media (max-width: 480px) {
-  .drop { flex-wrap: wrap; }
-  .dropBody { flex-basis: calc(100% - 46px); }
-  .drop button, .field button { width: 100%; }
-  .field { flex-direction: column; }
-  .card { padding: 12px; }
+  .appMeta span { display: none; }
+  .sheet { padding: 14px; }
+  .hero { padding: 22px 14px 18px; }
 }
+@media (prefers-reduced-motion: reduce) { .pulse, .skelLine { animation: none; } .list li:hover { transform: none; } }
