@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { shortcutKey, filterCommands } from "./keyboard.ts";
+import { shortcutKey, filterCommands, visibleCommandGroups } from "./keyboard.ts";
 const key = (value: string, extra = {}) => ({ key: value, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...extra });
 test("shortcuts leave typing and unintended modifiers alone", () => {
   assert.equal(shortcutKey(key("s"), true), null);
@@ -19,4 +19,16 @@ test("command search matches all words regardless of case or order", () => {
   assert.deepEqual(filterCommands(commands, "appearance DARK"), [commands[1]]);
   assert.deepEqual(filterCommands(commands, ""), commands);
   assert.deepEqual(filterCommands(commands, "delete"), []);
+});
+
+test("command groups hide extra commands until a search, and keep first-seen group order", () => {
+  const items = [
+    { label: "Wake phone", group: "This phone" }, { label: "All phones", group: "Go to" },
+    { label: "Stop phone", group: "This phone" }, { label: "Theme", group: "General", more: true },
+  ];
+  const idle = visibleCommandGroups(items, "");
+  assert.deepEqual(idle.groups.map(group => group.name), ["This phone", "Go to"]);
+  assert.deepEqual(idle.ordered.map(item => item.label), ["Wake phone", "Stop phone", "All phones"]);
+  assert.equal(idle.hidden, 1);
+  assert.deepEqual(visibleCommandGroups(items, "theme").ordered.map(item => item.label), ["Theme"]);
 });

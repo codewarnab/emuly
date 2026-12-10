@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { filterCommands, PHONE_TABS, phoneHref, phoneTabHref, SETTINGS_TABS, SETTINGS_KEYS } from "@/lib/shared/keyboard";
+import { PHONE_TABS, phoneHref, phoneTabHref, SETTINGS_TABS, SETTINGS_KEYS } from "@/lib/shared/keyboard";
 import { useSettingsControls } from "@/components/settings/settings-provider";
 import type { Webhook } from "@/lib/webhooks/webhooks";
 import { copyText, useToast } from "@/components/ui/ui-provider";
@@ -9,11 +9,20 @@ import { cycleTheme, setTheme, type Theme } from "@/components/shell/theme-toggl
 import { useShortcuts } from "@/components/shell/use-shortcuts";
 import { Dialog } from "@/components/ui/dialog";
 import s from "@/components/interaction.module.css";
+import { Bot, Clock, Copy, Keyboard, LayoutGrid, LogIn, LogOut, Monitor, Power, ScrollText, Send, Smartphone, Square, SunMoon, Terminal, ToggleRight, TriangleAlert, Webhook as WebhookIcon, Link2 } from "lucide-react";
+import { CommandPalette, type PaletteCommand } from "@/components/shell/command-palette";
+const SETTING_ICONS = { "1": Clock, "2": WebhookIcon, "3": Monitor, "4": Bot } as const;
 
-export const CONTROL_REASON = "Phone controls are not connected yet.";
+/** The Wake or Stop button the phone page shows right now, if it can be pressed. */
+function phoneControl(id: string, operation: "start" | "stop") {
+  if (typeof document === "undefined") return null;
+  const form = Array.from(document.querySelectorAll<HTMLFormElement>(`form[data-phone-mutation="${operation}"]`)).find(item => item.dataset.phoneId === id);
+  const button = form?.querySelector<HTMLButtonElement>("button");
+  return button && !button.disabled ? button : null;
+}
 type PhoneChoice = { id: string; name: string; stream?: string; adb?: string };
 // `more` commands stay hidden until you type, so the menu opens short.
-type Command = { id: string; label: string; hint: string; run: () => void; reason?: string; keywords?: string; more?: boolean };
+type Command = PaletteCommand;
 export function CommandHint() {
   const [mac, setMac] = useState(false);
   useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
@@ -29,7 +38,11 @@ export function KeyboardTools({ phones }: { phones?: PhoneChoice[] }) {
   const [sheet, setSheet] = useState<"commands" | "shortcuts" | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const current = phones?.find(phone => pathname === `/app/phones/${phone.id}`);
-  const unavailable = useCallback(() => notify(CONTROL_REASON), [notify]);
+  const control = useCallback((operation: "start" | "stop") => {
+    const button = current && phoneControl(current.id, operation);
+    if (button) button.click();
+    else notify(operation === "start" ? "This phone is already on or busy." : "This phone is already stopped or busy.");
+  }, [current, notify]);
   const tab = useCallback((index: number) => {
     if (current) router.push(phoneTabHref(current.id, PHONE_TABS[index]!), { scroll: false });
   }, [current, router]);
@@ -86,34 +99,36 @@ export function KeyboardTools({ phones }: { phones?: PhoneChoice[] }) {
       else notify("There is no phone in that slot yet. Copy the setup prompt to get one.");
     } else if (current) {
       if (/^[1-3]$/.test(key)) tab(Number(key) - 1);
-      if (key === "w" || key === "s") unavailable();
+      if (key === "w") control("start");
+      if (key === "s") control("stop");
       if (key === "c") copyStream();
     }
-  }, [phones, current, router, notify, theme, tab, unavailable, copyStream, onSettings, pathname]);
+  }, [phones, current, router, notify, theme, tab, control, copyStream, onSettings, pathname]);
   useShortcuts(handle, sheet !== null);
   const commands: Command[] = phones ? [
-    { id: "phones", label: "Go to Phones", hint: "g p", run: () => router.push("/app") },
-    ...SETTINGS_TABS.map(item => ({ id: `settings-${item.key}`, label: `Go to Settings: ${item.label}`, hint: item.shortcut, run: () => router.push(item.href) })),
-    ...phones.map((phone, index) => ({ id: phone.id, label: `Open ${phone.name}`, hint: index < 9 ? `g ${index + 1}` : "", more: index >= 3, run: () => router.push(phoneHref(phone.id)) })),
     ...(current ? [
-      { id: "wake", label: "Wake current phone", hint: "w", run: unavailable, reason: CONTROL_REASON },
-      { id: "stop", label: "Stop current phone", hint: "s", run: unavailable, reason: CONTROL_REASON },
-      ...PHONE_TABS.map((value, index) => ({ id: value, label: `Go to ${["Activity log", "Apps", "Danger"][index]} tab`, hint: `${index + 1}`, run: () => tab(index) })),
-      { id: "stream", label: "Copy stream URL", hint: "c", run: copyStream, reason: current.stream ? undefined : "Available when the phone connects." },
-      { id: "adb", label: "Copy adb address", hint: "", run: () => { if (current.adb) void copyText(current.adb, notify, "adb address copied"); }, reason: current.adb ? undefined : "Available when the phone connects." },
+      // Only the action that fits the phone's state shows: Wake when it is off, Stop when it runs.
+      ...(phoneControl(current.id, "start") ? [{ id: "wake", group: "This phone", icon: Power, label: "Wake phone", hint: "w", run: () => control("start"), keywords: "start on current" }] : []),
+      ...(phoneControl(current.id, "stop") ? [{ id: "stop", group: "This phone", icon: Square, label: "Stop phone", hint: "s", run: () => control("stop"), keywords: "off pause current" }] : []),
+      ...PHONE_TABS.map((value, index) => ({ id: value, group: "This phone", icon: [ScrollText, LayoutGrid, TriangleAlert][index]!, label: `${["Activity log", "Apps", "Danger zone"][index]} tab`, hint: `${index + 1}`, keywords: "go tab current", run: () => tab(index) })),
+      { id: "stream", group: "This phone", icon: Link2, label: "Copy stream URL", hint: "c", more: true, run: copyStream, reason: current.stream ? undefined : "When connected" },
+      { id: "adb", group: "This phone", icon: Terminal, label: "Copy adb address", hint: "", more: true, run: () => { if (current.adb) void copyText(current.adb, notify, "adb address copied"); }, reason: current.adb ? undefined : "When connected" },
     ] : []),
+    { id: "phones", group: "Go to", icon: Smartphone, label: "All phones", keywords: "go to phones dashboard home", hint: "g p", run: () => router.push("/app") },
+    ...phones.filter(phone => phone !== current).map((phone, index) => ({ id: phone.id, group: "Phones", icon: Smartphone, label: phone.name, keywords: "open phone", hint: phones.indexOf(phone) < 9 ? `g ${phones.indexOf(phone) + 1}` : "", more: index >= (current ? 2 : 3), run: () => router.push(phoneHref(phone.id)) })),
+    ...SETTINGS_TABS.map(item => ({ id: `settings-${item.key}`, group: "Settings", icon: SETTING_ICONS[item.key], label: item.label, keywords: "go to settings", hint: item.shortcut, more: !!current, run: () => router.push(item.href) })),
   ] : [
-    { id: "prompt", label: "Copy prompt", hint: "", run: () => { void copyPrompt(); } },
-    { id: "signin", label: "Sign in", hint: "", run: () => router.push("/login") },
-    { id: "theme", label: "Toggle theme", hint: "t", run: () => theme() },
+    { id: "prompt", group: "Get started", icon: Copy, label: "Copy setup prompt", keywords: "agent", hint: "", run: () => { void copyPrompt(); } },
+    { id: "signin", group: "Get started", icon: LogIn, label: "Sign in", hint: "", run: () => router.push("/login") },
+    { id: "theme", group: "General", icon: SunMoon, label: "Toggle theme", keywords: "light dark", hint: "t", run: () => theme() },
   ];
   if (phones) {
     if (settings) {
-      commands.push({ id: "auto-stop", label: `Auto-stop · ${settings.values.autoStop ? "On" : "Off"}`, keywords: "toggle stop hours", hint: SETTINGS_KEYS.autoStop,
+      commands.push({ id: "auto-stop", group: "Settings", icon: ToggleRight, label: `Auto-stop · ${settings.values.autoStop ? "On" : "Off"}`, keywords: "toggle stop hours", hint: SETTINGS_KEYS.autoStop,
         run: () => settings.save("autoStop", !settings.values.autoStop), reason: settings.pending ? "Saving…" : undefined });
-      commands.push({ id: "auto-keep", label: `Keep stopped phones · ${settings.values.autoKeep ? "On" : "Off"}`, keywords: "toggle retention", hint: SETTINGS_KEYS.autoKeep,
+      commands.push({ id: "auto-keep", group: "Settings", icon: ToggleRight, label: `Keep stopped phones · ${settings.values.autoKeep ? "On" : "Off"}`, keywords: "toggle retention", hint: SETTINGS_KEYS.autoKeep,
         run: () => settings.save("autoKeep", !settings.values.autoKeep), reason: settings.pending ? "Saving…" : undefined });
-      for (const hook of webhooks.filter(hook => hook.enabled)) commands.push({ id: `test-${hook.id}`,
+      for (const hook of webhooks.filter(hook => hook.enabled)) commands.push({ id: `test-${hook.id}`, group: "Webhooks", icon: Send,
         label: `Send test to ${hook.url}`, hint: SETTINGS_KEYS.test, run: () => {
           window.dispatchEvent(new CustomEvent("emuly-test-webhook", { detail: hook.id }));
           if (pathname !== "/app/settings/webhooks") {
@@ -126,13 +141,13 @@ export function KeyboardTools({ phones }: { phones?: PhoneChoice[] }) {
           }
         } });
     }
-    commands.push({ id: "theme", label: "Change theme", hint: "t", keywords: "light dark system", more: true, run: () => theme() });
-    commands.push({ id: "signout", label: "Sign out", hint: "", keywords: "log out", more: true, run: () => form.current?.requestSubmit() });
+    commands.push({ id: "theme", group: "General", icon: SunMoon, label: "Change theme", hint: "t", keywords: "light dark system", more: true, run: () => theme() });
+    commands.push({ id: "signout", group: "General", icon: LogOut, label: "Sign out", hint: "", keywords: "log out", more: true, run: () => form.current?.requestSubmit() });
   }
-  commands.push({ id: "shortcuts", label: "Keyboard shortcuts", hint: "?", more: true, run: () => setSheet("shortcuts") });
+  commands.push({ id: "shortcuts", group: "General", icon: Keyboard, label: "Keyboard shortcuts", hint: "?", more: true, run: () => setSheet("shortcuts") });
   return <>
     {phones && <form hidden ref={form} action="/auth/logout" method="post" />}
-    {sheet === "commands" && <CommandMenu commands={commands} close={() => setSheet(null)} />}
+    {sheet === "commands" && <CommandPalette commands={commands} context={current} close={() => setSheet(null)} />}
     {sheet === "shortcuts" && <Dialog title="Keyboard shortcuts" close={() => setSheet(null)}><div className={s.shortcuts}>
       <h3>Everywhere</h3><p><span>Command menu</span><kbd>⌘K / Ctrl K</kbd></p><p><span>Show shortcuts</span><kbd>?</kbd></p><p><span>Toggle dark mode</span><kbd>t</kbd></p><p><span>Close menu or dialog</span><kbd>Esc</kbd></p>
       {phones && <><h3>Navigation</h3><p><span>Go to Phones</span><kbd>g then p</kbd></p><p><span>Open phones 1–9</span><kbd>g then 1–9</kbd></p>
@@ -143,26 +158,4 @@ export function KeyboardTools({ phones }: { phones?: PhoneChoice[] }) {
       <p className={s.help}>Shortcuts pause while you type. Deleting a phone has no shortcut.</p>
     </div></Dialog>}
   </>;
-}
-function CommandMenu({ commands, close }: { commands: Command[]; close: () => void }) {
-  const [query, setQuery] = useState("");
-  const [index, setIndex] = useState(0);
-  const items = query.trim() ? filterCommands(commands, query) : commands.filter(item => !item.more);
-  const selected = items[Math.min(index, Math.max(0, items.length - 1))];
-  const notify = useToast();
-  function run(item: Command) {
-    if (item.reason) { notify(item.reason); return; }
-    close(); item.run();
-  }
-  useEffect(() => { if (selected) document.getElementById(`command-${selected.id}`)?.scrollIntoView({ block: "nearest" }); }, [selected]);
-  return <Dialog title="Command menu" close={close}>
-    <input className={s.search} autoFocus aria-label="Search commands" role="combobox" aria-expanded="true" aria-controls="command-options" aria-autocomplete="list" aria-activedescendant={selected ? `command-${selected.id}` : undefined} placeholder="Type a command or search…" value={query} onChange={event => { setQuery(event.target.value); setIndex(0); }} onKeyDown={event => {
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setIndex(value => (value + (event.key === "ArrowDown" ? 1 : -1) + items.length) % Math.max(1, items.length)); }
-      if (event.key === "Enter" && selected) { event.preventDefault(); run(selected); }
-    }} />
-    <div id="command-options" role="listbox" aria-label="Commands" className={s.commands}>
-      {items.map((item, i) => <button type="button" tabIndex={-1} role="option" aria-selected={item === selected} aria-disabled={!!item.reason} aria-describedby={item.reason ? `reason-${item.id}` : undefined} id={`command-${item.id}`} key={item.id} className={s.command} onMouseMove={() => setIndex(i)} onClick={() => run(item)}><span>{item.label}{item.reason && <small id={`reason-${item.id}`}>{item.reason}</small>}</span>{item.hint && <kbd>{item.hint}</kbd>}</button>)}
-      {!items.length && <p className={s.help}>No commands match. Try a phone name or “theme”.</p>}
-    </div><p className={s.help}>Type to see more · ↑ ↓ · Enter · Esc</p>
-  </Dialog>;
 }

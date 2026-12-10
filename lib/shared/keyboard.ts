@@ -10,6 +10,16 @@ export function filterCommands<T extends { label: string; keywords?: string }>(i
   const words = query.toLowerCase().trim().split(/\s+/);
   return items.filter(item => words.every(word => `${item.label} ${item.keywords ?? ""}`.toLowerCase().includes(word)));
 }
+/** Commands to show for a query, grouped in first-seen order. With no query, `more` commands stay hidden so the menu opens short. */
+export function visibleCommandGroups<T extends { label: string; keywords?: string; group: string; more?: boolean }>(items: T[], query: string) {
+  const shown = query.trim() ? filterCommands(items, query) : items.filter(item => !item.more);
+  const groups: { name: string; items: T[] }[] = [];
+  for (const item of shown) {
+    const group = groups.find(entry => entry.name === item.group);
+    if (group) group.items.push(item); else groups.push({ name: item.group, items: [item] });
+  }
+  return { groups, ordered: groups.flatMap(group => group.items), hidden: items.length - items.filter(item => !item.more).length };
+}
 export const PHONE_TABS = ["log", "apps", "danger"] as const;
 export const SETTINGS_TABS = [
   { label: "Hours", href: "/app/settings/hours", key: "1", shortcut: "g s" },

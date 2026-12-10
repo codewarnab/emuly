@@ -18,7 +18,7 @@ import s from "@/components/console.module.css";
 export function PhoneMutation({ id, state, prominent }: { id: string; state: string; prominent?: boolean }) {
   const [, action, pending] = usePhoneAction();
   const operation = state === "stopped" || state === "error" || state === "needsyou" ? "start" : "stop";
-  return <form action={action} className={s.phoneMutation}>
+  return <form action={action} className={s.phoneMutation} data-phone-mutation={operation} data-phone-id={id}>
     <input type="hidden" name="operation" value={operation} />
     <input type="hidden" name="phoneId" value={id} />
     <Button tiny={!prominent} variant={prominent && operation === "start" ? "default" : "ghost"} className={prominent && operation === "start" ? s.wakeBig : undefined} disabled={pending || state === "stopping" || state === "keeping"}>{prominent && operation === "start" && !pending && <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M8 1.75v5.5" /><path d="M4.4 3.9a5.25 5.25 0 1 0 7.2 0" /></svg>}{state === "keeping" ? "Keeping…" : pending ? "Sending…" : operation === "start" ? "Wake" : state === "stopping" ? "Stopping…" : "Stop"}</Button>
