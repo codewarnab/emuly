@@ -152,3 +152,9 @@
   .clipboardPanel { position: fixed; z-index: 50; top: auto; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; transform: none; box-shadow: 0 12px 40px rgba(0,0,0,.28); }
   .spotPanel::after { display: none; }
 }
+
+/* Elapsed time on the waiting card: one quiet line. */
+.elapsed { font-variant-numeric: tabular-nums; }
+.elapsed span { white-space: nowrap; }
+.elapsedTotal::before { content: "·"; margin: 0 8px; opacity: .6; }
+.elapsedTotal { opacity: .75; }

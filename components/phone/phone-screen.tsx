@@ -573,8 +573,17 @@ function RecordButton({ id, video }: { id: string; video: ReturnType<typeof useP
   </button>;
 }
 
+/** Short, smart duration: "45 sec", "3 min 05 sec", "2 h 14 min", "3 d 4 h". */
+export function formatElapsed(seconds: number) {
+  const s = Math.max(0, Math.floor(seconds));
+  if (s < 60) return `${s} sec`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} sec`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ${String(Math.floor(s / 60) % 60).padStart(2, "0")} min`;
+  return `${Math.floor(s / 86400)} d ${Math.floor(s / 3600) % 24} h`;
+}
+
 /** Live count-up for the stage in progress, so a watcher can see the phone is still working. */
-export function AndroidElapsed({ started }: { started: string | null }) {
+export function AndroidElapsed({ started, total }: { started: string | null; total?: string | null }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
@@ -583,8 +592,12 @@ export function AndroidElapsed({ started }: { started: string | null }) {
   }, []);
   const startedAt = Date.parse(started ?? "");
   if (now === null || !Number.isFinite(startedAt)) return <p>Waiting for the screen to become ready.</p>;
-  const seconds = Math.max(0, Math.floor((now - startedAt) / 1000));
-  return <p role="timer" aria-live="off">This step has run for {Math.floor(seconds / 60)} min {String(seconds % 60).padStart(2, "0")} sec</p>;
+  const totalAt = Date.parse(total ?? "");
+  const showTotal = Number.isFinite(totalAt) && startedAt - totalAt >= 1000;
+  return <p className={s.elapsed} role="timer" aria-live="off">
+    <span>{formatElapsed((now - startedAt) / 1000)}</span>
+    {showTotal && <span className={s.elapsedTotal}>{formatElapsed((now - totalAt) / 1000)} total</span>}
+  </p>;
 }
 const BADGE_VISITS = 50;
 const SPOT_MS = 6000;

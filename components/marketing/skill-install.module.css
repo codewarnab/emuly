@@ -27,13 +27,13 @@ dialog.sheet { width: min(500px, calc(100% - 32px)); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="dark"]) .onLight { display: none; } :root:not([data-theme="light"]):not([data-theme="dark"]) .onDark { display: inline; } }
 .barSide { justify-self: end; font-size: 11px; font-weight: 500; color: var(--dim); }
 
-.chat { display: grid; gap: 10px; padding: 18px 16px 20px; font-size: 14px; line-height: 1.45; }
-.msg { --d: .15s; display: grid; max-width: 86%; opacity: 0; animation: msgIn .45s cubic-bezier(.23,1,.32,1) var(--d) forwards; }
+.chat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 18px 16px 20px; font-size: 14px; line-height: 1.45; }
+.msg { --d: .15s; display: grid; grid-template-columns: minmax(0, auto); min-width: 0; max-width: 86%; opacity: 0; animation: msgIn .45s cubic-bezier(.23,1,.32,1) var(--d) forwards; }
 .msg > * { grid-area: 1 / 1; }
 .m2 { --d: .8s; } .m3 { --d: 2.3s; } .m4 { --d: 2.9s; }
 .me { justify-self: end; }
 .agent { justify-self: start; }
-.bubble { padding: 9px 13px; border-radius: 16px; }
+.bubble { min-width: 0; padding: 9px 13px; border-radius: 16px; overflow-wrap: break-word; }
 .me .bubble { background: linear-gradient(to bottom, color-mix(in oklab, var(--accent), white 14%), var(--accent)); color: var(--on-accent); border-bottom-right-radius: 5px; box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 30%, transparent), inset 0 1px 0 #ffffff33; }
 .me .bubble b { font-weight: 600; }
 .agent .bubble { background: var(--panel); border: 1px solid var(--line2); border-bottom-left-radius: 5px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }

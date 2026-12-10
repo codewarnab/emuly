@@ -96,6 +96,8 @@ async function StoredPhone({ phone, user, search }: {
   const mood = screenReady ? "ready" as const : phone.state === "stopped" && !phone.keeping ? "stopped" as const
     : inProgress || androidBooting ? "starting" as const : null;
   const stepStarted = androidBooting ? phone.android_started_at : events[0]?.at ?? null;
+  // When the person (or an agent) clicked Create or Wake: the newest such event.
+  const runStarted = events.find(e => /^(create|start) requested\b/.test(e.parts.map(p => p.value).join("")))?.at ?? null;
   return <>
     <KeyboardTools phones={phones.map(item => ({ id: item.id, name: item.name }))} />
     <Topbar breadcrumb={["Phones", phone.name]}>
@@ -109,20 +111,21 @@ async function StoredPhone({ phone, user, search }: {
       <section className={`${s.stage} ${s.disconnected} ${screenReady ? s.liveStage : ""}`} aria-label="Phone screen">
         {screenReady &&
           <PhoneScreen key={phone.id} id={phone.id} resting={false} aspect={screenAspect(phone.device_preset)} live quality={quality} />}
-        {phone.state !== "running" && phone.state !== "stopped" && <div className={s.emptyPhone} aria-hidden />}
-        {!screenReady && <h2>{status.title}</h2>}
-        {(androidBooting || inProgress) && <AndroidElapsed key={stepStarted ?? "none"} started={stepStarted} />}
-        {phone.state === "running" && phone.android_state === "failed" && <><p>{phone.android_error}</p><RetryBoot id={phone.id} /></>}
+        {!screenReady && <div className={s.sleepPhone} data-kind={status.kind} data-step={phone.keeping ? "keeping" : phone.state === "running" ? `android-${phone.android_state}` : phone.state} aria-hidden><i />{status.kind === "stopped" && <><span>z</span><span>z</span></>}</div>}
+                {!screenReady && <h2>{status.title}</h2>}
+        {(androidBooting || inProgress) && <AndroidElapsed key={stepStarted ?? "none"} started={stepStarted} total={runStarted} />}
+        {phone.state === "running" && phone.android_state === "failed" && <p>{phone.android_error}</p>}
         {(phone.state !== "running" || Boolean(phone.keeping)) && <>
         <p>{phone.state === "error" ? shortMessage(status.description) : status.description}</p>
         </>}
         {syncError && <SyncNotice error={syncError} />}
         {/* The one action that fits the state, next to the state it fixes. */}
-        <div className={screenReady ? s.liveStageFooter : undefined}>
+        <div className={screenReady ? s.liveStageFooter : s.stageActions}>
+        {phone.state === "running" && phone.android_state === "failed" && <RetryBoot id={phone.id} />}
         {screenReady && <Pill kind={status.kind}>{status.label}</Pill>}
         {phone.codespace_name.startsWith("pending:")
           ? phone.state === "error" && <Link className={`${s.btn} ${s.btnTiny} ${s.btnGhost}`} href={`/app/phones/${encodeURIComponent(phone.id)}?tab=danger`}>Delete this phone</Link>
-          : <PhoneMutation id={phone.id} state={phone.keeping ? "keeping" : phone.android_state === "stopping" ? "stopping" : phone.state} />}
+          : <PhoneMutation id={phone.id} state={phone.keeping ? "keeping" : phone.android_state === "stopping" ? "stopping" : phone.state} prominent={phone.state === "stopped"} />}
         </div>
       </section>
       <div>
