@@ -27,6 +27,7 @@ import { pasteText } from "./paste-text.mjs";
 import { createDirectServer } from "./direct-server.mjs";
 import { createRunnerKey } from "./runner-key.mjs";
 import { createSystemWrite } from "./system-write.mjs";
+import { createHostInfo } from "./host-info.mjs";
 import { RELAY_MAX_PAYLOAD } from "./links-protocol.mjs";
 import { EMULATOR_SERIAL, PORTS, RUNNER_VERSION } from "./contracts.mjs";
 import { createServer } from "node:http";
@@ -46,6 +47,8 @@ const ADB = join(SDK, "platform-tools", "adb");
 const SERIAL = EMULATOR_SERIAL;
 // Second lock on this port, after GitHub port privacy. See runner-key.mjs for its exact limits.
 const runnerKey = createRunnerKey({ file: join(ROOT, ".runner-key") });
+// Image version and free disk for /health (docs/phone-image-versioning.md).
+const hostInfo = createHostInfo({ log: message => console.log(message) });
 await runnerKey.load();
 const PORT = Number(process.env.RUNNER_PORT ?? PORTS.RUNNER);
 let lifecycle = Promise.resolve();
@@ -479,7 +482,7 @@ const talkback = createTalkback({ adb, adbPath: ADB, espeakApk: join(ROOT, "runn
   keepReading: () => recorder.recording() });
 
 const routes = {
-  "GET /health": async () => ({ ok: true, version: RUNNER_VERSION, key: await runnerKey.fingerprint(), scripts: SCRIPTS_VERSION, capabilities: ["appsInventory", "apkUpload", "urlInstall", "appLaunch", "clipboard", "adbPassthrough", "adbFiles", "unicodeText", "links", "netCheck", "sharedStream", "directStream", "agentStream", "directUpload", "directChunk", "pushEvents", "frameGrid", "screenshotScale", "fileFetch", "uiTree", "egress", "appReset", "systemWrite", "talkback"], play_store: await playStoreImage(), avd: "t", api_level: 36, booted: await booted(), ...(bootNote ? { boot_note: bootNote } : {}),
+  "GET /health": async () => ({ ok: true, version: RUNNER_VERSION, key: await runnerKey.fingerprint(), scripts: SCRIPTS_VERSION, capabilities: ["appsInventory", "apkUpload", "urlInstall", "appLaunch", "clipboard", "adbPassthrough", "adbFiles", "unicodeText", "links", "netCheck", "sharedStream", "directStream", "agentStream", "directUpload", "directChunk", "pushEvents", "frameGrid", "screenshotScale", "fileFetch", "uiTree", "egress", "appReset", "systemWrite", "talkback"], play_store: await playStoreImage(), avd: "t", api_level: 36, booted: await booted(), ...await hostInfo.fields(), ...(bootNote ? { boot_note: bootNote } : {}),
     busy: { viewers: scrcpy.viewers(), links: links.count(), work: requestsInFlight + lifecycleWork + fetches.active() + (adbBusy ? 1 : 0) + (boot || stopping ? 1 : 0),
       idle_ms: Date.now() - lastRequestAt } }),
 

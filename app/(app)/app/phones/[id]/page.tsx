@@ -32,7 +32,8 @@ import { linksPushOn } from "../../../../../lib/phone/links-state";
 import { storedLinks } from "../../../../../lib/phone/links-events";
 import { runnerEventsUrl } from "../../../../../lib/phone/runner-events";
 import { HostSpecs } from "@/components/phone/host-specs";
-import { StorageNotice, LOW_DISK_GB, type StorageState } from "@/components/phone/storage-notice";
+import { StorageNotice } from "@/components/phone/storage-notice";
+import { visibleStorageState } from "@/lib/phone/storage-state";
 import { PhoneLinks } from "@/components/phone/phone-links";
 import { AgentTasks } from "@/components/phone/agent-tasks";
 import { env } from "../../../../../lib/env";
@@ -90,10 +91,12 @@ async function StoredPhone({ phone, user, search }: {
     screenReady ? starPrompt(asyncDb(), user.id).catch(() => false) : false,
   ]);
   const tab = (rawTab && tabSet.has(rawTab) ? rawTab : "log") as Tab;
-  // Low storage. Null until the runner reports free disk and the image version in /health.
-  const storage = null as StorageState | null;
+  // Low storage (docs/phone-image-versioning.md). "none" unless EMULY_STORAGE_NOTICE=on and the runner
+  // reported fresh, low values. Only for a running phone: a stopped phone's disk cannot change.
+  const storageNow = phone.state === "running" ? visibleStorageState(phone, Date.now()) : { kind: "none" as const };
+  const storage = storageNow.kind === "none" ? null : storageNow;
   const machine = machineRows(phone.machine, phone.cores);
-  const hostRows = storage ? machine.map(([k, v]): [string, string] => k === "Disk" ? [k, `${storage.freeGb} GB free of ${v}`] : [k, v]) : machine;
+  const hostRows = storage ? machine.map(([k, v]): [string, string] => k === "Disk" ? [k, `${storage.freeGb} GB free of ${storage.totalGb} GB`] : [k, v]) : machine;
   const status = phoneStatus(phone);
   const androidBooting = phone.state === "running" && phone.android_state === "booting";
   const inProgress = Boolean(phone.keeping) || ["pending", "booting", "stopping"].includes(phone.state);
@@ -135,13 +138,13 @@ async function StoredPhone({ phone, user, search }: {
       </section>
       <div>
         {mood && <AgentTasks id={phone.id} name={phone.name} mood={mood} base={env.baseUrl.replace(/\/$/, "")} />}
-        {storage && storage.freeGb < LOW_DISK_GB && <StorageNotice state={storage} phoneId={phone.id} />}
+        {storage && <StorageNotice state={storage} phoneId={phone.id} />}
         <Tabs active={tab} phoneId={phone.id} />
         <section role="tabpanel" className={s.tabPanel} id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
         {tab === "danger" ? <DangerPanel phoneName={phone.id} /> : tab === "apps" ? <PhoneApps key={phone.id} id={phone.id} ready={screenReady} push={installPushOn(phone.runner_version, runnerEventsUrl(process.env.EMULY_BASE_URL))} /> :
           <PhoneLog key={phone.id} phoneId={phone.id} rows={events} running={`Current status: ${status.title}`} />}
         </section>
-        <HostSpecs rows={[["Screen", devicePreset(phone.device_preset)?.short ?? "Generic"], ["System", phone.play_store === 1 ? "Google Play" : "Full access"], ...hostRows, ["Idle stop", idleLabel(phone.idle_timeout_min)]]} warn={storage && storage.freeGb < LOW_DISK_GB ? ["Disk"] : []} />
+        <HostSpecs rows={[["Screen", devicePreset(phone.device_preset)?.short ?? "Generic"], ["System", phone.play_store === 1 ? "Google Play" : "Full access"], ...hostRows, ["Idle stop", idleLabel(phone.idle_timeout_min)]]} warn={storage ? ["Disk"] : []} />
         <PhoneLinks id={phone.id} running={phone.state === "running"} push={linksPush} stored={links} />
         <p className={s.fineprint}><a href="https://docs.github.com/en/codespaces/setting-your-user-preferences/setting-your-timeout-period-for-github-codespaces" target="_blank" rel="noreferrer">GitHub timeout settings</a></p>
       </div>

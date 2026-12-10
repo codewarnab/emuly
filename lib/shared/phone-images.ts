@@ -19,3 +19,12 @@ export const PHONE_IMAGES = {
 export function phoneImage(playStore: boolean) {
   return playStore ? PHONE_IMAGES.playStore : PHONE_IMAGES.standard;
 }
+
+// Codespace image versions (docs/phone-image-versioning.md). Raise PHONE_IMAGE_VERSION when the
+// devcontainer base image changes so much that users should make a new phone, and change the number
+// that phone/scripts/prebuild.sh writes to ~/.emuly-image-version in the same commit.
+//   1  mcr.microsoft.com/devcontainers/universal:2 (Ubuntu 20.04), about 20 GB used. Phones before 8 Dec 2026.
+//   2  mcr.microsoft.com/devcontainers/base:3-ubuntu26.04, about 9 GB used. From 8 Dec 2026 (787a5b7).
+export const PHONE_IMAGE_VERSION = 2;
+/** Free codespace disk below this shows the storage notice. Low on purpose: a false warning costs more than a missed one. */
+export const LOW_DISK_GB = 3;

@@ -1,6 +1,7 @@
 import type { Client } from "@libsql/client";
 import { eachLimited } from "./scheduler.ts";
 import { CoordinationBusyError } from "../data/coordination.ts";
+import { storageNoticeMode, storageState } from "./storage-state.ts";
 
 /** What GET /health on a runner returns. `busy` exists from runner version 17. */
 export type RunnerHealth = {
@@ -8,7 +9,21 @@ export type RunnerHealth = {
   /** Fingerprint of the runner key the runner loaded (phone/runner/runner-key.mjs). Null or absent: no key. */
   key?: string | null;
   busy?: { viewers?: number; links?: number; work?: number; idle_ms?: number };
+  /** From runner 81 (phone/runner/host-info.mjs). Null when the runner is not sure. */
+  image_version?: number | null; disk_free_mb?: number | null; disk_total_mb?: number | null;
 };
+
+/** An integer in [min, max], else null. /health is external data: never trust its types. */
+function int(value: unknown, min: number, max: number) {
+  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : null;
+}
+
+/** The host fields of /health, checked (docs/phone-image-versioning.md). */
+export function hostFields(health: RunnerHealth | null) {
+  const total = int(health?.disk_total_mb, 1, 10_000_000);
+  const free = total === null ? null : int(health?.disk_free_mb, 0, total);
+  return { imageVersion: int(health?.image_version, 1, 999), diskFreeMb: free, diskTotalMb: free === null ? null : total };
+}
 
 export const RUNNER_UPDATE = {
   /** No agent or browser use (phones.last_activity_at) and no Android input for this long. */
@@ -78,6 +93,8 @@ export function createRunnerUpdater({ database, version, scripts, health, androi
   clock = Date.now, pause = ms => new Promise(resolve => setTimeout(resolve, ms)), log = message => console.log(message) }: RunnerUpdateDeps) {
   const failures = new Map<string, { count: number; until: number }>();
   const active = new Set<string>();
+  /** Last storage state logged per phone, so shadow mode logs a change once (docs/phone-image-versioning.md). */
+  const storageSeen = new Map<string, string>();
 
   async function candidates() {
     const rows = (await database.execute(`SELECT p.user_id, p.id, p.codespace_name, p.last_activity_at, p.device_preset, p.play_store FROM phones p
@@ -115,16 +132,46 @@ export function createRunnerUpdater({ database, version, scripts, health, androi
       args: [runnerVersion, phone.id, runnerVersion] }).catch(() => {});
   }
 
+  /**
+   * Saves image version and free disk (docs/phone-image-versioning.md). The version never goes down,
+   * so an old deploy or a bad read cannot mark a phone as old. Free disk is written only when it moved
+   * by more than 256 MB, or every 10 min so disk_checked_at stays fresh. A failure only logs.
+   */
+  async function recordHost(phone: UpdatePhone, health: RunnerHealth) {
+    const { imageVersion, diskFreeMb, diskTotalMb } = hostFields(health);
+    if (imageVersion === null && diskFreeMb === null) return;
+    const at = new Date(clock()).toISOString();
+    const stale = new Date(clock() - 10 * 60_000).toISOString();
+    await database.execute({ sql: `UPDATE phones SET
+        image_version = CASE WHEN ?1 IS NULL THEN image_version ELSE max(coalesce(image_version, 0), ?1) END,
+        disk_free_mb = coalesce(?2, disk_free_mb), disk_total_mb = coalesce(?3, disk_total_mb),
+        disk_checked_at = CASE WHEN ?2 IS NULL THEN disk_checked_at ELSE ?4 END
+      WHERE id = ?5 AND (
+        (?1 IS NOT NULL AND coalesce(image_version, 0) < ?1)
+        OR (?2 IS NOT NULL AND (disk_free_mb IS NULL OR abs(disk_free_mb - ?2) > 256 OR disk_checked_at IS NULL OR disk_checked_at < ?6)))`,
+      args: [imageVersion, diskFreeMb, diskTotalMb, at, phone.id, stale] })
+      .catch(error => log(`[runner-update] ${phone.id}: host info not saved (${error instanceof Error ? error.name : "unknown"})`));
+    if (storageNoticeMode() === "off") return;
+    const state = storageState({ image_version: imageVersion, disk_free_mb: diskFreeMb, disk_total_mb: diskTotalMb, disk_checked_at: at }, clock());
+    if ((storageSeen.get(phone.id) ?? "none") === state.kind) return;
+    if (storageSeen.size >= 5000) storageSeen.clear();
+    storageSeen.set(phone.id, state.kind);
+    log(`[storage] ${phone.id}: ${state.kind} image=${imageVersion ?? "?"} free_mb=${diskFreeMb ?? "?"}`);
+  }
+
   type Result = "current" | "newer" | "busy" | "updated" | "failed" | "waiting";
   async function updateOne(phone: UpdatePhone): Promise<Result> {
     const now = clock();
     const backoff = failures.get(phone.id);
     if (backoff && now < backoff.until) return "waiting";
-    if (!quiet(phone, now)) return "busy";
+    // /health only reads, so it is asked also on a busy phone: busy phones are the ones that fill
+    // their disk, and the storage notice needs fresh values (docs/phone-image-versioning.md).
     const before = await health(phone).catch(() => null);
     // No answer: the phone may be booting or stopping; the sync and setup paths own that.
     if (!before) return "busy";
     await record(phone, before.version);
+    await recordHost(phone, before);
+    if (!quiet(phone, now)) return "busy";
     if (runnerNewer(before, version)) { failures.delete(phone.id); return "newer"; }
     if (runnerCurrent(before, version, scripts(), keyFingerprint(phone.codespaceName))) { failures.delete(phone.id); return "current"; }
     if (!runnerIdle(before)) return "busy";

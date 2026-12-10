@@ -585,4 +585,10 @@ export const MIGRATIONS = [
   // home screen is empty after the SystemUI startup race. 0 for agents: adb, installs and app starts
   // work without the home screen, so an agent gets boot_note "not_repaired" and no restart delay.
   `ALTER TABLE phones ADD COLUMN home_repair INTEGER NOT NULL DEFAULT 0;`,
+  // Codespace image version and free disk from runner /health (docs/phone-image-versioning.md).
+  // All NULL until a runner 81 or newer reports them; NULL means unknown, and unknown shows nothing.
+  `ALTER TABLE phones ADD COLUMN image_version INTEGER;`,
+  `ALTER TABLE phones ADD COLUMN disk_free_mb INTEGER;`,
+  `ALTER TABLE phones ADD COLUMN disk_total_mb INTEGER;`,
+  `ALTER TABLE phones ADD COLUMN disk_checked_at TEXT;`,
 ];

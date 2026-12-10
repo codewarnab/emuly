@@ -11,6 +11,9 @@ report="$HOME/.emuly-prebuild"
 note() { echo "prebuild: $*"; echo "$(date -u +%FT%TZ) $*" >> "$report"; }
 
 : > "$report"
+# The codespace image version (PHONE_IMAGE_VERSION in lib/shared/phone-images.ts). The runner reports
+# it in /health, so the server knows which phones have an older, larger image. Raise both together.
+printf '2\n' > "$HOME/.emuly-image-version"
 # The Play Store devcontainer sets EMULY_IMAGE. Save it, so each later setup.sh picks the same image.
 case "${EMULY_IMAGE:-}" in
   "system-images;android-36;google_apis;x86_64"|"system-images;android-36;google_apis_playstore;x86_64")

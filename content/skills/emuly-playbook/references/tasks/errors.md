@@ -273,7 +273,7 @@ This is a split APK set. Use a standalone or universal APK.
 The upload area is full. Wait for other uploads to finish, or cancel old ones.
 
 ## storage_full
-The phone has no free storage. Ask the user before you delete apps or files.
+The phone has no free storage. Ask the user before you delete apps or files. Then read `GET /v1/phones/:id`. If it has `storage.state` `"old"`, the phone uses an older, larger codespace image: tell the user, and offer to make a new phone. Ask before you delete the old one.
 
 ## talkback_failed
 A TalkBack step failed on the phone. Send the same step again. If it fails twice, send `{"action":"off"}`, then `{"action":"on"}`.
