@@ -9,7 +9,8 @@ import { cycleTheme, setTheme, type Theme } from "@/components/shell/theme-toggl
 import { useShortcuts } from "@/components/shell/use-shortcuts";
 import { Dialog } from "@/components/ui/dialog";
 import s from "@/components/interaction.module.css";
-import { Bot, Clock, Copy, Keyboard, LayoutGrid, LogIn, LogOut, Monitor, Power, ScrollText, Send, Smartphone, Square, SunMoon, Terminal, ToggleRight, TriangleAlert, Webhook as WebhookIcon, Link2 } from "lucide-react";
+import { signedIn } from "@/components/marketing/nav-auth";
+import { Bot, Clock, LayoutDashboard, Copy, Keyboard, LayoutGrid, LogIn, LogOut, Monitor, Power, ScrollText, Send, Smartphone, Square, SunMoon, Terminal, ToggleRight, TriangleAlert, Webhook as WebhookIcon, Link2 } from "lucide-react";
 import { CommandPalette, type PaletteCommand } from "@/components/shell/command-palette";
 const SETTING_ICONS = { "1": Clock, "2": WebhookIcon, "3": Monitor, "4": Bot } as const;
 
@@ -118,8 +119,11 @@ export function KeyboardTools({ phones }: { phones?: PhoneChoice[] }) {
     ...phones.filter(phone => phone !== current).map((phone, index) => ({ id: phone.id, group: "Phones", icon: Smartphone, label: phone.name, keywords: "open phone", hint: phones.indexOf(phone) < 9 ? `g ${phones.indexOf(phone) + 1}` : "", more: index >= (current ? 2 : 3), run: () => router.push(phoneHref(phone.id)) })),
     ...SETTINGS_TABS.map(item => ({ id: `settings-${item.key}`, group: "Settings", icon: SETTING_ICONS[item.key], label: item.label, keywords: "go to settings", hint: item.shortcut, more: !!current, run: () => router.push(item.href) })),
   ] : [
+    // Signed-out pages are static, so the hint cookie tells us whether a session exists.
+    typeof document !== "undefined" && signedIn()
+      ? { id: "console", group: "Get started", icon: LayoutDashboard, label: "Go to console", keywords: "phones dashboard app open", hint: "", run: () => router.push("/app") }
+      : { id: "signin", group: "Get started", icon: LogIn, label: "Sign in", hint: "", run: () => router.push("/login") },
     { id: "prompt", group: "Get started", icon: Copy, label: "Copy setup prompt", keywords: "agent", hint: "", run: () => { void copyPrompt(); } },
-    { id: "signin", group: "Get started", icon: LogIn, label: "Sign in", hint: "", run: () => router.push("/login") },
     { id: "theme", group: "General", icon: SunMoon, label: "Toggle theme", keywords: "light dark", hint: "t", run: () => theme() },
   ];
   if (phones) {
