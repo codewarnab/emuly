@@ -26,8 +26,8 @@
 .cta > button:not(:disabled):hover::before { opacity: .9; }
 .cta > button:focus-visible { outline: 2px solid color-mix(in oklab, var(--_a), white 40%); outline-offset: 2px; }
 .note { font-size: 13px; color: var(--dim); max-width: 70ch; margin: 16px 0; }
-.note > a { color: var(--dim); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
-.note > a:hover { color: var(--text); text-decoration-color: currentColor; }
+.note a { color: var(--dim); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.note a:hover { color: var(--text); text-decoration-color: currentColor; }
 .device { display: grid; justify-items: center; gap: 16px; }
 .device p { font-size: 13px; color: var(--dim); margin: 0; }
 .facts { display: grid; grid-template-columns: repeat(3,1fr); gap: 48px; padding: 32px 0; border-block: 1px solid var(--line); }
@@ -86,4 +86,19 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="dark"]) .onLight { display: none; }
   :root:not([data-theme="light"]):not([data-theme="dark"]) .onDark { display: inline; }
+}
+
+@media(max-width: 680px) {
+ .note .links { white-space: nowrap; }
+ .cta > button { padding: 12px 24px; font-size: 15px; } .gh { padding: 11px 24px; font-size: 15px; } .cta { gap: 10px; }
+ .hero { padding: 32px 0 56px; gap: 28px; }
+ .hero h1 { font-size: clamp(30px, 8.4vw, 36px); line-height: 1.1; margin-bottom: 20px; }
+ .lead { line-height: 1.6; margin-bottom: 28px; }
+ .note { margin: 18px 0 28px; }
+ .facts { gap: 32px; padding: 48px 0; }
+ .facts > div { gap: 6px; }
+ .facts span { font-size: 15px; line-height: 1.6; }
+ .faq { gap: 24px; padding: 64px 0 72px; }
+ .faq h2 { font-size: 28px; }
+ .faq summary { font-size: 16px; padding: 22px 0; line-height: 1.45; }
 }
