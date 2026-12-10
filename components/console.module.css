@@ -98,6 +98,22 @@
 .btnTiny { padding: 8px 12px; font-size: 13px; }
 .btnDanger { background: transparent; color: var(--danger); border-color: var(--danger); }
 .btnDanger:not(:disabled):hover { color: var(--danger); background: var(--danger-soft); }
+/* Glossy keycap (after yannworks' glossy-button experiment). Filled .btn: accent gradient face .
+   Ghost, dim and danger: no fill. Flat: no base, no lift. */
+.btn { --_a: var(--accent); --_base: color-mix(in oklab, var(--_a), black 22%); position: relative; border-radius: 10px; border-color: color-mix(in oklab, var(--_a), black 30%); color: #fff; letter-spacing: -.01em;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--_a), white 20%), var(--_a) 60%, color-mix(in oklab, var(--_a), black 4%));
+  text-shadow: 0 1px 1px color-mix(in srgb, color-mix(in oklab, var(--_a), black 55%) 45%, transparent);
+  box-shadow: inset 0 1px 0 #ffffff52, inset 0 -1px 0 color-mix(in srgb, color-mix(in oklab, var(--_a), black 55%) 30%, transparent);
+  transition: box-shadow .16s cubic-bezier(.23,1,.32,1), border-color .16s, background .16s, color .16s; }
+.btn:not(:disabled):hover { background: linear-gradient(to bottom, color-mix(in oklab, var(--_a), white 28%), color-mix(in oklab, var(--_a), white 6%) 60%, var(--_a)); color: #fff;
+  box-shadow: inset 0 1px 0 #ffffff52, inset 0 -1px 0 color-mix(in srgb, color-mix(in oklab, var(--_a), black 55%) 30%, transparent); transition-duration: .22s; }
+.btnGhost, .btnDim, .btnDanger { --_base: var(--line); text-shadow: none; box-shadow: inset 0 1px 0 color-mix(in srgb, white 60%, transparent); }
+.btnGhost, .btnDim { color: var(--text); border-color: var(--line); background: linear-gradient(to bottom, color-mix(in srgb, var(--text) 3%, transparent), transparent 60%); }
+.btnDim { background: var(--panel2); }
+.btnDanger { --_base: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); border-color: var(--danger); background: transparent; }
+.btnGhost:not(:disabled):hover, .btnDim:not(:disabled):hover { --_base: color-mix(in srgb, var(--text) 25%, var(--line)); background: var(--panel2); color: var(--text); border-color: color-mix(in srgb, var(--text) 35%, var(--line)); }
+.btnDanger:not(:disabled):hover { background: var(--danger-soft); color: var(--danger); }
+.btnGhost:not(:disabled):hover, .btnDim:not(:disabled):hover, .btnDanger:not(:disabled):hover { box-shadow: inset 0 1px 0 color-mix(in srgb, white 60%, transparent); }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 24px; }
 .pcard { background: var(--panel); border-radius: 20px; padding: 28px; display: grid; grid-template-columns: 112px minmax(0,1fr); gap: 20px 24px; }
 
@@ -223,8 +239,11 @@
 .gh { display: inline-flex; justify-content: center; align-items: center; gap: 10px; background: var(--text); color: var(--panel);
   border-radius: 10px; padding: 13px 22px; font-size: 15px; font-weight: 600; text-decoration: none;
   transition: opacity .15s ease, transform .15s ease; }
-.gh:hover { opacity: .9; }
-.gh:active { transform: scale(.98); }
+.gh { --_a: var(--text); position: relative; border-radius: 10px; border: 1px solid color-mix(in oklab, var(--_a), black 30%);
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--_a), white 18%), var(--_a) 60%, color-mix(in oklab, var(--_a), black 6%));
+  box-shadow: inset 0 1px 0 #ffffff40;
+  transition: box-shadow .16s cubic-bezier(.23,1,.32,1); }
+.gh:hover { box-shadow: inset 0 1px 0 #ffffff40; transition-duration: .22s; }
 .gh:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .loginFoot { margin: 20px 0 0; color: var(--dim); font-size: 13px; }
 .loginError { margin: 16px 0 0; color: var(--danger); font-size: 13px; }
@@ -273,7 +292,8 @@
 .disconnected .emptyPhone::after { content: none; }
 
 /* Unavailable actions retain contrast and have no primary-action fill. */
-.btn:disabled, .ctl:disabled { background: var(--panel2); border-color: var(--control-line); color: var(--dim); border-style: solid; }
+.btn:disabled:not([aria-busy]), .ctl:disabled { background: var(--panel2); border-color: var(--control-line); color: var(--dim); border-style: solid; }
+.btn:disabled:not([aria-busy]) { box-shadow: none; text-shadow: none; }
 .btnDanger:disabled { background: transparent; color: var(--danger); border-color: var(--danger); }
 .creationAction { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
 .pagehead .availability { font-size: 13px; max-width: none; white-space: nowrap; text-align: right; }

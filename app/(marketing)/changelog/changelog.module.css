@@ -138,6 +138,9 @@ html:has(.theater[open]) { overflow: hidden; }
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
+  box-shadow: none;
+  text-shadow: none;
+  letter-spacing: normal;
   transition: border-color .15s, background .15s;
 }
 .points .tryButton:not(:disabled):hover, .points .tryButton:focus-visible {
