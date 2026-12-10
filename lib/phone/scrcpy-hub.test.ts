@@ -6,7 +6,6 @@ import { createHub } from "../../phone/runner/scrcpy-hub.mjs";
 const CONFIG = 2, KEY = 1, DELTA = 0;
 const packet = (flags: number, id: number) => Buffer.from([flags, id]);
 const flush = () => new Promise(resolve => setImmediate(resolve));
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 class FakeSession extends EventEmitter {
   writes: Buffer[] = [];
@@ -106,7 +105,7 @@ test("flow control: a viewer that acks gets frames held while it lags, then a fr
   hub.closeAll();
 });
 
-test("flow control: a viewer that never acks keeps the old behaviour", async t => {
+test("flow control: a viewer that never acks is not dropped", async t => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
   const sessions: FakeSession[] = [];
   const hub = createHub({ now: Date.now, open: async () => { const session = new FakeSession(); sessions.push(session); return session; } });
@@ -173,12 +172,13 @@ test("a slow viewer skips frames or is closed alone, and others keep the stream"
   hub.closeAll();
 });
 
-test("a session waits for a reload, and ends after the linger time", async () => {
+test("a session waits for a reload, and ends after the linger time", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const { hub, sessions } = setup({ lingerMs: 30 });
   const first = new FakeSocket();
   hub.attach(first, "auto"); await flush();
   first.close();
-  await wait(10);
+  t.mock.timers.tick(10);
   hub.attach(new FakeSocket(), "auto"); await flush();
   assert.equal(sessions.length, 1, "the reload reuses the session");
   hub.closeAll();
@@ -187,18 +187,19 @@ test("a session waits for a reload, and ends after the linger time", async () =>
   const viewer = new FakeSocket();
   again.hub.attach(viewer, "auto"); await flush();
   viewer.close();
-  await wait(50);
+  t.mock.timers.tick(50);
   assert.equal(again.sessions[0]!.closed, true);
   assert.equal(again.hub.sessions(), 0);
 });
 
-test("a quality change stops the old idle session sooner", async () => {
+test("a quality change stops the old idle session sooner", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const { hub, sessions } = setup({ lingerMs: 10_000, switchLingerMs: 20 });
   const viewer = new FakeSocket();
   hub.attach(viewer, "auto"); await flush();
   viewer.close();
   hub.attach(new FakeSocket(), "saver"); await flush();
-  await wait(50);
+  t.mock.timers.tick(50);
   assert.equal(sessions[0]!.closed, true);
   assert.equal(sessions[1]!.closed, false);
   hub.closeAll();

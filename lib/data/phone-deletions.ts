@@ -98,10 +98,6 @@ export async function reopenPhoneDeleteRequest(database: DatabaseQueries, id: st
     args: [at, id] });
 }
 
-export async function completePhoneDeleteRequest(database: DatabaseQueries, id: string) {
-  await database.execute({ sql: "UPDATE phone_delete_requests SET status = 'done' WHERE id = ? AND status = 'approved'", args: [id] });
-}
-
 /** Also settles a request whose phone was already gone before approval. */
 export async function finishPhoneDeleteRequest(database: DatabaseQueries, id: string) {
   await database.execute({ sql: `UPDATE phone_delete_requests SET status = 'done'

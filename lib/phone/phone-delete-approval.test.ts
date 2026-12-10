@@ -52,7 +52,6 @@ test("an agent key cannot approve or deny a deletion request", async () => {
     assert.equal(denied.ok, false);
     assert.match(denied.message, /browser/);
     assert.equal((await getPhoneDeleteRequestByToken(client, token, 1, now()))?.status, "pending");
-    assert.equal(requestId.length > 0, true);
   } finally { client.close(); }
 });
 

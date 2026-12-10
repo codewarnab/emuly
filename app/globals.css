@@ -17,7 +17,7 @@
   --bg: #172338; --panel: #1d2d45; --panel2: #263952;
   --text: #e8edf6; --dim: #adbcd1; --dim2: #a5b5cc;
   --control-line: #8397b3; --line: #455973; --line2: #344860; --accent: #a9bfff;
-  --accent-soft: #2c4068; --on-accent: #172b52;
+  --accent-soft: #2c4068; --on-accent: #172b52; --btn-face: #4f72d9;
   --safe: #93d8bc; --safe-soft: #213f3e; --amber: #efca87;
   --danger: #ffacb9; --danger-soft: #422b3b;
   --focus: #b6caff; --shadow: #08132250;
@@ -30,7 +30,7 @@
     color-scheme: dark;
     --bg: #172338; --panel: #1d2d45; --panel2: #263952; --text: #e8edf6;
     --dim: #adbcd1; --dim2: #a5b5cc; --control-line: #8397b3; --line: #455973; --line2: #344860;
-    --accent: #a9bfff; --accent-soft: #2c4068; --on-accent: #172b52;
+    --accent: #a9bfff; --accent-soft: #2c4068; --on-accent: #172b52; --btn-face: #4f72d9;
     --safe: #93d8bc; --safe-soft: #213f3e; --amber: #efca87;
     --danger: #ffacb9; --danger-soft: #422b3b; --focus: #b6caff;
     --shadow: #08132250; --device: #101d31; --device-edge: #647a99;

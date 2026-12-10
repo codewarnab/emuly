@@ -44,6 +44,11 @@ export type Phone = {
   location?: string | null;
   /** Runner version the codespace reported; decides install push (lib/phone/install-view.ts). */
   runner_version?: number | null;
+  /** Codespace image version and free disk from /health (lib/phone/storage-state.ts). NULL: unknown. */
+  image_version?: number | null;
+  disk_free_mb?: number | null;
+  disk_total_mb?: number | null;
+  disk_checked_at?: string | null;
   /** 1 when the emulator boots with -writable-system (docs/writable-system-plan.md). */
   writable_system?: number;
   writable_system_at?: string | null;
@@ -51,6 +56,7 @@ export type Phone = {
 
 const columns = `id, codespace_name, machine, state, state_detail, created_at, retention_at, idle_timeout_min,
   last_started_at, last_stopped_at, cores, retention_min, android_state, android_started_at, android_error, android_ready_at, boot_note, device_preset, play_store, last_activity_at, location, runner_version, writable_system, writable_system_at,
+  image_version, disk_free_mb, disk_total_mb, disk_checked_at,
   EXISTS(SELECT 1 FROM phone_keeps WHERE phone_id = phones.id) AS keeping,
   EXISTS(SELECT 1 FROM phone_setup_attempts WHERE phone_id = phones.id AND failed = 1) AS setup_failed`;
 

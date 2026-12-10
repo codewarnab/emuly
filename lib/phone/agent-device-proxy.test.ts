@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { daemonPolicy, daemonStateDir, findOnPath, forwardHeaders, info, policyJson,
+import { daemonPolicy, findOnPath, forwardHeaders, info, policyJson,
   proxyArguments, proxyEnv } from "../../phone/runner/agent-device-proxy.mjs";
 // These tests need POSIX paths, file modes or a shell script, so they skip on Windows.
 const posixOnly = { skip: process.platform === "win32" };
@@ -36,16 +36,11 @@ test("the proxy reports disabled before it is started", () => {
   assert.equal(state.token, null);
 });
 
-test("the proxy gets its own daemon state directory", posixOnly, () => {
-  assert.equal(daemonStateDir("/home/ubuntu"), "/home/ubuntu/.emuly-agent-device");
-  // The default is our own directory, not the ~/.agent-device every other CLI shares.
-  assert.equal(daemonStateDir(), join(homedir(), ".emuly-agent-device"));
-});
-
-test("the proxy is spawned with a private state dir and the runner token", () => {
-  assert.deepEqual(proxyArguments({ token: "t0ken", stateDir: "/home/ubuntu/.emuly-agent-device" }), [
-    "proxy", "--host", "127.0.0.1", "--port", "4310",
-    "--state-dir", "/home/ubuntu/.emuly-agent-device", "--daemon-auth-token", "t0ken"]);
+test("the proxy is spawned on loopback with the runner token and a private state dir", () => {
+  const args = proxyArguments({ token: "t0ken", stateDir: "/home/ubuntu/.emuly-agent-device" });
+  assert.equal(args[args.indexOf("--host") + 1], "127.0.0.1");
+  assert.equal(args[args.indexOf("--daemon-auth-token") + 1], "t0ken");
+  assert.equal(args[args.indexOf("--state-dir") + 1], "/home/ubuntu/.emuly-agent-device");
 });
 
 test("the daemon sees the SDK on PATH, the SDK roots, and no idle reap", posixOnly, () => {

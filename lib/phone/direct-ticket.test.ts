@@ -36,11 +36,8 @@ test("a valid ticket passes and carries the user", () => {
   assert.equal(result.payload.phoneId, "ph_a");
 });
 
-test("an expired ticket fails", () => {
+test("an expired ticket fails, and so does a ticket with a far future expiry", () => {
   assert.deepEqual(check(issueDirectTicket(input, { secret: SECRET, now: NOW - 31_000 })), { ok: false, reason: "expired" });
-});
-
-test("a ticket with a far future expiry fails", () => {
   const ticket = signTicket(key, { codespace: "phone-a", origin: input.origin, nonce: "n".repeat(24), exp: NOW + 3_600_000 });
   assert.equal(check(ticket).reason, "expired");
 });
@@ -53,18 +50,14 @@ test("a ticket for another phone fails on this phone", () => {
   assert.equal(check(ticket).reason, "phone");
 });
 
-test("a bad or changed signature fails", () => {
+test("a bad signature, another key, or a changed field fails", () => {
   const ticket = issueDirectTicket(input, { secret: SECRET, now: NOW })!;
   const [part, sig] = ticket.split(".");
   assert.equal(check(`${part}.${sig.slice(0, -2)}AA`).reason, "signature");
   assert.equal(check(`${part}.`).reason, "signature");
   const otherKey = issueDirectTicket(input, { secret: "t".repeat(40), now: NOW });
   assert.equal(check(otherKey).reason, "signature");
-});
-
-test("a changed field fails", () => {
-  const ticket = issueDirectTicket(input, { secret: SECRET, now: NOW })!;
-  const [part, sig] = ticket.split(".");
+  // A changed field fails too.
   const payload = JSON.parse(Buffer.from(part, "base64url").toString());
   payload.userId = 8;
   assert.equal(check(`${Buffer.from(JSON.stringify(payload)).toString("base64url")}.${sig}`).reason, "signature");

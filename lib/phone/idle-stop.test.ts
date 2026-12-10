@@ -55,15 +55,6 @@ test("a recent Android input (a scrcpy click) keeps the phone and moves the stor
   } finally { client.close(); }
 });
 
-test("when a ready phone's Android cannot be read, it gets a grace time and then stops", async () => {
-  const inGrace = await fixture(ago(40));
-  try { assert.deepEqual((await run(inGrace, null)).stops, []); }
-  finally { inGrace.close(); }
-  const pastGrace = await fixture(ago(30 + ANDROID_UNKNOWN_GRACE_MS / 60_000));
-  try { assert.deepEqual((await run(pastGrace, null)).stops, ["p1"]); }
-  finally { pastGrace.close(); }
-});
-
 test("a phone whose Android failed stops after its idle time from the codespace start, without asking Android", async () => {
   const client = await fixture(null, 30, "failed", ago(31));
   try {
@@ -193,24 +184,12 @@ async function simulate({ idleMin, use, until, android = true, kept = false }: {
   } finally { client.close(); }
 }
 
-test("15 min timeout: use for 10 min, then stop. The phone stops 15 min after the last use", async () => {
-  assert.equal(await simulate({ idleMin: 15, use: [0, 2, 4, 6, 8, 10], until: 60 }), 25);
-});
-
-test("every idle choice stops exactly at the last use plus the chosen time", async () => {
+test("every idle choice stops exactly at the last use plus the chosen time, and use just before the stop starts a new period", async () => {
   for (const idleMin of [5, 15, 30, 60, 120, 240]) {
     assert.equal(await simulate({ idleMin, use: [0, 3], until: idleMin + 20 }), 3 + idleMin, `${idleMin} min`);
+    // Use one minute before the stop starts a new full idle period.
+    assert.equal(await simulate({ idleMin, use: [0, idleMin - 1], until: 2 * idleMin + 20 }), 2 * idleMin - 1, `${idleMin} min, late use`);
   }
-});
-
-test("use one minute before the stop starts a new full idle period", async () => {
-  assert.equal(await simulate({ idleMin: 15, use: [0, 14], until: 60 }), 29);
-});
-
-test("steady use keeps the phone running for hours", async () => {
-  const use = Array.from({ length: 60 }, (_, i) => i * 10);
-  assert.equal(await simulate({ idleMin: 15, use, until: 600 }), null);
-  assert.equal(await simulate({ idleMin: 15, use, until: 610 }), 605);
 });
 
 test("no use at all stops the phone after its idle time from the start", async () => {

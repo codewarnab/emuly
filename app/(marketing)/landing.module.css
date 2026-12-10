@@ -13,7 +13,7 @@
 .cta > button { min-width: 180px; padding: 14px 28px; font-size: 16px; }
 /* Glossy keycap (after yannworks' glossy-button experiment): gradient face, no base, no lift. */
 .cta > button:is(:enabled, :disabled) {
-  --_a: var(--accent); --_top: color-mix(in oklab, var(--_a), white 20%); --_bottom: color-mix(in oklab, var(--_a), black 4%);
+  --_a: var(--btn-face, var(--accent)); --_top: color-mix(in oklab, var(--_a), white 20%); --_bottom: color-mix(in oklab, var(--_a), black 4%);
   --_rim: color-mix(in oklab, var(--_a), black 30%); --_shadow: color-mix(in oklab, var(--_a), black 55%);
   position: relative; isolation: isolate; border-radius: 10px; border: 1px solid var(--_rim); color: #fff; letter-spacing: -.01em;
   background: linear-gradient(to bottom, var(--_top), var(--_a) 60%, var(--_bottom));

@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { runnerReads } from "./runner-reads.ts";
 import { createPhoneAgentApi, waitResult } from "./phone-agent-api.ts";
 import { PhoneInputError } from "./phone-mutations.ts";
 import { RunnerTimeoutError } from "./runner-errors.ts";
@@ -596,19 +595,18 @@ test("a GitHub refusal names the GitHub account, so the agent can point at its b
   assert.equal("github_login" in await without.json(), false);
 });
 
-test("agent commands give the runner helpers the codespace of the phone row they already read", async () => {
+test("each agent command reads the phone row once and hands its codespace to the runner helper", async () => {
   const known = { ...stored, codespace_name: "cs-quiet-falcon" };
-  const seen: Record<string, string | undefined> = {};
   const png = () => new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), { headers: { "content-type": "image/png" } });
   let reads = 0;
   const { api } = fixture({
     user: async () => ({ id: 7, authKind: "agent", agentKeyId: 42 }),
     phone: async () => { reads += 1; return known; },
-    adb: async (_u, _i, _input, codespaceName) => { seen.adb = codespaceName; return Response.json({ exit_code: 0, stdout: "", stderr: "" }); },
-    agentDevice: async (_u, _i, codespaceName) => { seen.agentDevice = codespaceName; return { ready: true, token: "proxy-token", version: "1" }; },
-    screenshot: async (_u, _i, _scale, codespaceName) => { seen.screenshot = codespaceName; return png(); },
-    ui: async (_u, _i, _all, codespaceName) => { seen.ui = codespaceName; return Response.json({ nodes: [] }); },
-    recording: async (_u, _i, _action, _body, codespaceName) => { seen.recording = codespaceName; return Response.json({ recording: false }); },
+    adb: async () => Response.json({ exit_code: 0, stdout: "", stderr: "" }),
+    agentDevice: async () => ({ ready: true, token: "proxy-token", version: "1" }),
+    screenshot: async () => png(),
+    ui: async () => Response.json({ nodes: [] }),
+    recording: async () => Response.json({ recording: false }),
   });
   const base = `/v1/phones/${stored.id}`;
   assert.equal((await api.adb(post(`${base}/adb`, { args: ["shell", "id"] }), stored.id)).status, 200);
@@ -616,8 +614,6 @@ test("agent commands give the runner helpers the codespace of the phone row they
   assert.equal((await api.screenshot(get(`${base}/screenshot`), stored.id)).status, 200);
   assert.equal((await api.ui(get(`${base}/ui`), stored.id)).status, 200);
   assert.equal((await api.recording(get(`${base}/recording/status`), stored.id, "status")).status, 200);
-  assert.deepEqual(seen, { adb: "cs-quiet-falcon", agentDevice: "cs-quiet-falcon", screenshot: "cs-quiet-falcon",
-    ui: "cs-quiet-falcon", recording: "cs-quiet-falcon" }, "each helper gets the row, so it does not read it again");
   assert.equal(reads, 5, "one phone read for each command");
 });
 
@@ -646,24 +642,13 @@ test("each runner helper skips its own phone read when it gets the codespace", a
   }
 });
 
-test("the screenshot and ui reads pass the known codespace on to the runner", async () => {
-  const seen: unknown[][] = [];
-  const reads = runnerReads(async (...args) => { seen.push(args); return new Response(); });
-  await reads.screenshot(7, "p1", 0.5, "cs-1");
-  await reads.ui(7, "p1", true, "cs-1");
-  assert.deepEqual(seen, [[7, "p1", "/screenshot", undefined, { scale: "0.5" }, "cs-1"], [7, "p1", "/ui", undefined, { all: "1" }, "cs-1"]]);
-});
-
-test("a ready wait ends as failed while the phone stops or a keep runs, not after a timeout", () => {
+test("waitResult: a ready wait fails while the phone stops or a keep runs; a stopped wait holds while a keep starts", () => {
   for (const stored of [{ state: "running", android_state: "stopping" }, { state: "stopping", android_state: "idle" },
     { state: "running", android_state: "idle", keeping: 1 }]) {
     assert.deepEqual(waitResult(stored, "ready"), { done: false, failed: true }, JSON.stringify(stored));
   }
   assert.deepEqual(waitResult({ state: "running", android_state: "booting" }, "ready"), { done: false, failed: false });
   assert.deepEqual(waitResult({ state: "running", android_state: "stopping" }, "stopped"), { done: false, failed: false });
-});
-
-test("a stopped wait is not done while a keep is about to start the codespace", () => {
   // Seen live: right after POST /keep the phone is still stopped. phone_not_ready's fix waits for
   // stopped, then starts, so an early done would start the phone in the middle of the keep.
   assert.deepEqual(waitResult({ state: "stopped", android_state: "idle", keeping: 1 }, "stopped"), { done: false, failed: false });

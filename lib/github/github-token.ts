@@ -26,11 +26,7 @@ function sameBytes(a: Uint8Array | null, b: Uint8Array | null) {
   return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
-export function createAccessTokenProvider({ database, encrypt = seal, decrypt = open }: {
-  database: Client;
-  encrypt?: (value: string, context: string) => Uint8Array;
-  decrypt?: (value: Uint8Array, context: string) => string;
-}) {
+export function createAccessTokenProvider({ database }: { database: Client }) {
   // Register before the first database await so callers share rotated refresh tokens.
   const refreshing = new Map<number, Promise<string>>();
   /**
@@ -51,7 +47,7 @@ export function createAccessTokenProvider({ database, encrypt = seal, decrypt = 
   async function resolve(userId: number, options: Options): Promise<string> {
     const row = await readToken(userId);
     const clock = options.clock ?? Date.now;
-    if (fresh(row, options)) return decrypt(row.token_cipher, contexts.githubAccess(row.github_id));
+    if (fresh(row, options)) return open(row.token_cipher, contexts.githubAccess(row.github_id));
     // True while the database saves the new pair. An error there is short, like a GitHub outage.
     let saving = false;
     const kept = unsaved.get(userId);
@@ -68,12 +64,12 @@ export function createAccessTokenProvider({ database, encrypt = seal, decrypt = 
     try {
       if (!row.refresh_cipher || !row.refresh_expires_at
         || !(Date.parse(row.refresh_expires_at) > clock())) throw new Error("Refresh expired");
-      const pair = await exchangeTokens({ grant_type: "refresh_token", refresh_token: decrypt(row.refresh_cipher, contexts.githubRefresh(row.github_id)) }, { ...options, clock });
+      const pair = await exchangeTokens({ grant_type: "refresh_token", refresh_token: open(row.refresh_cipher, contexts.githubRefresh(row.github_id)) }, { ...options, clock });
       saving = true;
       const save = async () => (await transaction(database, queries => queries.execute({ sql: `UPDATE users SET token_cipher = ?, token_expires_at = ?, refresh_cipher = ?,
         refresh_expires_at = ?, token_scopes = ? WHERE id = ? AND blocked = 0 AND refresh_cipher = ?`,
-        args: [encrypt(pair.accessToken, contexts.githubAccess(row.github_id)), pair.accessExpiresAt,
-          encrypt(pair.refreshToken, contexts.githubRefresh(row.github_id)), pair.refreshExpiresAt, pair.scopes, userId, row.refresh_cipher] }))).rowsAffected;
+        args: [seal(pair.accessToken, contexts.githubAccess(row.github_id)), pair.accessExpiresAt,
+          seal(pair.refreshToken, contexts.githubRefresh(row.github_id)), pair.refreshExpiresAt, pair.scopes, userId, row.refresh_cipher] }))).rowsAffected;
       unsaved.set(userId, { old: row.refresh_cipher, save, accessToken: pair.accessToken });
       const saved = await save();
       unsaved.delete(userId);
@@ -108,7 +104,7 @@ export function createAccessTokenProvider({ database, encrypt = seal, decrypt = 
     // Fast path: a valid token needs one read and no lease. Only a refresh rotates the
     // refresh token, so only a refresh needs the lease (resolve reads the row again under it).
     const row = await readToken(userId);
-    if (fresh(row, options)) return decrypt(row.token_cipher, contexts.githubAccess(row.github_id));
+    if (fresh(row, options)) return open(row.token_cipher, contexts.githubAccess(row.github_id));
     const again = refreshing.get(userId);
     if (again) return again;
     const promise = withLease(database, `oauth:${userId}`, () => resolve(userId, options), 20_000);

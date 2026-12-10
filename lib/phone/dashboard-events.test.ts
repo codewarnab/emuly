@@ -25,11 +25,11 @@ async function fixture(t: { after(callback: () => void): void }) {
 const createPhone = `INSERT INTO phones (id, user_id, codespace_name, repo_full_name, machine, state, created_at)
   VALUES ('phone-aaaa', 1, 'fixture-space', 'fixture/template', 'fixture-machine', 'stopped', '2026-11-08')`;
 
-test("dashboard sends changes and skips payload reads for irrelevant writes", async t => {
+async function dashboardStream(t: { after(callback: () => void): void }) {
   const database = await fixture(t);
-  let calls = 0;
+  const queries = { count: 0 };
   const read = dashboardEventReader({ execute: statement => {
-    calls++;
+    queries.count++;
     return database.execute(statement);
   } }, session);
   let poll = Promise.withResolvers<void>();
@@ -46,31 +46,27 @@ test("dashboard sends changes and skips payload reads for irrelevant writes", as
     return result.done ? undefined : new TextDecoder().decode(result.value);
   };
   const snapshot = async () => JSON.parse((await frame())!.slice(6));
+  /** A poll that finds nothing to send costs one query. */
+  const quiet = async () => {
+    const before = queries.count;
+    assert.equal(await frame(), ": heartbeat\n\n");
+    assert.equal(queries.count - before, 1);
+  };
+  return { database, frame, snapshot, quiet };
+}
 
+test("dashboard sends a snapshot for each change a page shows", async t => {
+  const { database, snapshot, quiet } = await dashboardStream(t);
   assert.deepEqual((await snapshot()).phones, []);
-  let before = calls;
-  assert.equal(await frame(), ": heartbeat\n\n");
-  assert.equal(calls - before, 1);
+  await quiet();
 
   await database.execute(createPhone);
   assert.equal((await snapshot()).phones[0].state, "stopped");
   await database.execute("UPDATE phones SET state = 'running', android_state = 'ready'");
   assert.equal((await snapshot()).phones[0].android_state, "ready");
-
-  await database.executeMultiple(`
-    UPDATE phones SET agent_device_token_hash = 'changed', state = state;
-    INSERT INTO phone_setup_attempts (phone_id, failed, attempt_id) VALUES ('phone-aaaa', 0, 'attempt');
-    INSERT INTO user_syncs (user_id, next_at) VALUES (1, 0);
-    UPDATE user_syncs SET error = NULL, next_at = 1, synced_at = 1 WHERE user_id = 1;
-    INSERT INTO events (user_id, ts, kind, message) VALUES (2, '2026-11-08', 'step', 'Other user');
-  `);
-  before = calls;
-  assert.equal(await frame(), ": heartbeat\n\n");
-  assert.equal(calls - before, 1);
-
   await database.execute("UPDATE phones SET last_activity_at = '2026-11-08'");
   assert.equal((await snapshot()).phones[0].last_activity_at, "2026-11-08");
-  await database.execute("UPDATE phone_setup_attempts SET failed = 1");
+  await database.execute("INSERT INTO phone_setup_attempts (phone_id, failed, attempt_id) VALUES ('phone-aaaa', 1, 'attempt')");
   assert.equal((await snapshot()).phones[0].setup_failed, 1);
   await database.execute("DELETE FROM phone_setup_attempts");
   assert.equal((await snapshot()).phones[0].setup_failed, 0);
@@ -80,24 +76,43 @@ test("dashboard sends changes and skips payload reads for irrelevant writes", as
   assert.equal((await snapshot()).phones[0].keeping, 0);
   await database.execute("UPDATE phones SET state = 'stopped', android_state = 'idle'");
   assert.equal((await snapshot()).phones[0].state, "stopped");
+});
 
+test("dashboard skips the payload read for writes a page does not show", async t => {
+  const { database, snapshot, quiet } = await dashboardStream(t);
+  await database.execute(createPhone);
+  await snapshot();
+  await database.executeMultiple(`
+    UPDATE phones SET agent_device_token_hash = 'changed', state = state;
+    INSERT INTO phone_setup_attempts (phone_id, failed, attempt_id) VALUES ('phone-aaaa', 0, 'attempt');
+    INSERT INTO user_syncs (user_id, next_at) VALUES (1, 0);
+    UPDATE user_syncs SET error = NULL, next_at = 1, synced_at = 1 WHERE user_id = 1;
+    INSERT INTO events (user_id, ts, kind, message) VALUES (2, '2026-11-08', 'step', 'Other user');
+  `);
+  await quiet();
+});
+
+test("dashboard sends a sync error when it appears and when it clears, not for a sync time alone", async t => {
+  const { database, snapshot, quiet } = await dashboardStream(t);
+  await database.execute("INSERT INTO user_syncs (user_id, next_at, synced_at) VALUES (1, 0, 1)");
+  await snapshot();
   await database.execute("UPDATE user_syncs SET error = '{\"kind\":\"other\"}' WHERE user_id = 1");
   assert.deepEqual((await snapshot()).syncError, { kind: "other" });
   await database.execute("UPDATE user_syncs SET synced_at = synced_at + 1, error = error");
-  before = calls;
-  assert.equal(await frame(), ": heartbeat\n\n");
-  assert.equal(calls - before, 1);
+  await quiet();
   await database.execute("UPDATE user_syncs SET error = NULL WHERE user_id = 1");
-  const cleared = await snapshot();
-  assert.equal(cleared.syncError, null);
+  assert.equal((await snapshot()).syncError, null);
+});
 
-  before = calls;
+test("dashboard moves its change key for an event without a new page version, and ends with the session", async t => {
+  const { database, frame, snapshot } = await dashboardStream(t);
+  await database.execute(createPhone);
+  const first = await snapshot();
   await database.execute("INSERT INTO events (id, phone_id, user_id, ts, kind, message) VALUES (10, 'phone-aaaa', 1, '2026-11-08', 'step', 'event')");
   // The idle baseline advances even when the page version is unchanged and no render is needed.
   const event = await snapshot();
-  assert.notEqual(event.changeKey, cleared.changeKey);
-  assert.equal(event.version, cleared.version);
-  assert.equal(calls - before, 5, "a counter bump can leave the page unchanged");
+  assert.notEqual(event.changeKey, first.changeKey);
+  assert.equal(event.version, first.version);
   await database.execute("DELETE FROM phones WHERE id = 'phone-aaaa'");
   const deleted = await snapshot();
   assert.deepEqual(deleted.phones, []);

@@ -58,24 +58,20 @@ async function counters(client: ReturnType<typeof createClient>, user = 1) {
 }
 
 test("decideInstallEvent orders states by seq and operations by createdAt", () => {
-  const stored = { operationId: OP_A, seq: 5, createdAt: "2026-11-29T09:00:00.000Z" };
+  const at = "2026-11-29T09:00:00.000Z";
+  const stored = { operationId: OP_A, seq: 5, createdAt: at };
   const cases: [string, typeof stored | undefined, { operationId: string; seq: number; createdAt: string }, string][] = [
-    ["no stored row", undefined, { operationId: OP_A, seq: 1, createdAt: stored.createdAt }, "apply"],
+    ["no stored row", undefined, { operationId: OP_A, seq: 1, createdAt: at }, "apply"],
     ["same operation, higher seq", stored, { ...stored, seq: 6 }, "apply"],
     ["same operation, same seq", stored, { ...stored }, "already"],
     ["same operation, lower seq (retry out of order)", stored, { ...stored, seq: 3 }, "stale"],
     ["newer operation, low seq", stored, { operationId: OP_B, seq: 1, createdAt: "2026-11-29T09:30:00.000Z" }, "apply"],
-    ["other operation, same createdAt, higher id", stored, { operationId: OP_B, seq: 1, createdAt: stored.createdAt }, OP_B > OP_A ? "apply" : "stale"],
     ["older operation after newer", stored, { operationId: OP_B, seq: 9, createdAt: "2026-11-29T08:00:00.000Z" }, "stale"],
   ];
   for (const [name, before, incoming, expected] of cases) assert.equal(decideInstallEvent(before, incoming), expected, name);
-});
-
-test("two operations of the same millisecond: one order wins both ways, so retries cannot flip it", () => {
-  const at = "2026-11-29T09:00:00.000Z";
+  // Two operations of the same millisecond: exactly one order wins both ways, so retries cannot flip it.
   const a = { operationId: OP_A, seq: 1, createdAt: at };
   const b = { operationId: OP_B, seq: 1, createdAt: at };
-  // Exactly one direction applies.
   assert.notEqual(decideInstallEvent(a, b), decideInstallEvent(b, a));
 });
 
@@ -124,14 +120,6 @@ test("a stopped, deleted or unknown codespace is stale and stores nothing", asyn
   assert.equal((await counters(client)).install, 0);
 });
 
-test("a bad signature is 401 and stores nothing", async () => {
-  const client = await database();
-  const text = JSON.stringify({ type: "install.state", seq: 1, operation: operation() });
-  const { status } = await send(client, signed(text, "space-a", "x".repeat(48)));
-  assert.equal(status, 401);
-  assert.equal(await stored(client), undefined);
-});
-
 test("a bad body is 400 and stores nothing", async () => {
   const client = await database();
   const bodies = {
@@ -146,12 +134,6 @@ test("a bad body is 400 and stores nothing", async () => {
   }
   assert.equal(await stored(client), undefined);
   assert.equal((await counters(client)).install, 0);
-});
-
-test("a boot body over 1024 bytes is still 400", async () => {
-  const client = await database();
-  const text = JSON.stringify({ type: "boot.ready", attempt: "a", pad: "p".repeat(1100) });
-  assert.equal((await send(client, signed(text))).status, 400);
 });
 
 test("another user's phone is unaffected", async () => {

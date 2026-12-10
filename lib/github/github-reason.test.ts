@@ -54,9 +54,6 @@ test("githubRefused gives a reason, user steps, and a retry only when a retry he
   assert.equal(sso.user_url, "https://github.com/orgs/acme/sso");
   assert.deepEqual(githubRefused(new GitHubError("Bad credentials", 401)).fix, { method: "POST", path: "/v1/agent/device" });
   assert.equal(githubRefused(new GitHubError("Validation Failed", 422)).reason, "other");
-});
-
-test("githubRetryAfter uses GitHub's wait only when it is above 0", () => {
   assert.equal(githubRetryAfter({ retryAfter: 12 }), 12);
   assert.equal(githubRetryAfter({ retryAfter: 0 }), 60);
   assert.equal(githubRetryAfter({ retryAfter: undefined }), 60);

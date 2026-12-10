@@ -14,14 +14,13 @@ const SECRET = "s".repeat(40);
 const ORIGIN = "https://emuly.xyz";
 const base = { codespaceName: "phone-a", phoneId: "ph_a", userId: 7, sessionId: "s", quality: "auto", origin: ORIGIN };
 
-async function start(options: { key?: boolean; maxViewers?: number; upgradesPerMinute?: number; agentMaxMs?: number } = {}) {
+async function start(options: { key?: boolean; agentMaxMs?: number } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "emuly-direct-"));
   const keyFile = join(dir, ".direct-key");
   if (options.key !== false) await writeFile(keyFile, directKeyFile("phone-a", SECRET)!, { mode: 0o600 });
   const attached: unknown[] = [];
   const attachOptions: unknown[] = [];
-  const server = createDirectServer({ ws, keyFile, port: 0, keyPollMs: 50, maxViewers: options.maxViewers,
-    upgradesPerMinute: options.upgradesPerMinute, agentMaxMs: options.agentMaxMs, qualities: { auto: true, saver: true, bot: true },
+  const server = createDirectServer({ ws, keyFile, port: 0, keyPollMs: 50, agentMaxMs: options.agentMaxMs, qualities: { auto: true, saver: true, bot: true },
     attach: (client: { send: (data: string) => void }, quality: string, attachOption: unknown) => {
       attached.push(quality); attachOptions.push(attachOption); client.send("hello"); } });
   await server.start();
@@ -47,23 +46,18 @@ function httpStatus(port: number, method: string, path: string): Promise<number>
 
 const ticket = (over = {}) => encodeURIComponent(issueDirectTicket({ ...base, ...over }, { secret: SECRET })!);
 
-test("with no key file, the direct port does not listen", async () => {
+test("the direct port listens only once a valid key file exists", async () => {
   const t = await start({ key: false });
   try {
     assert.equal(t.server.listening, false);
-    // It starts once the private setup writes the key.
-    await writeFile(t.keyFile, directKeyFile("phone-a", SECRET)!);
-    await new Promise(r => setTimeout(r, 200));
-    assert.equal(t.server.listening, true);
-  } finally { await t.done(); }
-});
-
-test("an invalid key file keeps the port closed", async () => {
-  const t = await start({ key: false });
-  try {
+    // An invalid key file keeps the port closed.
     await writeFile(t.keyFile, "not-a-key\nphone-a\n");
     await new Promise(r => setTimeout(r, 200));
     assert.equal(t.server.listening, false);
+    // It starts once the private setup writes the key.
+    await writeFile(t.keyFile, directKeyFile("phone-a", SECRET)!);
+    for (let i = 0; i < 40 && !t.server.listening; i++) await new Promise(r => setTimeout(r, 50));
+    assert.equal(t.server.listening, true);
   } finally { await t.done(); }
 });
 
@@ -127,16 +121,15 @@ test("revoke closes the user's open socket within 1 second and refuses older tic
 });
 
 test("at most 8 viewers and 20 upgrade tries a minute", async () => {
-  const t = await start({ maxViewers: 2, upgradesPerMinute: 4 });
+  const t = await start();
   try {
     const port = t.server.port;
-    const a = await open(port, `/stream?ticket=${ticket()}`);
-    const b = await open(port, `/stream?ticket=${ticket()}`);
-    assert.equal(a.ok && b.ok, true);
-    assert.deepEqual(await open(port, `/stream?ticket=${ticket()}`), { ok: false, status: 503 });
-    assert.deepEqual(await open(port, `/stream?ticket=${ticket()}`), { ok: false, status: 503 });
+    const viewers = await Promise.all(Array.from({ length: 8 }, () => open(port, `/stream?ticket=${ticket()}`)));
+    assert.ok(viewers.every(viewer => viewer.ok));
+    // A refused try still counts toward the 20 a minute: 8 opened, 12 refused for a full list, then 429.
+    for (let i = 0; i < 12; i++) assert.deepEqual(await open(port, `/stream?ticket=${ticket()}`), { ok: false, status: 503 });
     assert.deepEqual(await open(port, `/stream?ticket=${ticket()}`), { ok: false, status: 429 });
-    for (const r of [a, b]) if (r.ok) r.socket.close();
+    for (const viewer of viewers) if (viewer.ok) viewer.socket.close();
   } finally { await t.done(); }
 });
 

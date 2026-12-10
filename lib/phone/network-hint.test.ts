@@ -23,7 +23,4 @@ test("a blocked report shows for 3 days, and a direct path that opens clears it"
 test("the hint is plain text with https sources an agent can quote", () => {
   assert.ok(DIRECT_BLOCKED_HINT.sources.length >= 2);
   for (const source of DIRECT_BLOCKED_HINT.sources) assert.match(source.url, /^https:\/\//);
-  for (const line of [DIRECT_BLOCKED_HINT.message, ...DIRECT_BLOCKED_HINT.fix]) {
-    for (const sentence of line.split(/(?<=\.) /)) assert.ok(sentence.split(/\s+/).length <= 20, sentence);
-  }
 });

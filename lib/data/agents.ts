@@ -37,7 +37,7 @@ export type AgentKey = {
 export type AgentIdentity = { keyId: number; userId: number; name: string; cliVersion: string | null; skillVersion: string | null };
 
 /** Only keys used in this window count, so a key nobody uses any more does not show the tab forever. */
-export const OUTDATED_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+const OUTDATED_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
  * True when an active key, used in the last 30 days, runs a skill or CLI older than `latest`.

@@ -196,8 +196,8 @@ test("createGhTokenSource caches hits and rejections within the TTL and refetche
     return "synthetic-token";
   };
   const token = createGhTokenSource(run, { ttlMs: 60_000, clock });
-  await assert.equal(await token(), "synthetic-token");
-  await assert.equal(await token(), "synthetic-token");
+  assert.equal(await token(), "synthetic-token");
+  assert.equal(await token(), "synthetic-token");
   assert.deepEqual(calls, ["auth token"], "a second call inside the TTL does not run gh again");
   fail = true;
   time += 60_001;
@@ -206,6 +206,6 @@ test("createGhTokenSource caches hits and rejections within the TTL and refetche
   assert.deepEqual(calls, ["auth token", "auth token"], "one run per TTL window, including a failure");
   fail = false;
   time += 60_001;
-  await assert.equal(await token(), "synthetic-token");
+  assert.equal(await token(), "synthetic-token");
   assert.equal(calls.length, 3);
 });

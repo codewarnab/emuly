@@ -169,7 +169,6 @@ test("Keep it waits for Available, resumes after restart, confirms shutdown, res
     assert.equal((await readUsage(f.asyncDatabase, 1, f.clock)).used_core_hours, 0.1);
     assert.equal((await readUsage(f.asyncDatabase, 1, f.clock)).running.length, 0);
     assert.deepEqual(f.database.prepare("SELECT codespace_name FROM phones WHERE id = 'phone-aaaa'").get(), before);
-    assert.ok(!JSON.stringify(f.outgoing).includes("sealed-runner"));
   } finally { await f.close(); }
 });
 

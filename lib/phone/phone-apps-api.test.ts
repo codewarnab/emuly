@@ -5,15 +5,19 @@ import { createPhoneAppsApi } from "./phone-apps-api.ts";
 const request = (method: string, body?: string, origin = "https://emuly.test") => new Request("https://emuly.test/v1/phones/one/apps", {
   method, headers: { origin, "content-type": "application/json" }, ...(body ? { body } : {}),
 });
-test("Apps rejects unauthenticated, foreign-owner, stopped and cross-origin requests before runner access", async () => {
-  for (const scenario of ["anonymous", "foreign", "stopped", "cross-site"]) {
+test("Apps rejects unauthenticated, foreign-owner, stopped, cross-origin and origin-less cookie requests before runner access", async () => {
+  const expected: Record<string, number> = { anonymous: 401, foreign: 404, stopped: 409, "cross-site": 403, "no-origin": 403 };
+  for (const scenario of Object.keys(expected)) {
     let reached = false;
-    const api = createPhoneAppsApi({ user: async () => scenario === "anonymous" ? null : { id: 1 },
+    const api = createPhoneAppsApi({ user: async () => scenario === "anonymous" ? null : { id: 1, ...(scenario === "no-origin" ? { authKind: "session" as const } : {}) },
       phone: () => scenario === "foreign" ? undefined : { state: scenario === "stopped" ? "stopped" : "running", android_state: "ready" },
       runner: async () => { reached = true; return Response.json({}); } });
-    const result = await api(request("POST", JSON.stringify({ packageId: "com.example.app" }), scenario === "cross-site" ? "https://other.test" : undefined), "one", ["apps", "open"]);
-    assert.equal(result.status, ({ anonymous: 401, foreign: 404, stopped: 409, "cross-site": 403 })[scenario]);
-    assert.equal(reached, false);
+    const input = scenario === "no-origin"
+      ? new Request("https://emuly.test/v1/phones/one/apps/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ packageId: "com.example.app" }) })
+      : request("POST", JSON.stringify({ packageId: "com.example.app" }), scenario === "cross-site" ? "https://other.test" : undefined);
+    const result = await api(input, "one", ["apps", "open"]);
+    assert.equal(result.status, expected[scenario], scenario);
+    assert.equal(reached, false, scenario);
   }
 });
 test("a wrong path gets a 404 on a stopped phone too, never a phone_not_ready that says start", async () => {
@@ -98,17 +102,6 @@ test("Apps gives an account admission back when the runner never accepts the ope
   const response = await api(request("POST", JSON.stringify({ source: "url", key, url: "https://example.com/app.apk" })), "one", ["app-installs"]);
   assert.equal(response.status, 502);
   assert.deepEqual(calls, ["claim", `release:${key}`]);
-});
-
-test("Apps applies the Origin guard: an origin-less cookie session never reaches the runner", async () => {
-  let reached = false;
-  const api = createPhoneAppsApi({ user: async () => ({ id: 1, authKind: "session" }),
-    phone: () => ({ state: "running", android_state: "ready" }),
-    runner: async () => { reached = true; return Response.json({ ok: true }); } });
-  const response = await api(new Request("https://emuly.test/v1/phones/one/apps/open", { method: "POST",
-    headers: { "content-type": "application/json" }, body: JSON.stringify({ packageId: "com.example.app" }) }), "one", ["apps", "open"]);
-  assert.equal(response.status, 403);
-  assert.equal(reached, false);
 });
 
 test("Apps checks update and launch acknowledgements before reporting success", async () => {

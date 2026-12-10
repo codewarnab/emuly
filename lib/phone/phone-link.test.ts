@@ -189,7 +189,7 @@ test("a slow screenshot does not close the connection that a video stream uses",
   } finally { links.close(phone); }
 });
 
-test("a stream holds its Phase 0 lease until release and closes when the phone closes", async () => {
+test("a stream holds its lease until release and closes when the phone closes", async () => {
   let closes = 0;
   const links = createEmulyLinks({ token: async () => "synthetic", idleMs: 15,
     fetch: async () => new Response(null, { status: 403 }),
@@ -260,7 +260,7 @@ test("the proxy relay refuses paths outside the agent-device prefix", async () =
   } finally { links.close(phone); }
 });
 
-test("a stream lease reports its route and can drop a dead bridge for the next start", async () => {
+test("a stream lease reports its route and can drop a dead bridge for the next start, with the reason on its signal", async () => {
   let opens = 0, closes = 0;
   const links = createEmulyLinks({ token: async () => "synthetic",
     fetch: async () => new Response(null, { status: 403 }),
@@ -271,28 +271,13 @@ test("a stream lease reports its route and can drop a dead bridge for the next s
     assert.equal(first.viewers, 1);
     first.drop(); first.release();
     assert.equal(first.signal.aborted, true);
+    assert.equal(first.signal.reason, "stream_dropped");
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(closes, 1);
     // A new stream after the phone starts again must build a fresh bridge.
     const next = await links.stream(phone);
     assert.equal(opens, 2);
     next.release();
-  } finally { links.close(phone); }
-});
-
-test("closing a connection gives each stream the reason, so the proxy can log it", async () => {
-  const links = createEmulyLinks({ token: async () => "synthetic", idleMs: 10,
-    fetch: async () => new Response(null, { status: 403 }),
-    tunnel: async () => ({ url: "http://127.0.0.1:10003", close: () => {} }) });
-  try {
-    const stream = await links.stream(phone);
-    stream.drop();
-    assert.equal(stream.signal.reason, "stream_dropped");
-    stream.release();
-    const next = await links.stream(phone);
-    next.release();
-    await new Promise(resolve => setTimeout(resolve, 30));
-    assert.equal(next.signal.reason, "idle_timeout");
   } finally { links.close(phone); }
 });
 

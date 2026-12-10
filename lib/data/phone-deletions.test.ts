@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { createClient } from "./async-database.ts";
 import { migrateHosted } from "./hosted-migrations.ts";
 import {
-  PHONE_DELETE_TTL_MS, claimPhoneDeleteRequest, completePhoneDeleteRequest, createPhoneDeleteRequest,
+  PHONE_DELETE_TTL_MS, claimPhoneDeleteRequest, createPhoneDeleteRequest,
   denyPhoneDeleteRequest, finishPhoneDeleteRequest, getPhoneDeleteRequest, getPhoneDeleteRequestByToken,
   listAgentPhoneDeletions, recordAgentPhoneDeletion, reopenPhoneDeleteRequest,
 } from "./phone-deletions.ts";
@@ -48,7 +48,7 @@ test("delete requests stay pending, claim exactly once and finish as done", asyn
     assert.equal(second.claimed, false, "a second approval cannot claim the request");
     assert.equal(second.status, "approved");
 
-    await completePhoneDeleteRequest(client, created.id);
+    await finishPhoneDeleteRequest(client, created.id);
     assert.equal((await getPhoneDeleteRequest(client, 1, "phone-quiet-falcon", created.id, NOW + 3000))?.status, "done");
     assert.equal(await claimPhoneDeleteRequest(client, created.token, 1, NOW + 4000).then(result => result.claimed), false);
   } finally { client.close(); }
@@ -96,23 +96,18 @@ test("a failed deletion can be reopened until it expires", async () => {
   } finally { client.close(); }
 });
 
-test("a request survives the phone row so the agent can see done", async () => {
+test("a request outlives the phone row and finishing it marks it done", async () => {
   const { client } = await fixture();
   try {
-    const created = await createPhoneDeleteRequest(client, { userId: 1, phoneId: "phone-quiet-falcon" }, NOW);
-    await claimPhoneDeleteRequest(client, created.token, 1, NOW + 1000);
+    const approved = await createPhoneDeleteRequest(client, { userId: 1, phoneId: "phone-quiet-falcon" }, NOW);
+    await claimPhoneDeleteRequest(client, approved.token, 1, NOW + 1000);
     await client.execute("DELETE FROM phones WHERE id = 'phone-quiet-falcon'");
-    await completePhoneDeleteRequest(client, created.id);
-    assert.equal((await getPhoneDeleteRequest(client, 1, "phone-quiet-falcon", created.id, NOW + 2000))?.status, "done");
-  } finally { client.close(); }
-});
+    await finishPhoneDeleteRequest(client, approved.id);
+    assert.equal((await getPhoneDeleteRequest(client, 1, "phone-quiet-falcon", approved.id, NOW + 2000))?.status, "done");
 
-test("settling a missing phone marks the request done", async () => {
-  const { client } = await fixture();
-  try {
-    const created = await createPhoneDeleteRequest(client, { userId: 1, phoneId: "phone-quiet-falcon" }, NOW);
-    await finishPhoneDeleteRequest(client, created.id);
-    assert.equal((await getPhoneDeleteRequest(client, 1, "phone-quiet-falcon", created.id, NOW + 1000))?.status, "done");
+    const pending = await createPhoneDeleteRequest(client, { userId: 1, phoneId: "phone-quiet-falcon" }, NOW);
+    await finishPhoneDeleteRequest(client, pending.id);
+    assert.equal((await getPhoneDeleteRequest(client, 1, "phone-quiet-falcon", pending.id, NOW + 1000))?.status, "done");
   } finally { client.close(); }
 });
 

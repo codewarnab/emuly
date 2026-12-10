@@ -51,9 +51,11 @@ test("state report hides groups with fewer than 10 samples", async () => {
 });
 
 test("a slow or broken database never slows a state change", async () => {
-  const states = createStateCounts(() => ({ batch: () => new Promise((_, reject) => setTimeout(() => reject(new Error("down")), 300)) }) as never);
-  const started = performance.now();
-  for (let i = 0; i < 100; i++) states.record({ from: "booting", to: "running", reason: "user" });
-  assert.ok(performance.now() - started < 50);
+  // The write stays pending until the loop ends. record() must not wait for it.
+  let fail!: (error: Error) => void;
+  const pending = new Promise((_, reject) => { fail = reject; });
+  const states = createStateCounts(() => ({ batch: () => pending }) as never);
+  for (let i = 0; i < 100; i++) assert.equal(states.record({ from: "booting", to: "running", reason: "user" }), undefined);
+  fail(new Error("down"));
   await states.settled();
 });

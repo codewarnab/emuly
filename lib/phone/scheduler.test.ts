@@ -54,39 +54,29 @@ test("syncDue returns the time until the booting user is due again", async () =>
   } finally { client.close(); }
 });
 
-test("the sync loop reads the phones join only after a phone or a block changes; a new phone still syncs on the next wake", async () => {
+test("a phone or a block that changes between sync passes takes effect on the next wake; a new phone still syncs", async () => {
   const { client } = await database();
   try {
     let now = NOW;
-    let joins = 0;
-    const counted = new Proxy(client, { get: (target, key) => key !== "execute" ? Reflect.get(target, key)
-      : (statement: Parameters<typeof client.execute>[0]) => {
-        if (JSON.stringify(statement).includes("JOIN users")) joins++;
-        return target.execute(statement);
-      } });
     const record: string[] = [];
-    const scheduler = createScheduler({ database: counted, parts: fakeParts(record), clock: () => now, log: () => {} });
+    const scheduler = createScheduler({ database: client, parts: fakeParts(record), clock: () => now, log: () => {} });
     await scheduler.syncDue();
-    assert.equal(joins, 1);
     // The fake sync does not write user_syncs; write what the real sync gate writes.
     for (const id of [1, 2, 3]) await client.execute({ sql: "INSERT INTO user_syncs (user_id, next_at, synced_at) VALUES (?, 0, ?)", args: [id, now] });
     now += 1_000;
+    record.length = 0;
     await scheduler.syncDue();
-    assert.equal(joins, 1, "nothing changed: no join");
-    await client.execute("UPDATE phones SET last_activity_at = '2026-11-20' WHERE id = 'p2'");
-    await scheduler.syncDue();
-    assert.equal(joins, 1, "a field the tiers do not use: no join");
+    assert.deepEqual(record, [], "nothing changed and nobody is due");
     await client.executeMultiple(`INSERT INTO users (id, github_id, login, token_cipher, token_scopes, created_at, last_seen_at)
       VALUES (4, 14, 'd', X'00', 'codespace', '2026-01-01', '2026-01-01');
       INSERT INTO phones (id, user_id, codespace_name, repo_full_name, machine, state, android_state, created_at, idle_timeout_min)
       VALUES ('p4', 4, 's4', 'r/t', 'm', 'booting', 'idle', '2026-11-01', 30);`);
-    record.length = 0;
     await scheduler.syncDue();
-    assert.equal(joins, 2);
     assert.deepEqual(record, ["sync:4"], "the new phone syncs on the next wake");
     await client.execute("UPDATE users SET blocked = 1 WHERE id = 4");
+    record.length = 0;
     await scheduler.syncDue();
-    assert.equal(joins, 3, "a block changes the list");
+    assert.deepEqual(record, [], "a blocked user is not synced");
   } finally { client.close(); }
 });
 

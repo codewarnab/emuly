@@ -105,7 +105,7 @@ async function readOptions(request: Request): Promise<FeedOptions | Response> {
 }
 
 /** The relay feed URL on this Emuly server: same host, ws(s) scheme. */
-export function relayUrl(base: string, id: string, { quality, control }: FeedOptions) {
+function relayUrl(base: string, id: string, { quality, control }: FeedOptions) {
   const url = new URL(`/v1/phones/${encodeURIComponent(id)}/stream`, base);
   url.protocol = url.protocol === "http:" ? "ws:" : "wss:";
   url.searchParams.set("quality", quality);
@@ -114,7 +114,7 @@ export function relayUrl(base: string, id: string, { quality, control }: FeedOpt
 }
 
 /** Pure: the relay query, checked. Unknown values fall back to the defaults the ticket route uses. */
-export function relayOptions(query: URLSearchParams): FeedOptions {
+function relayOptions(query: URLSearchParams): FeedOptions {
   return { quality: feedQuality(query.get("quality"), AGENT_QUALITIES) ?? "bot", control: query.get("control") !== "0" };
 }
 

@@ -77,3 +77,9 @@ Run one test file: `node --expose-gc --conditions=react-server --test --experime
 - Never log tokens, secrets, OAuth codes or user IPs. Encrypt new secret columns with `seal` from `lib/auth/crypto.ts` and add them to `lib/auth/reencrypt.ts`.
 - Ask GitHub for no OAuth scope beyond `codespace`.
 - **PR images and videos:** put them only in the `pr-assets` branch, in a folder `pr<number>/` (for example `pr66/demo.gif`). Never make a new branch for assets. Never commit them to `dev` or `main`. Link them as `https://raw.githubusercontent.com/codewarnab/emuly/pr-assets/pr<number>/<file>`.
+- **UI design choices: dev switch.** When the user must choose between designs, or check a UI state that is hard to reach, do not ask in words. Build each option and add a floating dev bar to switch between them:
+  - Each option or state is a query parameter (for example `?appsDemo=off|empty|apps`). The page reads it only when `process.env.NODE_ENV === "development"`, so production never sees it.
+  - The bar is a small client component fixed at the bottom of the screen, with a dashed amber border. It uses `router.replace` with `scroll: false`.
+  - Add sample data for states the user cannot reach (phone off, empty list, full list), so each option can be judged with real-looking content.
+  - Polish every option fully. A rough option is not a fair choice.
+  - When the user picks one, delete the other options, their styles and their switch row in the same change. Keep only state previews that the user asks to keep.

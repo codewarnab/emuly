@@ -68,13 +68,15 @@ export async function userSettings(database: DatabaseQueries, userId: number): P
     auto_keep: false, agent_delete_phones: false };
 }
 
+/** The keys a settings update accepts. */
+export const SETTINGS_KEYS: readonly string[] = ["allowance_core_hours", "default_machine", "default_idle_min", "auto_stop_before_empty",
+  "auto_keep", "agent_delete_phones"];
+
 /** Partial updates preserve other settings. Validate the whole patch before writing. */
 export async function updateSettings(database: Client, userId: number, input: unknown): Promise<UserSettings> {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new SettingsInputError("Expected a JSON object.");
   const patch = input as Record<string, unknown>;
-  const keys = ["allowance_core_hours", "default_machine", "default_idle_min", "auto_stop_before_empty", "auto_keep",
-    "agent_delete_phones"];
-  if (!Object.keys(patch).length || Object.keys(patch).some(key => !keys.includes(key))) {
+  if (!Object.keys(patch).length || Object.keys(patch).some(key => !SETTINGS_KEYS.includes(key))) {
     throw new SettingsInputError("Choose an allowance, machine, idle timeout, or auto-stop setting.");
   }
   if ("allowance_core_hours" in patch && (typeof patch.allowance_core_hours !== "number"

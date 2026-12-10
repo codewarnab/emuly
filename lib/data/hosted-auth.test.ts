@@ -105,14 +105,16 @@ contract("session rotation in a transaction keeps the old session when the inser
 contract("two token providers share one refresh; a rejected refresh ends only that user's sessions", async client => {
   const previousClientId = process.env.EMULY_GITHUB_CLIENT_ID;
   const previousClientSecret = process.env.EMULY_GITHUB_CLIENT_SECRET;
+  const previousTokenKey = process.env.EMULY_TOKEN_KEY;
+  process.env.EMULY_TOKEN_KEY = key;
   process.env.EMULY_GITHUB_CLIENT_ID = "synthetic-client";
   process.env.EMULY_GITHUB_CLIENT_SECRET = "synthetic-secret";
   try {
     const now = Date.parse("2026-11-08T00:00:00.000Z");
     await client.execute({ sql: "UPDATE users SET token_cipher = ?, token_expires_at = ?, refresh_cipher = ?, refresh_expires_at = ? WHERE id = 2",
       args: [seal("synthetic-access", key, contexts.githubAccess(2)), new Date(now).toISOString(), seal("synthetic-refresh", key, contexts.githubRefresh(2)), new Date(now + 86_400_000).toISOString()] });
-    const accessToken = createAccessTokenProvider({ database: client, encrypt, decrypt });
-    const secondInstance = createAccessTokenProvider({ database: client, encrypt, decrypt });
+    const accessToken = createAccessTokenProvider({ database: client });
+    const secondInstance = createAccessTokenProvider({ database: client });
     let exchanges = 0;
     const options = { clock: () => now, fetch: async (_url: unknown, init?: RequestInit) => {
       exchanges++;
@@ -135,6 +137,8 @@ contract("two token providers share one refresh; a rejected refresh ends only th
     assert.equal((await client.execute("SELECT id FROM sessions WHERE user_id = 2")).rows.length, 0);
     assert.equal((await readSession(client, otherSession.value))?.userId, 1);
   } finally {
+    if (previousTokenKey === undefined) delete process.env.EMULY_TOKEN_KEY;
+    else process.env.EMULY_TOKEN_KEY = previousTokenKey;
     if (previousClientId === undefined) delete process.env.EMULY_GITHUB_CLIENT_ID;
     else process.env.EMULY_GITHUB_CLIENT_ID = previousClientId;
     if (previousClientSecret === undefined) delete process.env.EMULY_GITHUB_CLIENT_SECRET;

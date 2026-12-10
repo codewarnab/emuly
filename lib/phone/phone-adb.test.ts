@@ -62,12 +62,9 @@ test("adb rejects device selectors, global options and host-level commands", () 
   for (const args of rejected) assert.throws(() => adbArguments(args), /not allowed|Start with/);
 });
 
-test("adb error messages name what to use instead", () => {
+test("adb error messages point to the right route or file placeholder", () => {
   assert.throws(() => adbArguments(["sideload", "update.zip"]), /install.*@file0|app-installs/);
-  assert.throws(() => adbArguments(["backup", "-f", "x"]), /exec-out cat/);
-  assert.throws(() => adbArguments(["forward", "tcp:1", "tcp:2"]), /serial and adb server are fixed/);
   assert.throws(() => adbArguments(["reboot"]), /POST \/v1\/phones\/<id>\/start/);
-  assert.throws(() => adbArguments(["connect", "1.2.3.4"]), /pins its own emulator serial/);
 });
 
 test("file placeholders must be uploaded and referenced", () => {

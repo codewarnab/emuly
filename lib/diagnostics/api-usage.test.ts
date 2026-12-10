@@ -118,10 +118,12 @@ test("reports hide groups with fewer than 10 samples", async () => {
 });
 
 test("a slow or broken database never slows or breaks a request", async () => {
-  const usage = createApiUsage(() => ({ batch: () => new Promise((_, reject) => setTimeout(() => reject(new Error("down")), 300)) }) as never);
-  const started = performance.now();
-  for (let i = 0; i < 100; i++) usage.record({ method: "GET", pathname: "/v1/phones", headers: new Headers(), status: 200, durationMs: 1 });
-  assert.ok(performance.now() - started < 50);
+  // The write stays pending until the loop ends. record() must not wait for it.
+  let fail!: (error: Error) => void;
+  const pending = new Promise((_, reject) => { fail = reject; });
+  const usage = createApiUsage(() => ({ batch: () => pending }) as never);
+  for (let i = 0; i < 100; i++) assert.equal(usage.record({ method: "GET", pathname: "/v1/phones", headers: new Headers(), status: 200, durationMs: 1 }), undefined);
+  fail(new Error("down"));
   await usage.settled();
 });
 

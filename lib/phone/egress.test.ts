@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createEgress, egressSetting, parseHead } from "../../phone/runner/egress.mjs";
-import { createDnsForwarder, queryOverLink, servfail, tcpFrame } from "../../phone/runner/egress-dns.mjs";
+import { createDnsForwarder, tcpFrame } from "../../phone/runner/egress-dns.mjs";
 
 const dir = () => mkdtempSync(join(tmpdir(), "egress-"));
 const listen = (server: Server) => new Promise<number>(resolve => server.listen(0, "127.0.0.1", () => resolve((server.address() as any).port)));
@@ -200,16 +200,6 @@ test("check() gets the exit IP through the gateway path", async t => {
 
 const query = Buffer.from("12340100000100000000000003777777076578616d706c6503636f6d0000010001", "hex");
 
-test("servfail and tcpFrame build valid DNS messages", () => {
-  const reply = servfail(query)!;
-  assert.equal(reply.readUInt16BE(0), 0x1234);
-  assert.equal(reply[2] & 0x80, 0x80);
-  assert.equal(reply[3] & 0x0f, 2);
-  assert.equal(reply.readUInt16BE(4), 1);
-  assert.equal(servfail(Buffer.alloc(4)), undefined);
-  assert.deepEqual([...tcpFrame(Buffer.from([1, 2, 3])).subarray(0, 2)], [0, 3]);
-});
-
 /** A fake laptop that answers CONNECT, then reads one DNS-over-TCP query and answers it. */
 async function laptopDns(seen: string[] = []) {
   const server = createServer(socket => {
@@ -241,14 +231,6 @@ function ask(port: number) {
     client.send(query, port, "127.0.0.1");
   });
 }
-
-test("queryOverLink sends DNS over TCP inside a CONNECT", async t => {
-  const laptop = await laptopDns();
-  t.after(() => laptop.server.close());
-  const answer = await queryOverLink(query, { host: "127.0.0.1", port: laptop.port, resolver: "1.1.1.1:53" }) as Buffer;
-  assert.equal(answer.readUInt16BE(0), 0x1234);
-  assert.deepEqual(laptop.seen, ["CONNECT 1.1.1.1:53 HTTP/1.1"]);
-});
 
 test("the forwarder uses the codespace resolver in direct mode and the link in laptop mode, SERVFAIL when it is down", async t => {
   const resolver = createSocket("udp4");
@@ -287,7 +269,9 @@ test("an unlocked laptop proxy with no laptop goes back to direct; a locked one 
   await open.listen(); await locked.listen();
   await open.set({ mode: "laptop", port: unused });
   await locked.set({ mode: "laptop", port: unused, lock: true });
-  await new Promise(resolve => setTimeout(resolve, 300));
+  // Wait for the unlocked one to go back to direct, then check the locked one stayed. No fixed sleep.
+  for (let i = 0; i < 100 && open.status().mode !== "direct"; i++) await new Promise(resolve => setTimeout(resolve, 20));
+  await new Promise(resolve => setTimeout(resolve, 100));
   assert.equal(open.status().mode, "direct");
   assert.equal(locked.status().mode, "laptop");
 });

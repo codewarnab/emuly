@@ -59,6 +59,7 @@ test("a quiet running phone with an old runner is updated in place and confirmed
   // The phone stays running and ready: only the runner restarted.
   const row = (await client.execute("SELECT state, android_state FROM phones WHERE id = 'p1'")).rows[0]!;
   assert.deepEqual([row.state, row.android_state], ["running", "ready"]);
+  assert.equal((await client.execute("SELECT runner_version FROM phones WHERE id = 'p1'")).rows[0]!.runner_version, 17, "the new version is recorded");
   assert.deepEqual([...await updater.pass()], [["p1", "current"]], "the next pass sees the new runner");
   client.close();
 });
@@ -70,14 +71,6 @@ test("an old deploy never installs its older runner over a newer one, and the ve
   assert.deepEqual([...await updater.pass()], [["p1", "newer"]]);
   assert.deepEqual(installs, []);
   assert.equal((await client.execute("SELECT runner_version FROM phones WHERE id = 'p1'")).rows[0]!.runner_version, 25);
-  client.close();
-});
-
-test("an update records the new runner version", async () => {
-  const client = await database([["p1", "running", "ready"]]);
-  const { updater } = harness(client);
-  await updater.pass();
-  assert.equal((await client.execute("SELECT runner_version FROM phones WHERE id = 'p1'")).rows[0]!.runner_version, 17);
   client.close();
 });
 
@@ -146,5 +139,37 @@ test("at most 2 phones update at the same time", async () => {
     withUserLease: (userId, work) => withLease(client, `phones:${userId}`, work), pause: async () => {} });
   await updater.pass();
   assert.equal(peak, 2);
+  client.close();
+});
+
+test("image version and free disk are saved also on a busy phone; the version never goes down; bad values are ignored", async () => {
+  const client = await database([["p1", "running", "ready"]]);
+  await client.execute({ sql: "UPDATE phones SET last_activity_at = ? WHERE id = 'p1'", args: [new Date(NOW).toISOString()] });
+  let now = NOW;
+  let host: Record<string, unknown> = { image_version: 2, disk_free_mb: 20000, disk_total_mb: 31182 };
+  const updater = createRunnerUpdater({
+    database: client, version: 17, scripts: () => "hash", clock: () => now, log: () => {},
+    health: async () => ({ ok: true, version: 16, scripts: "hash", busy: quietBusy, ...host }) as RunnerHealth,
+    androidIdleMs: async () => 0, install: async () => ({ state: "ready" }),
+    withUserLease: (userId, work) => withLease(client, `phones:${userId}`, work),
+  });
+  const row = async () => (await client.execute("SELECT image_version, disk_free_mb, disk_total_mb, disk_checked_at FROM phones WHERE id = 'p1'")).rows[0]!;
+  assert.deepEqual([...await updater.pass()], [["p1", "busy"]]);
+  assert.deepEqual(Object.values(await row()), [2, 20000, 31182, new Date(NOW).toISOString()]);
+
+  // A small change within 10 min is not written; a lower version from an old deploy is never written.
+  now += 60_000; host = { image_version: 1, disk_free_mb: 19900, disk_total_mb: 31182 };
+  await updater.pass();
+  assert.deepEqual(Object.values(await row()), [2, 20000, 31182, new Date(NOW).toISOString()]);
+
+  // Bad types and impossible numbers count as unknown and change nothing.
+  host = { image_version: "2", disk_free_mb: 50000, disk_total_mb: 31182 };
+  await updater.pass();
+  assert.equal((await row()).disk_free_mb, 20000);
+
+  // A big change is written at once.
+  host = { image_version: 2, disk_free_mb: 1000, disk_total_mb: 31182 };
+  await updater.pass();
+  assert.deepEqual(Object.values(await row()), [2, 1000, 31182, new Date(now).toISOString()]);
   client.close();
 });
