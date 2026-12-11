@@ -1,0 +1,70 @@
+2026-12-11 19:26:52.139737 (user/1000/com.apple.SpringBoard [42]) <Notice>: Successfully spawned SpringBoard[42] because system support
+2026-12-11 19:26:52.277322 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: Successfully spawned UserEventAgent[40] because system support
+2026-12-11 19:26:52.360635 (user/1000/com.apple.biomed [46]) <Notice>: Successfully spawned biomed[46] because event publisher
+2026-12-11 19:26:52.464467 (user/1000/com.x86code.openurl [44]) <Notice>: Successfully spawned openurl[44] because speculative
+2026-12-11 19:26:52.563717 (user/1000/com.apple.tccd [45]) <Notice>: Successfully spawned tccd[45] because event publisher
+2026-12-11 19:26:52.681946 (user/1000/com.apple.dasd [53]) <Notice>: Successfully spawned dasd[53] because event publisher
+2026-12-11 19:26:52.688396 (user/1000/com.apple.runningboardd [43]) <Notice>: Successfully spawned runningboardd[43] because speculative
+2026-12-11 19:26:52.730642 (user/1000/com.apple.backboardd [49]) <Notice>: Successfully spawned backboardd[49] because speculative
+2026-12-11 19:26:52.746942 (user/1000/com.apple.syslogd [48]) <Notice>: Successfully spawned syslogd[48] because speculative
+2026-12-11 19:26:52.752550 (user/1000/com.x86code.fpsim2host [47]) <Notice>: Successfully spawned fpsim2host[47] because speculative
+2026-12-11 19:26:53.064603 (user/1000/com.x86code.netconfig [54]) <Notice>: Successfully spawned netconfig[54] because speculative
+2026-12-11 19:26:53.103699 (user/1000/com.x86code.prefs [50]) <Notice>: Successfully spawned prefs[50] because speculative
+2026-12-11 19:26:53.174568 (user/1000/com.x86code.fseventsd [52]) <Notice>: Successfully spawned fseventsd[52] because speculative
+2026-12-11 19:26:53.213588 (user/1000/com.x86code.iosurfaced [51]) <Notice>: Successfully spawned iosurfaced[51] because speculative
+2026-12-11 19:26:53.295029 (user/1000/com.apple.configd_sim [58]) <Notice>: Successfully spawned configd_sim[58] because speculative
+2026-12-11 19:26:53.330731 (user/1000/com.apple.distnoted.xpc.daemon [55]) <Notice>: Successfully spawned distnoted[55] because speculative
+2026-12-11 19:26:53.361569 (user/1000/com.apple.notifyd [57]) <Notice>: Successfully spawned notifyd[57] because event publisher
+2026-12-11 19:26:53.366297 (user/1000/com.apple.sleepd [56]) <Notice>: Successfully spawned sleepd[56] because speculative
+2026-12-11 19:26:54.422935 (user/1000/com.apple.cfprefsd.xpc.daemon [65]) <Notice>: Successfully spawned cfprefsd[65] because ipc (mach)
+2026-12-11 19:26:54.720943 (user/1000/com.x86code.host-configd [77]) <Notice>: Successfully spawned configd_sim[77] because ipc (mach)
+2026-12-11 19:26:54.936994 (user/1000/com.apple.nsurlsessiond [113]) <Notice>: Successfully spawned nsurlsessiond[113] because ipc (mach)
+2026-12-11 19:26:55.019676 (user/1000/com.x86code.prefs [50]) <Notice>: exited due to exit(0), ran for 18446738778079ms
+2026-12-11 19:26:55.324705 (user/1000/com.x86code.netconfig [54]) <Notice>: exited due to exit(0), ran for 18446738777959ms
+2026-12-11 19:26:55.367806 (user/1000/com.apple.lsd [127]) <Notice>: Successfully spawned lsd[127] because ipc (mach)
+2026-12-11 19:26:55.845986 (user/1000/com.apple.ids_simd [141]) <Notice>: Successfully spawned ids_simd[141] because ipc (mach)
+2026-12-11 19:26:56.193829 (user/1000/com.apple.containermanagerd.system [155]) <Notice>: Successfully spawned containermanagerd_system[155] because ipc (mach)
+2026-12-11 19:26:56.262776 (user/1000/com.apple.locationd [156]) <Notice>: Successfully spawned locationd[156] because ipc (mach)
+2026-12-11 19:26:57.014316 (user/1000/com.apple.followupd [173]) <Notice>: Successfully spawned followupd[173] because xpc event
+2026-12-11 19:26:57.051327 (user/1000/com.apple.WebBookmarks.webbookmarksd [167]) <Notice>: Successfully spawned webbookmarksd[167] because xpc event
+2026-12-11 19:26:57.083067 (user/1000/com.apple.appleaccountd [171]) <Notice>: Successfully spawned appleaccountd[171] because xpc event
+2026-12-11 19:26:57.097983 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: Successfully spawned assistant_cdmd[169] because xpc event
+2026-12-11 19:26:57.405381 (user/1000/com.apple.akd [175]) <Notice>: Successfully spawned akd[175] because xpc event
+2026-12-11 19:26:57.408917 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: Successfully spawned SafariBookmarksSyncAgent[177] because xpc event
+2026-12-11 19:26:57.682879 (user/1000/com.apple.mobileassetd [185]) <Notice>: Successfully spawned mobileassetd[185] because ipc (mach)
+2026-12-11 19:26:58.304023 (user/1000/com.apple.containermanagerd [187]) <Notice>: Successfully spawned containermanagerd[187] because ipc (mach)
+2026-12-11 19:26:58.801450 (user/1000/com.apple.usernotificationsd [196]) <Notice>: Successfully spawned usernotificationsd[196] because ipc (mach)
+2026-12-11 19:26:59.431343 (user/1000/com.apple.chronod [206]) <Notice>: Successfully spawned chronod[206] because ipc (mach)
+2026-12-11 19:27:00.034178 (user/1000/com.apple.accountsd [221]) <Notice>: Successfully spawned accountsd[221] because ipc (mach)
+2026-12-11 19:27:00.113965 (user/1000/com.apple.managedconfiguration.profiled [219]) <Notice>: Successfully spawned profiled[219] because ipc (mach)
+2026-12-11 19:27:00.163987 (user/1000/com.apple.geod [246]) <Notice>: Successfully spawned geod[246] because ipc (mach)
+2026-12-11 19:27:01.334985 (user/1000/com.apple.datamigrator [296]) <Notice>: Successfully spawned datamigrator[296] because ipc (mach)
+2026-12-11 19:27:01.615567 (user/1000/com.apple.apsd [306]) <Notice>: Successfully spawned apsd[306] because ipc (mach)
+2026-12-11 19:27:02.647177 (user/1000/com.apple.nanoregistryd [361]) <Notice>: Successfully spawned nanoregistryd[361] because ipc (mach)
+2026-12-11 19:27:02.827832 (user/1000/com.apple.cloudd [360]) <Notice>: Successfully spawned cloudd[360] because ipc (mach)
+2026-12-11 19:27:03.026584 (user/1000/com.apple.assistantd [347]) <Notice>: Successfully spawned assistantd[347] because xpc event
+2026-12-11 19:27:03.240592 (user/1000/com.apple.trustd [368]) <Notice>: Successfully spawned trustd[368] because ipc (mach)
+2026-12-11 19:27:03.815143 (user/1000/com.apple.securityd [376]) <Notice>: Successfully spawned securityd[376] because ipc (mach)
+2026-12-11 19:27:04.600467 (user/1000/com.apple.cdpd [391]) <Notice>: Successfully spawned cdpd[391] because ipc (mach)
+2026-12-11 19:27:05.452676 (user/1000/com.apple.migrationpluginwrapper [407]) <Notice>: Successfully spawned migrationpluginwrapper[407] because ipc (mach)
+2026-12-11 19:27:07.076077 (user/1000/com.apple.systemstatusd [441]) <Notice>: Successfully spawned systemstatusd[441] because ipc (mach)
+2026-12-11 19:27:08.780698 (user/1000/com.apple.siri.context.service [455]) <Notice>: Successfully spawned ContextService[455] because ipc (mach)
+2026-12-11 19:27:08.845431 (user/1000/com.apple.amsaccountsd [457]) <Notice>: Successfully spawned amsaccountsd[457] because ipc (mach)
+2026-12-11 19:27:09.830971 (user/1000/com.apple.iconservices.iconservicesagent [465]) <Notice>: Successfully spawned iconservicesagent[465] because ipc (mach)
+2026-12-11 19:27:10.998341 (user/1000/com.apple.PosterBoard [482]) <Notice>: Successfully spawned PosterBoard[482] because launch job demand
+2026-12-11 19:27:11.091645 (user/1000/com.apple.contactsd [483]) <Notice>: Successfully spawned contactsd[483] because xpc event
+2026-12-11 19:27:17.300397 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: Successfully spawned syncdefaultsd[525] because ipc (mach)
+2026-12-11 19:27:44.589608 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: exited due to SIGKILL, ran for 18446738773479ms
+2026-12-11 19:27:44.596939 (user/1000/com.apple.nanoregistryd [361]) <Notice>: exited due to SIGKILL, ran for 18446738767599ms
+2026-12-11 19:27:44.597642 (user/1000/com.apple.biomed [46]) <Notice>: exited due to SIGKILL, ran for 18446738778169ms
+2026-12-11 19:27:44.598580 (user/1000/com.apple.akd [175]) <Notice>: exited due to SIGKILL, ran for 18446738773129ms
+2026-12-11 19:27:44.601699 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: exited due to SIGKILL, ran for 18446738773069ms
+2026-12-11 19:27:44.602596 (user/1000/com.apple.appleaccountd [171]) <Notice>: exited due to SIGKILL, ran for 18446738773389ms
+2026-12-11 19:27:44.873079 (user/1000/com.apple.SafariBookmarksSyncAgent [585]) <Notice>: Successfully spawned SafariBookmarksSyncAgent[585] because xpc event
+2026-12-11 19:27:46.583648 (user/1000/com.apple.cdpd [391]) <Notice>: exited due to SIGKILL, ran for 18446738765819ms
+2026-12-11 19:27:48.599414 (user/1000/com.apple.siri.context.service [455]) <Notice>: exited due to SIGKILL, ran for 18446738761559ms
+2026-12-11 19:27:52.643509 (user/1000/com.apple.chronod [206]) <Notice>: exited due to SIGKILL, ran for 18446738771309ms
+2026-12-11 19:27:52.926471 (user/1000/com.apple.chronod [602]) <Notice>: Successfully spawned chronod[602] because ipc (mach)
+2026-12-11 19:27:54.668279 (user/1000/com.apple.amsaccountsd [457]) <Notice>: exited due to SIGKILL, ran for 18446738761399ms
+2026-12-11 19:27:56.666510 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: exited due to SIGKILL, ran for 18446738752849ms
+2026-12-11 19:28:02.732196 (user/1000/com.apple.geod [246]) <Notice>: exited due to SIGKILL, ran for 18446738770509ms

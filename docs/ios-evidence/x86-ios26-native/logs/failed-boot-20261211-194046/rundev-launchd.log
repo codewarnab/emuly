@@ -1,0 +1,1205 @@
+2026-12-11 19:26:51.463899 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (config)
+2026-12-11 19:26:51.467907 <Notice>: hello, launchd UUID: 06B57277-DBF0-307F-8748-72D019EE8314
+2026-12-11 19:26:51.468176 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 66033 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x11
+2026-12-11 19:26:51.470365 (system) <Notice>: entering ondemand mode
+2026-12-11 19:26:51.470424 (system) <Notice>: entering bootstrap mode
+2026-12-11 19:26:51.470706 (system) <Notice>: created
+2026-12-11 19:26:51.471364 <Notice>: launchd logging initialized. name: com.apple.CoreSimulator.SimDevice.110D0DF5-CE11-58C8-803A-AD158253CC00 pid: 31
+2026-12-11 19:26:51.471836 <Notice>: boot-mode committed: (null)
+2026-12-11 19:26:51.472005 (user/1000) <Notice>: entering ondemand mode
+2026-12-11 19:26:51.472212 (user/1000) <Notice>: created
+2026-12-11 19:26:51.472230 (user/1000) <Notice>: entering bootstrap mode
+2026-12-11 19:26:51.482284 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.483420 (com.apple.intelligenceplatformd) <Error>: Unknown key for plist importer (key: AppIntents type: dictionary)
+2026-12-11 19:26:51.483696 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.484332 (com.apple.searchd) <Error>: Unknown key for plist importer (key: NO_StandardOutPath type: string)
+2026-12-11 19:26:51.484358 (com.apple.searchd) <Error>: Unknown key for plist importer (key: NO_StandardErrorPath type: string)
+2026-12-11 19:26:51.484572 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.485386 (com.apple.assistantd) <Error>: Unknown key for plist importer (key: KeepAlive  type: bool)
+2026-12-11 19:26:51.485706 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.485873 (com.apple.UserEventAgent-System) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:26:51.485899 (user/1000/com.apple.UserEventAgent-System) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.485909 (user/1000/com.apple.UserEventAgent-System) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.485917 (user/1000/com.apple.UserEventAgent-System) <Notice>: service state: spawning
+2026-12-11 19:26:51.489190 (user/1000/com.apple.UserEventAgent-System) <Notice>: launching: system support
+2026-12-11 19:26:51.493579 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: xpcproxy_sim spawned with pid 40
+2026-12-11 19:26:51.494490 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.494514 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.494671 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.495052 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.notifyd
+2026-12-11 19:26:51.495279 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.495693 (com.x86code.iosurfaced) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:26:51.495711 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.iosurfaced
+2026-12-11 19:26:51.495789 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.495968 (com.apple.nanoregistryd) <Error>: Unknown key for plist importer (key: TransactionTimeLimitEnabled type: bool)
+2026-12-11 19:26:51.495980 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.496617 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.prefs
+2026-12-11 19:26:51.497248 <Notice>: Flushed 25 logs [limit: 20]
+2026-12-11 19:26:51.496731 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.497142 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.tccd
+2026-12-11 19:26:51.497320 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.497353 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.fpsim2host
+2026-12-11 19:26:51.497528 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.497568 (com.apple.geod) <Error>: Invalid type for plist importer (key: StartInterval type: double), accepted types: [integer]
+2026-12-11 19:26:51.497751 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.498324 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.498500 (com.apple.backboardd) <Error>: Unknown key for plist importer (key: HighPriorityIO type: bool)
+2026-12-11 19:26:51.498515 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.498545 (com.apple.backboardd) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:26:51.498590 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.backboardd
+2026-12-11 19:26:51.498792 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.499482 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.biomed
+2026-12-11 19:26:51.499706 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.500192 (com.apple.managedconfiguration.profiled) <Error>: ThrottleInterval set to zero. You're not that important. Ignoring.
+2026-12-11 19:26:51.500201 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.500595 (com.apple.runningboardd) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:26:51.500614 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.runningboardd
+2026-12-11 19:26:51.500750 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.502076 <Notice>: Flushed 25 logs [limit: 20]
+2026-12-11 19:26:51.506137 (com.apple.followupd) <Error>: Unknown key for plist importer (key: TransactionTimeLimitTimeoutDelta type: int64)
+2026-12-11 19:26:51.506273 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.506301 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.fseventsd
+2026-12-11 19:26:51.506413 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.506594 (com.apple.newsd) <Error>: Unknown key for plist importer (key: NSSupportsLiveActivities type: bool)
+2026-12-11 19:26:51.506599 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.506619 (user/1000/com.apple.newsd) <Error>: (lint): Invalid type for a LaunchEvent stream, should be a dictionary (stream/type): com.apple.alarm/bool
+2026-12-11 19:26:51.506759 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.506893 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.openurl
+2026-12-11 19:26:51.507432 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.507751 (com.apple.configd_sim) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:26:51.507773 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.configd_sim
+2026-12-11 19:26:51.510906 <Notice>: Flushed 23 logs [limit: 20]
+2026-12-11 19:26:51.511018 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.511136 (user/1000/com.apple.sleepd) <Error>: (lint): Invalid type for a LaunchEvent stream, should be a dictionary (stream/type): com.apple.alarm/bool
+2026-12-11 19:26:51.511196 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.sleepd
+2026-12-11 19:26:51.511324 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.511349 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.netconfig
+2026-12-11 19:26:51.511478 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.511485 (user/1000/com.apple.trustd) <Warning>: (lint): _PanicOnCrash key: AutomationOnly not enabled in the current environment
+2026-12-11 19:26:51.511493 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.512942 (user/1000/com.apple.bird) <Notice>: draining messages from com.apple.bird.token
+2026-12-11 19:26:51.512958 (user/1000/com.apple.bird) <Notice>: draining messages from com.apple.usernotifications.delegate.com.apple.bird.usernotifications
+2026-12-11 19:26:51.512966 (user/1000/com.apple.bird) <Notice>: draining messages from com.apple.bird.push
+2026-12-11 19:26:51.512975 (user/1000/com.apple.bird) <Notice>: draining messages from com.apple.bird.cache-delete
+2026-12-11 19:26:51.512982 (user/1000/com.apple.bird) <Notice>: draining messages from com.apple.bird
+2026-12-11 19:26:51.513138 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.513425 (com.apple.FileCoordination) <Error>: Unknown key for plist importer (key: TransactionTimeLimitEnabled type: bool)
+2026-12-11 19:26:51.514165 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.514390 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.dasd
+2026-12-11 19:26:51.514604 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.514887 (com.apple.distnoted.xpc.daemon) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:26:51.515010 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.distnoted.xpc.daemon
+2026-12-11 19:26:51.515250 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.515380 (com.apple.parsecd) <Error>: Unknown key for plist importer (key: com.apple.security.exception.mach-lookup.global-name type: array)
+2026-12-11 19:26:51.515418 (com.apple.parsecd) <Error>: Unknown key for plist importer (key: aps-connection-initiate type: bool)
+2026-12-11 19:26:51.515615 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.520489 (user/1000/com.apple.SpringBoard) <Warning>: (lint): Service specifies LimitLoadFromHardware which does not make sense for this launchd instance
+2026-12-11 19:26:51.520623 (com.apple.SpringBoard) <Error>: Unknown key for plist importer (key: HighPriorityIO type: bool)
+2026-12-11 19:26:51.520641 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.520653 (user/1000/com.apple.SpringBoard) <Warning>: (lint): The HideUntilCheckIn property is an architectural performance issue. Please transition away from it.
+2026-12-11 19:26:51.520669 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.520683 (com.apple.SpringBoard) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:26:51.520745 (user/1000/com.apple.SpringBoard) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.520755 (user/1000/com.apple.SpringBoard) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.520763 (user/1000/com.apple.SpringBoard) <Notice>: service state: spawning
+2026-12-11 19:26:51.525902 (user/1000/com.apple.SpringBoard) <Error>: assertion failed: 20G1120 23F73: launchd_sim + 95875 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:26:51.525934 (user/1000/com.apple.SpringBoard) <Notice>: launching: system support
+2026-12-11 19:26:51.531187 (user/1000/com.apple.SpringBoard [42]) <Notice>: xpcproxy_sim spawned with pid 42
+2026-12-11 19:26:51.532493 (user/1000/com.apple.SpringBoard [42]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.532514 (user/1000/com.apple.SpringBoard [42]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.532732 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.532761 (com.apple.syslogd) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:26:51.532783 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.syslogd
+2026-12-11 19:26:51.532927 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.548864 (user/1000/com.apple.SpringBoard [42]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.553611 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:26:51.553675 (user/1000) <Notice>: exiting bootstrap mode
+2026-12-11 19:26:51.553700 (user/1000) <Notice>: exiting ondemand mode
+2026-12-11 19:26:51.553710 (user/1000/com.apple.runningboardd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.553720 (user/1000/com.apple.runningboardd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.553727 (user/1000/com.apple.runningboardd) <Notice>: service state: spawning
+2026-12-11 19:26:51.555278 (user/1000/com.apple.runningboardd) <Notice>: launching: speculative
+2026-12-11 19:26:51.560218 (user/1000/com.apple.runningboardd [43]) <Notice>: xpcproxy_sim spawned with pid 43
+2026-12-11 19:26:51.560435 (user/1000/com.apple.runningboardd [43]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.560458 (user/1000/com.apple.runningboardd [43]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.560471 (user/1000/com.x86code.openurl) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.560482 (user/1000/com.x86code.openurl) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.560490 (user/1000/com.x86code.openurl) <Notice>: service state: spawning
+2026-12-11 19:26:51.560524 (user/1000/com.x86code.openurl) <Notice>: launching: speculative
+2026-12-11 19:26:51.564750 (user/1000/com.x86code.openurl [44]) <Notice>: xpcproxy_sim spawned with pid 44
+2026-12-11 19:26:51.565038 (user/1000/com.x86code.openurl [44]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.565058 (user/1000/com.x86code.openurl [44]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.565070 (user/1000/com.apple.tccd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.565085 (user/1000/com.apple.tccd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.565117 (user/1000/com.apple.tccd) <Notice>: service state: spawning
+2026-12-11 19:26:51.566901 (user/1000/com.apple.tccd) <Notice>: launching: event publisher
+2026-12-11 19:26:51.580235 (user/1000/com.apple.tccd [45]) <Notice>: xpcproxy_sim spawned with pid 45
+2026-12-11 19:26:51.580378 (user/1000/com.apple.tccd [45]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.580390 (user/1000/com.apple.tccd [45]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.580403 (user/1000/com.apple.biomed) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.580415 (user/1000/com.apple.biomed) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.580422 (user/1000/com.apple.biomed) <Notice>: service state: spawning
+2026-12-11 19:26:51.583834 (user/1000/com.apple.biomed) <Notice>: launching: event publisher
+2026-12-11 19:26:51.595514 (user/1000/com.apple.biomed [46]) <Notice>: xpcproxy_sim spawned with pid 46
+2026-12-11 19:26:51.595696 (user/1000/com.apple.biomed [46]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.595722 (user/1000/com.apple.biomed [46]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.595739 (user/1000/com.x86code.fpsim2host) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.595755 (user/1000/com.x86code.fpsim2host) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.595772 (user/1000/com.x86code.fpsim2host) <Notice>: service state: spawning
+2026-12-11 19:26:51.595894 (user/1000/com.x86code.fpsim2host) <Notice>: launching: speculative
+2026-12-11 19:26:51.633652 (user/1000/com.x86code.fpsim2host [47]) <Notice>: xpcproxy_sim spawned with pid 47
+2026-12-11 19:26:51.633830 (user/1000/com.x86code.fpsim2host [47]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.633850 (user/1000/com.x86code.fpsim2host [47]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.633864 (user/1000/com.apple.syslogd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.633877 (user/1000/com.apple.syslogd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.633889 (user/1000/com.apple.syslogd) <Notice>: service state: spawning
+2026-12-11 19:26:51.634020 (user/1000/com.apple.syslogd) <Notice>: launching: speculative
+2026-12-11 19:26:51.647227 (user/1000/com.apple.syslogd [48]) <Notice>: xpcproxy_sim spawned with pid 48
+2026-12-11 19:26:51.647372 (user/1000/com.apple.syslogd [48]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.647385 (user/1000/com.apple.syslogd [48]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.647399 (user/1000/com.apple.backboardd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.647412 (user/1000/com.apple.backboardd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.647420 (user/1000/com.apple.backboardd) <Notice>: service state: spawning
+2026-12-11 19:26:51.648667 (user/1000/com.apple.backboardd) <Notice>: launching: speculative
+2026-12-11 19:26:51.666983 (user/1000/com.apple.backboardd [49]) <Notice>: xpcproxy_sim spawned with pid 49
+2026-12-11 19:26:51.671270 (user/1000/com.apple.backboardd [49]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.671292 (user/1000/com.apple.backboardd [49]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.671305 (user/1000/com.x86code.prefs) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.671315 (user/1000/com.x86code.prefs) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.671324 (user/1000/com.x86code.prefs) <Notice>: service state: spawning
+2026-12-11 19:26:51.671359 (user/1000/com.x86code.prefs) <Notice>: launching: speculative
+2026-12-11 19:26:51.687279 (user/1000/com.x86code.prefs [50]) <Notice>: xpcproxy_sim spawned with pid 50
+2026-12-11 19:26:51.688432 (user/1000/com.x86code.prefs [50]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.688457 (user/1000/com.x86code.prefs [50]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.688470 (user/1000/com.x86code.iosurfaced) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.688481 (user/1000/com.x86code.iosurfaced) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.688490 (user/1000/com.x86code.iosurfaced) <Notice>: service state: spawning
+2026-12-11 19:26:51.688774 (user/1000/com.x86code.iosurfaced) <Notice>: launching: speculative
+2026-12-11 19:26:51.719625 (user/1000/com.x86code.iosurfaced [51]) <Notice>: xpcproxy_sim spawned with pid 51
+2026-12-11 19:26:51.724153 (user/1000/com.x86code.iosurfaced [51]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.724176 (user/1000/com.x86code.iosurfaced [51]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.724194 (user/1000/com.x86code.fseventsd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.724208 (user/1000/com.x86code.fseventsd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.724218 (user/1000/com.x86code.fseventsd) <Notice>: service state: spawning
+2026-12-11 19:26:51.729145 (user/1000/com.x86code.fseventsd) <Notice>: launching: speculative
+2026-12-11 19:26:51.754494 (user/1000/com.x86code.fseventsd [52]) <Notice>: xpcproxy_sim spawned with pid 52
+2026-12-11 19:26:51.756204 (user/1000/com.x86code.fseventsd [52]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.756244 (user/1000/com.x86code.fseventsd [52]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.756260 (user/1000/com.apple.dasd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.756275 (user/1000/com.apple.dasd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.756286 (user/1000/com.apple.dasd) <Notice>: service state: spawning
+2026-12-11 19:26:51.767304 (user/1000/com.apple.dasd) <Notice>: launching: event publisher
+2026-12-11 19:26:51.795400 (user/1000/com.apple.dasd [53]) <Notice>: xpcproxy_sim spawned with pid 53
+2026-12-11 19:26:51.798251 (user/1000/com.apple.dasd [53]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.798279 (user/1000/com.apple.dasd [53]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.798292 (user/1000/com.x86code.netconfig) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.798300 (user/1000/com.x86code.netconfig) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.798309 (user/1000/com.x86code.netconfig) <Notice>: service state: spawning
+2026-12-11 19:26:51.798340 (user/1000/com.x86code.netconfig) <Notice>: launching: speculative
+2026-12-11 19:26:51.840204 (user/1000/com.x86code.netconfig [54]) <Notice>: xpcproxy_sim spawned with pid 54
+2026-12-11 19:26:51.840398 (user/1000/com.x86code.netconfig [54]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.840419 (user/1000/com.x86code.netconfig [54]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.840440 (user/1000/com.apple.distnoted.xpc.daemon) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.840455 (user/1000/com.apple.distnoted.xpc.daemon) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.840464 (user/1000/com.apple.distnoted.xpc.daemon) <Notice>: service state: spawning
+2026-12-11 19:26:51.843135 (user/1000/com.apple.distnoted.xpc.daemon) <Notice>: launching: speculative
+2026-12-11 19:26:51.872992 (user/1000/com.apple.distnoted.xpc.daemon [55]) <Notice>: xpcproxy_sim spawned with pid 55
+2026-12-11 19:26:51.874500 (user/1000/com.apple.distnoted.xpc.daemon [55]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.874808 (user/1000/com.apple.distnoted.xpc.daemon [55]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.874893 (user/1000/com.apple.sleepd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.874972 (user/1000/com.apple.sleepd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.875055 (user/1000/com.apple.sleepd) <Notice>: service state: spawning
+2026-12-11 19:26:51.883199 (user/1000/com.apple.sleepd) <Notice>: launching: speculative
+2026-12-11 19:26:51.913217 (user/1000/com.apple.sleepd [56]) <Notice>: xpcproxy_sim spawned with pid 56
+2026-12-11 19:26:51.913467 (user/1000/com.apple.sleepd [56]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.913489 (user/1000/com.apple.sleepd [56]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.913502 (user/1000/com.apple.notifyd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.913513 (user/1000/com.apple.notifyd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.913521 (user/1000/com.apple.notifyd) <Notice>: service state: spawning
+2026-12-11 19:26:51.913781 (user/1000/com.apple.notifyd) <Notice>: launching: event publisher
+2026-12-11 19:26:51.946211 (user/1000/com.apple.notifyd [57]) <Notice>: xpcproxy_sim spawned with pid 57
+2026-12-11 19:26:51.946473 (user/1000/com.apple.notifyd [57]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.946493 (user/1000/com.apple.notifyd [57]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.946506 (user/1000/com.apple.configd_sim) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:51.946518 (user/1000/com.apple.configd_sim) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:51.946528 (user/1000/com.apple.configd_sim) <Notice>: service state: spawning
+2026-12-11 19:26:51.948261 (user/1000/com.apple.configd_sim) <Notice>: launching: speculative
+2026-12-11 19:26:51.967460 (user/1000/com.apple.configd_sim [58]) <Notice>: xpcproxy_sim spawned with pid 58
+2026-12-11 19:26:51.967707 (user/1000/com.apple.configd_sim [58]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:51.967727 (user/1000/com.apple.configd_sim [58]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:51.968059 (user/1000/com.apple.runningboardd [43]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968070 (user/1000/com.x86code.openurl [44]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968081 (user/1000/com.apple.tccd [45]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968118 (user/1000/com.apple.biomed [46]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968132 (user/1000/com.x86code.fpsim2host [47]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968427 (user/1000/com.apple.syslogd [48]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968447 (user/1000/com.apple.backboardd [49]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968460 (user/1000/com.x86code.prefs [50]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968476 (user/1000/com.x86code.iosurfaced [51]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968488 (user/1000/com.x86code.fseventsd [52]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968500 (user/1000/com.apple.dasd [53]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968512 (user/1000/com.x86code.netconfig [54]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968523 (user/1000/com.apple.distnoted.xpc.daemon [55]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968533 (user/1000/com.apple.sleepd [56]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968545 (user/1000/com.apple.notifyd [57]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:51.968555 (user/1000/com.apple.configd_sim [58]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:52.139701 (user/1000/com.apple.SpringBoard [42]) <Notice>: service state: running
+2026-12-11 19:26:52.139723 (user/1000/com.apple.SpringBoard [42]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:52.139737 (user/1000/com.apple.SpringBoard [42]) <Notice>: Successfully spawned SpringBoard[42] because system support
+2026-12-11 19:26:52.277285 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: service state: running
+2026-12-11 19:26:52.277309 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:52.277322 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: Successfully spawned UserEventAgent[40] because system support
+2026-12-11 19:26:52.360600 (user/1000/com.apple.biomed [46]) <Notice>: service state: running
+2026-12-11 19:26:52.360622 (user/1000/com.apple.biomed [46]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:52.360635 (user/1000/com.apple.biomed [46]) <Notice>: Successfully spawned biomed[46] because event publisher
+2026-12-11 19:26:52.464432 (user/1000/com.x86code.openurl [44]) <Notice>: service state: running
+2026-12-11 19:26:52.464454 (user/1000/com.x86code.openurl [44]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:52.464467 (user/1000/com.x86code.openurl [44]) <Notice>: Successfully spawned openurl[44] because speculative
+2026-12-11 19:26:52.563683 (user/1000/com.apple.tccd [45]) <Notice>: service state: running
+2026-12-11 19:26:52.563704 (user/1000/com.apple.tccd [45]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:52.563717 (user/1000/com.apple.tccd [45]) <Notice>: Successfully spawned tccd[45] because event publisher
+2026-12-11 19:26:52.681912 (user/1000/com.apple.dasd [53]) <Notice>: service state: running
+2026-12-11 19:26:52.681934 (user/1000/com.apple.dasd [53]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:52.681946 (user/1000/com.apple.dasd [53]) <Notice>: Successfully spawned dasd[53] because event publisher
+2026-12-11 19:26:52.688364 (user/1000/com.apple.runningboardd [43]) <Notice>: service state: running
+2026-12-11 19:26:52.688384 (user/1000/com.apple.runningboardd [43]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:52.688396 (user/1000/com.apple.runningboardd [43]) <Notice>: Successfully spawned runningboardd[43] because speculative
+2026-12-11 19:26:52.730607 (user/1000/com.apple.backboardd [49]) <Notice>: service state: running
+2026-12-11 19:26:52.730630 (user/1000/com.apple.backboardd [49]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:52.730642 (user/1000/com.apple.backboardd [49]) <Notice>: Successfully spawned backboardd[49] because speculative
+2026-12-11 19:26:52.746905 (user/1000/com.apple.syslogd [48]) <Notice>: service state: running
+2026-12-11 19:26:52.746929 (user/1000/com.apple.syslogd [48]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:52.746942 (user/1000/com.apple.syslogd [48]) <Notice>: Successfully spawned syslogd[48] because speculative
+2026-12-11 19:26:52.752520 (user/1000/com.x86code.fpsim2host [47]) <Notice>: service state: running
+2026-12-11 19:26:52.752539 (user/1000/com.x86code.fpsim2host [47]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:52.752550 (user/1000/com.x86code.fpsim2host [47]) <Notice>: Successfully spawned fpsim2host[47] because speculative
+2026-12-11 19:26:53.064568 (user/1000/com.x86code.netconfig [54]) <Notice>: service state: running
+2026-12-11 19:26:53.064590 (user/1000/com.x86code.netconfig [54]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:53.064603 (user/1000/com.x86code.netconfig [54]) <Notice>: Successfully spawned netconfig[54] because speculative
+2026-12-11 19:26:53.103665 (user/1000/com.x86code.prefs [50]) <Notice>: service state: running
+2026-12-11 19:26:53.103687 (user/1000/com.x86code.prefs [50]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:53.103699 (user/1000/com.x86code.prefs [50]) <Notice>: Successfully spawned prefs[50] because speculative
+2026-12-11 19:26:53.147468 (pid/40 [UserEventAgent]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:53.150349 (pid/40 [UserEventAgent]) <Notice>: created
+2026-12-11 19:26:53.174533 (user/1000/com.x86code.fseventsd [52]) <Notice>: service state: running
+2026-12-11 19:26:53.174555 (user/1000/com.x86code.fseventsd [52]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:53.174568 (user/1000/com.x86code.fseventsd [52]) <Notice>: Successfully spawned fseventsd[52] because speculative
+2026-12-11 19:26:53.213553 (user/1000/com.x86code.iosurfaced [51]) <Notice>: service state: running
+2026-12-11 19:26:53.213575 (user/1000/com.x86code.iosurfaced [51]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:53.213588 (user/1000/com.x86code.iosurfaced [51]) <Notice>: Successfully spawned iosurfaced[51] because speculative
+2026-12-11 19:26:53.294997 (user/1000/com.apple.configd_sim [58]) <Notice>: service state: running
+2026-12-11 19:26:53.295017 (user/1000/com.apple.configd_sim [58]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:53.295029 (user/1000/com.apple.configd_sim [58]) <Notice>: Successfully spawned configd_sim[58] because speculative
+2026-12-11 19:26:53.330694 (user/1000/com.apple.distnoted.xpc.daemon [55]) <Notice>: service state: running
+2026-12-11 19:26:53.330717 (user/1000/com.apple.distnoted.xpc.daemon [55]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:53.330731 (user/1000/com.apple.distnoted.xpc.daemon [55]) <Notice>: Successfully spawned distnoted[55] because speculative
+2026-12-11 19:26:53.361531 (user/1000/com.apple.notifyd [57]) <Notice>: service state: running
+2026-12-11 19:26:53.361555 (user/1000/com.apple.notifyd [57]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:53.361569 (user/1000/com.apple.notifyd [57]) <Notice>: Successfully spawned notifyd[57] because event publisher
+2026-12-11 19:26:53.366268 (user/1000/com.apple.sleepd [56]) <Notice>: service state: running
+2026-12-11 19:26:53.366286 (user/1000/com.apple.sleepd [56]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:53.366297 (user/1000/com.apple.sleepd [56]) <Notice>: Successfully spawned sleepd[56] because speculative
+2026-12-11 19:26:53.478168 (pid/44 [openurl]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:53.478657 (pid/44 [openurl]) <Notice>: created
+2026-12-11 19:26:53.546882 (pid/45 [tccd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:53.550182 (pid/45 [tccd]) <Notice>: created
+2026-12-11 19:26:53.564376 (pid/49 [backboardd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:53.564615 (pid/49 [backboardd]) <Notice>: created
+2026-12-11 19:26:53.598796 (pid/54 [netconfig]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:53.599022 (pid/54 [netconfig]) <Notice>: created
+2026-12-11 19:26:53.744958 (pid/43 [runningboardd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:53.745236 (pid/43 [runningboardd]) <Notice>: created
+2026-12-11 19:26:53.761702 (pid/47 [fpsim2host]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:53.761964 (pid/47 [fpsim2host]) <Notice>: created
+2026-12-11 19:26:53.806623 (pid/48 [syslogd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:53.806955 (pid/48 [syslogd]) <Notice>: created
+2026-12-11 19:26:53.852407 (pid/53 [dasd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:53.852731 (pid/53 [dasd]) <Notice>: created
+2026-12-11 19:26:53.900842 (pid/46 [exe]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:53.901024 (pid/46 [exe]) <Notice>: created
+2026-12-11 19:26:53.982926 (pid/50 [exe]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:53.991125 (pid/50 [exe]) <Notice>: created
+2026-12-11 19:26:54.029933 (user/1000/com.apple.cfprefsd.xpc.daemon) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:54.029952 (user/1000/com.apple.cfprefsd.xpc.daemon) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:54.029960 (user/1000/com.apple.cfprefsd.xpc.daemon) <Notice>: service state: spawning
+2026-12-11 19:26:54.029991 (user/1000/com.apple.cfprefsd.xpc.daemon) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:54.046193 (user/1000/com.apple.cfprefsd.xpc.daemon [65]) <Notice>: xpcproxy_sim spawned with pid 65
+2026-12-11 19:26:54.046349 (user/1000/com.apple.cfprefsd.xpc.daemon [65]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:54.046367 (user/1000/com.apple.cfprefsd.xpc.daemon [65]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:54.046481 (user/1000/com.apple.cfprefsd.xpc.daemon [65]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:54.062645 (pid/52 [fseventsd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:54.062855 (pid/52 [fseventsd]) <Notice>: created
+2026-12-11 19:26:54.091696 (pid/51 [iosurfaced]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:54.091905 (pid/51 [iosurfaced]) <Notice>: created
+2026-12-11 19:26:54.197710 (pid/58 [configd_sim]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:54.197904 (pid/58 [configd_sim]) <Notice>: created
+2026-12-11 19:26:54.226944 (pid/55 [distnoted]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:54.227149 (pid/55 [distnoted]) <Notice>: created
+2026-12-11 19:26:54.236498 (pid/57 [exe]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:54.238299 (pid/57 [exe]) <Notice>: created
+2026-12-11 19:26:54.274705 (pid/56 [sleepd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:54.275545 (pid/56 [sleepd]) <Notice>: created
+2026-12-11 19:26:54.282163 (user/1000/com.x86code.host-configd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:54.282243 (user/1000/com.x86code.host-configd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:54.282262 (user/1000/com.x86code.host-configd) <Notice>: service state: spawning
+2026-12-11 19:26:54.282297 (user/1000/com.x86code.host-configd) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:54.297817 (user/1000/com.x86code.host-configd [77]) <Notice>: xpcproxy_sim spawned with pid 77
+2026-12-11 19:26:54.302134 (user/1000/com.x86code.host-configd [77]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:54.302253 (user/1000/com.x86code.host-configd [77]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:54.302453 (user/1000/com.x86code.host-configd [77]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:54.314380 (user/1000/com.apple.syslogd [48]) <Warning>: Endpoint has been activated through legacy launch(3) APIs. Please switch to XPC or bootstrap_check_in(): com.apple.system.logger
+2026-12-11 19:26:54.422897 (user/1000/com.apple.cfprefsd.xpc.daemon [65]) <Notice>: service state: running
+2026-12-11 19:26:54.422919 (user/1000/com.apple.cfprefsd.xpc.daemon [65]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:54.422935 (user/1000/com.apple.cfprefsd.xpc.daemon [65]) <Notice>: Successfully spawned cfprefsd[65] because ipc (mach)
+2026-12-11 19:26:54.596602 (user/1000/com.apple.nsurlsessiond) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:54.596685 (user/1000/com.apple.nsurlsessiond) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:54.596693 (user/1000/com.apple.nsurlsessiond) <Notice>: service state: spawning
+2026-12-11 19:26:54.597002 (user/1000/com.apple.nsurlsessiond) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:54.613480 (user/1000/com.apple.nsurlsessiond [113]) <Notice>: xpcproxy_sim spawned with pid 113
+2026-12-11 19:26:54.615622 (user/1000/com.apple.nsurlsessiond [113]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:54.616004 (user/1000/com.apple.nsurlsessiond [113]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:54.618421 (user/1000/com.apple.nsurlsessiond [113]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:54.720722 (user/1000/com.x86code.host-configd [77]) <Notice>: service state: running
+2026-12-11 19:26:54.720929 (user/1000/com.x86code.host-configd [77]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:54.720943 (user/1000/com.x86code.host-configd [77]) <Notice>: Successfully spawned configd_sim[77] because ipc (mach)
+2026-12-11 19:26:54.782727 (pid/65 [cfprefsd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:54.782952 (pid/65 [cfprefsd]) <Notice>: created
+2026-12-11 19:26:54.936958 (user/1000/com.apple.nsurlsessiond [113]) <Notice>: service state: running
+2026-12-11 19:26:54.936982 (user/1000/com.apple.nsurlsessiond [113]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:54.936994 (user/1000/com.apple.nsurlsessiond [113]) <Notice>: Successfully spawned nsurlsessiond[113] because ipc (mach)
+2026-12-11 19:26:54.964542 (user/1000/com.apple.runningboardd [43]) <Notice>: job state = running
+2026-12-11 19:26:54.983450 (user/1000/com.apple.lsd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:54.983548 (user/1000/com.apple.lsd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:54.983619 (user/1000/com.apple.lsd) <Notice>: service state: spawning
+2026-12-11 19:26:54.985734 (user/1000/com.apple.lsd) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:54.998330 (user/1000/com.apple.lsd [127]) <Notice>: xpcproxy_sim spawned with pid 127
+2026-12-11 19:26:54.998935 (user/1000/com.apple.lsd [127]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:54.998962 (user/1000/com.apple.lsd [127]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:55.004531 (user/1000/com.apple.lsd [127]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:55.004556 (pid/50 [exe]) <Notice>: shutting down
+2026-12-11 19:26:55.004575 (pid/50 [exe]) <Notice>: cleaning up
+2026-12-11 19:26:55.018982 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:26:55.019444 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:26:55.019676 (user/1000/com.x86code.prefs [50]) <Notice>: exited due to exit(0), ran for 18446738778079ms
+2026-12-11 19:26:55.019697 (user/1000/com.x86code.prefs [50]) <Notice>: service state: exited
+2026-12-11 19:26:55.019710 (user/1000/com.x86code.prefs [50]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:26:55.019718 (user/1000) <Notice>: service inactive: com.x86code.prefs
+2026-12-11 19:26:55.019728 (user/1000/com.x86code.prefs [50]) <Notice>: service state: not running
+2026-12-11 19:26:55.019840 (system) <Notice>: removing child: pid/50
+2026-12-11 19:26:55.062855 (pid/77 [configd_sim]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:55.063080 (pid/77 [configd_sim]) <Notice>: created
+2026-12-11 19:26:55.146652 (user/1000/com.apple.backboardd [49]) <Notice>: job state = running
+2026-12-11 19:26:55.207085 (user/1000/com.apple.biomed [46]) <Notice>: job state = running
+2026-12-11 19:26:55.231069 (user/1000/com.apple.sleepd [56]) <Notice>: job state = running
+2026-12-11 19:26:55.323618 (pid/54 [netconfig]) <Notice>: shutting down
+2026-12-11 19:26:55.323893 (pid/54 [netconfig]) <Notice>: cleaning up
+2026-12-11 19:26:55.324448 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:26:55.324469 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:26:55.324705 (user/1000/com.x86code.netconfig [54]) <Notice>: exited due to exit(0), ran for 18446738777959ms
+2026-12-11 19:26:55.324721 (user/1000/com.x86code.netconfig [54]) <Notice>: service state: exited
+2026-12-11 19:26:55.324732 (user/1000/com.x86code.netconfig [54]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:26:55.324741 (user/1000) <Notice>: service inactive: com.x86code.netconfig
+2026-12-11 19:26:55.324751 (user/1000/com.x86code.netconfig [54]) <Notice>: service state: not running
+2026-12-11 19:26:55.324848 (system) <Notice>: removing child: pid/54
+2026-12-11 19:26:55.355785 (user/1000/com.apple.ids_simd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:55.355817 (user/1000/com.apple.ids_simd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:55.355826 (user/1000/com.apple.ids_simd) <Notice>: service state: spawning
+2026-12-11 19:26:55.356077 (user/1000/com.apple.ids_simd) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:55.364070 (user/1000/com.apple.ids_simd [141]) <Notice>: xpcproxy_sim spawned with pid 141
+2026-12-11 19:26:55.365012 (user/1000/com.apple.ids_simd [141]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:55.365480 (user/1000/com.apple.ids_simd [141]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:55.365903 (user/1000/com.apple.ids_simd [141]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:55.367599 (user/1000/com.apple.lsd [127]) <Notice>: service state: running
+2026-12-11 19:26:55.367723 (user/1000/com.apple.lsd [127]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:55.367806 (user/1000/com.apple.lsd [127]) <Notice>: Successfully spawned lsd[127] because ipc (mach)
+2026-12-11 19:26:55.397254 (pid/113 [nsurlsessiond]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:55.397459 (pid/113 [nsurlsessiond]) <Notice>: created
+2026-12-11 19:26:55.743443 (user/1000/com.apple.containermanagerd.system) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:55.743459 (user/1000/com.apple.containermanagerd.system) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:55.743468 (user/1000/com.apple.containermanagerd.system) <Notice>: service state: spawning
+2026-12-11 19:26:55.743497 (user/1000/com.apple.containermanagerd.system) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:55.762649 (user/1000/com.apple.containermanagerd.system [155]) <Notice>: xpcproxy_sim spawned with pid 155
+2026-12-11 19:26:55.764174 (user/1000/com.apple.containermanagerd.system [155]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:55.764196 (user/1000/com.apple.containermanagerd.system [155]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:55.764313 (user/1000/com.apple.containermanagerd.system [155]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:55.771677 (pid/127 [lsd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:55.779152 (pid/127 [lsd]) <Notice>: created
+2026-12-11 19:26:55.832401 (user/1000/com.apple.locationd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:55.833383 (user/1000/com.apple.locationd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:55.833519 (user/1000/com.apple.locationd) <Notice>: service state: spawning
+2026-12-11 19:26:55.836209 (user/1000/com.apple.locationd) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:55.844382 (user/1000/com.apple.locationd [156]) <Notice>: xpcproxy_sim spawned with pid 156
+2026-12-11 19:26:55.844856 (user/1000/com.apple.locationd [156]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:55.844950 (user/1000/com.apple.locationd [156]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:55.845173 (user/1000/com.apple.locationd [156]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:55.845823 (user/1000/com.apple.ids_simd [141]) <Notice>: service state: running
+2026-12-11 19:26:55.845911 (user/1000/com.apple.ids_simd [141]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:55.845986 (user/1000/com.apple.ids_simd [141]) <Notice>: Successfully spawned ids_simd[141] because ipc (mach)
+2026-12-11 19:26:55.885818 (pid/42 [exe]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:55.886013 (pid/42 [exe]) <Notice>: created
+2026-12-11 19:26:56.182341 (pid/141 [ids_simd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:56.182747 (pid/141 [ids_simd]) <Notice>: created
+2026-12-11 19:26:56.193705 (user/1000/com.apple.containermanagerd.system [155]) <Notice>: service state: running
+2026-12-11 19:26:56.193815 (user/1000/com.apple.containermanagerd.system [155]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:56.193829 (user/1000/com.apple.containermanagerd.system [155]) <Notice>: Successfully spawned containermanagerd_system[155] because ipc (mach)
+2026-12-11 19:26:56.251955 (user/1000/com.apple.WebBookmarks.webbookmarksd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:56.251983 (user/1000/com.apple.WebBookmarks.webbookmarksd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:56.251992 (user/1000/com.apple.WebBookmarks.webbookmarksd) <Notice>: service state: spawning
+2026-12-11 19:26:56.252843 (user/1000/com.apple.WebBookmarks.webbookmarksd) <Notice>: launching: xpc event
+2026-12-11 19:26:56.260224 (user/1000/com.apple.WebBookmarks.webbookmarksd [167]) <Notice>: xpcproxy_sim spawned with pid 167
+2026-12-11 19:26:56.260509 (user/1000/com.apple.WebBookmarks.webbookmarksd [167]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:56.260533 (user/1000/com.apple.WebBookmarks.webbookmarksd [167]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:56.260671 (user/1000/com.apple.WebBookmarks.webbookmarksd [167]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:56.262741 (user/1000/com.apple.locationd [156]) <Notice>: service state: running
+2026-12-11 19:26:56.262762 (user/1000/com.apple.locationd [156]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:56.262776 (user/1000/com.apple.locationd [156]) <Notice>: Successfully spawned locationd[156] because ipc (mach)
+2026-12-11 19:26:56.273147 (user/1000/com.apple.assistant_cdmd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:56.273168 (user/1000/com.apple.assistant_cdmd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:56.273176 (user/1000/com.apple.assistant_cdmd) <Notice>: service state: spawning
+2026-12-11 19:26:56.273949 (user/1000/com.apple.assistant_cdmd) <Notice>: launching: xpc event
+2026-12-11 19:26:56.327723 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: xpcproxy_sim spawned with pid 169
+2026-12-11 19:26:56.328347 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:56.328486 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:56.328765 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:56.342016 (user/1000/com.apple.appleaccountd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:56.342035 (user/1000/com.apple.appleaccountd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:56.342043 (user/1000/com.apple.appleaccountd) <Notice>: service state: spawning
+2026-12-11 19:26:56.360836 (user/1000/com.apple.appleaccountd) <Notice>: launching: xpc event
+2026-12-11 19:26:56.380197 (user/1000/com.apple.appleaccountd [171]) <Notice>: xpcproxy_sim spawned with pid 171
+2026-12-11 19:26:56.380377 (user/1000/com.apple.appleaccountd [171]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:56.380395 (user/1000/com.apple.appleaccountd [171]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:56.380527 (user/1000/com.apple.appleaccountd [171]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:56.516755 (user/1000/com.apple.followupd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:56.516782 (user/1000/com.apple.followupd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:56.516793 (user/1000/com.apple.followupd) <Notice>: service state: spawning
+2026-12-11 19:26:56.527819 (user/1000/com.apple.followupd) <Notice>: launching: xpc event
+2026-12-11 19:26:56.545823 (user/1000/com.apple.followupd [173]) <Notice>: xpcproxy_sim spawned with pid 173
+2026-12-11 19:26:56.548009 (user/1000/com.apple.followupd [173]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:56.548129 (user/1000/com.apple.followupd [173]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:56.548371 (user/1000/com.apple.followupd [173]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:56.559288 <Notice>: Remove subscription with token 208
+2026-12-11 19:26:56.560947 (pid/155 [containermanage]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:56.561177 (pid/155 [containermanage]) <Notice>: created
+2026-12-11 19:26:56.595193 (user/1000/com.apple.akd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:56.595219 (user/1000/com.apple.akd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:56.595229 (user/1000/com.apple.akd) <Notice>: service state: spawning
+2026-12-11 19:26:56.619451 (user/1000/com.apple.akd) <Notice>: launching: xpc event
+2026-12-11 19:26:56.649307 (user/1000/com.apple.akd [175]) <Notice>: xpcproxy_sim spawned with pid 175
+2026-12-11 19:26:56.651426 (user/1000/com.apple.akd [175]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:56.651448 (user/1000/com.apple.akd [175]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:56.651807 (user/1000/com.apple.akd [175]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:56.686193 (user/1000/com.apple.SafariBookmarksSyncAgent) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:56.686215 (user/1000/com.apple.SafariBookmarksSyncAgent) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:56.686226 (user/1000/com.apple.SafariBookmarksSyncAgent) <Notice>: service state: spawning
+2026-12-11 19:26:56.688709 (user/1000/com.apple.SafariBookmarksSyncAgent) <Notice>: launching: xpc event
+2026-12-11 19:26:56.733220 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: xpcproxy_sim spawned with pid 177
+2026-12-11 19:26:56.748226 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:56.748252 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:56.748383 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:57.014278 (user/1000/com.apple.followupd [173]) <Notice>: service state: running
+2026-12-11 19:26:57.014302 (user/1000/com.apple.followupd [173]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:57.014316 (user/1000/com.apple.followupd [173]) <Notice>: Successfully spawned followupd[173] because xpc event
+2026-12-11 19:26:57.051287 (user/1000/com.apple.WebBookmarks.webbookmarksd [167]) <Notice>: service state: running
+2026-12-11 19:26:57.051313 (user/1000/com.apple.WebBookmarks.webbookmarksd [167]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:57.051327 (user/1000/com.apple.WebBookmarks.webbookmarksd [167]) <Notice>: Successfully spawned webbookmarksd[167] because xpc event
+2026-12-11 19:26:57.083029 (user/1000/com.apple.appleaccountd [171]) <Notice>: service state: running
+2026-12-11 19:26:57.083054 (user/1000/com.apple.appleaccountd [171]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:57.083067 (user/1000/com.apple.appleaccountd [171]) <Notice>: Successfully spawned appleaccountd[171] because xpc event
+2026-12-11 19:26:57.097949 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: service state: running
+2026-12-11 19:26:57.097970 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:57.097983 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: Successfully spawned assistant_cdmd[169] because xpc event
+2026-12-11 19:26:57.143359 (pid/156 [exe]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:57.145561 (pid/156 [exe]) <Notice>: created
+2026-12-11 19:26:57.170319 (user/1000/com.apple.mobileassetd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:57.170346 (user/1000/com.apple.mobileassetd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:57.170355 (user/1000/com.apple.mobileassetd) <Notice>: service state: spawning
+2026-12-11 19:26:57.170811 (user/1000/com.apple.mobileassetd) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:57.189909 (user/1000/com.apple.mobileassetd [185]) <Notice>: xpcproxy_sim spawned with pid 185
+2026-12-11 19:26:57.193169 (user/1000/com.apple.mobileassetd [185]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:57.193193 (user/1000/com.apple.mobileassetd [185]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:57.193319 (user/1000/com.apple.mobileassetd [185]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:57.266792 (user/1000/com.apple.containermanagerd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:57.266818 (user/1000/com.apple.containermanagerd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:57.266827 (user/1000/com.apple.containermanagerd) <Notice>: service state: spawning
+2026-12-11 19:26:57.266861 (user/1000/com.apple.containermanagerd) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:57.296062 (user/1000/com.apple.containermanagerd [187]) <Notice>: xpcproxy_sim spawned with pid 187
+2026-12-11 19:26:57.300151 (user/1000/com.apple.containermanagerd [187]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:57.300175 (user/1000/com.apple.containermanagerd [187]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:57.300286 (user/1000/com.apple.containermanagerd [187]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:57.405343 (user/1000/com.apple.akd [175]) <Notice>: service state: running
+2026-12-11 19:26:57.405369 (user/1000/com.apple.akd [175]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:57.405381 (user/1000/com.apple.akd [175]) <Notice>: Successfully spawned akd[175] because xpc event
+2026-12-11 19:26:57.408886 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: service state: running
+2026-12-11 19:26:57.408905 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:57.408917 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: Successfully spawned SafariBookmarksSyncAgent[177] because xpc event
+2026-12-11 19:26:57.682845 (user/1000/com.apple.mobileassetd [185]) <Notice>: service state: running
+2026-12-11 19:26:57.682866 (user/1000/com.apple.mobileassetd [185]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:57.682879 (user/1000/com.apple.mobileassetd [185]) <Notice>: Successfully spawned mobileassetd[185] because ipc (mach)
+2026-12-11 19:26:57.702302 (pid/173 [followupd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:57.704136 (pid/173 [followupd]) <Notice>: created
+2026-12-11 19:26:58.045894 (user/1000/com.apple.usernotificationsd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:58.045913 (user/1000/com.apple.usernotificationsd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:58.045921 (user/1000/com.apple.usernotificationsd) <Notice>: service state: spawning
+2026-12-11 19:26:58.061078 (user/1000/com.apple.usernotificationsd) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:58.077179 (user/1000/com.apple.usernotificationsd [196]) <Notice>: xpcproxy_sim spawned with pid 196
+2026-12-11 19:26:58.077561 (user/1000/com.apple.usernotificationsd [196]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:58.077589 (user/1000/com.apple.usernotificationsd [196]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:58.077721 (user/1000/com.apple.usernotificationsd [196]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:58.198324 (pid/171 [appleaccountd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:58.198632 (pid/171 [appleaccountd]) <Notice>: created
+2026-12-11 19:26:58.201151 <Notice>: Remove subscription with token 304
+2026-12-11 19:26:58.234710 (pid/169 [assistant_cdmd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:58.238807 (pid/169 [assistant_cdmd]) <Notice>: created
+2026-12-11 19:26:58.272723 (pid/175 [akd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:58.275628 (pid/175 [akd]) <Notice>: created
+2026-12-11 19:26:58.303636 (user/1000/com.apple.containermanagerd [187]) <Notice>: service state: running
+2026-12-11 19:26:58.304010 (user/1000/com.apple.containermanagerd [187]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:58.304023 (user/1000/com.apple.containermanagerd [187]) <Notice>: Successfully spawned containermanagerd[187] because ipc (mach)
+2026-12-11 19:26:58.421896 (user/1000/com.apple.chronod) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:58.421916 (user/1000/com.apple.chronod) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:58.421925 (user/1000/com.apple.chronod) <Notice>: service state: spawning
+2026-12-11 19:26:58.441728 (user/1000/com.apple.chronod) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:58.475741 (user/1000/com.apple.chronod [206]) <Notice>: xpcproxy_sim spawned with pid 206
+2026-12-11 19:26:58.479511 (user/1000/com.apple.chronod [206]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:58.479627 (user/1000/com.apple.chronod [206]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:58.480333 (user/1000/com.apple.chronod [206]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:58.536359 (user/1000) <Warning>: failed activation: name = com.apple.private.alloy.location.motion-idswake, flags = 0x0, requestor = exe[156], error = 1: Operation not permitted
+2026-12-11 19:26:58.567488 (user/1000/com.apple.SpringBoard [42]) <Notice>: job state = running
+2026-12-11 19:26:58.715388 (pid/187 [containermanage]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:58.716604 (pid/187 [containermanage]) <Notice>: created
+2026-12-11 19:26:58.801411 (user/1000/com.apple.usernotificationsd [196]) <Notice>: service state: running
+2026-12-11 19:26:58.801437 (user/1000/com.apple.usernotificationsd [196]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:58.801450 (user/1000/com.apple.usernotificationsd [196]) <Notice>: Successfully spawned usernotificationsd[196] because ipc (mach)
+2026-12-11 19:26:58.913405 (user/1000/com.apple.managedconfiguration.profiled) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:58.913452 (user/1000/com.apple.managedconfiguration.profiled) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:58.913461 (user/1000/com.apple.managedconfiguration.profiled) <Notice>: service state: spawning
+2026-12-11 19:26:58.915313 (user/1000/com.apple.managedconfiguration.profiled) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:58.980238 (user/1000/com.apple.managedconfiguration.profiled [219]) <Notice>: xpcproxy_sim spawned with pid 219
+2026-12-11 19:26:58.980447 (user/1000/com.apple.managedconfiguration.profiled [219]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:58.980545 (user/1000/com.apple.managedconfiguration.profiled [219]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:58.983274 (user/1000/com.apple.managedconfiguration.profiled [219]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:59.050927 (pid/185 [mobileassetd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:26:59.051167 (pid/185 [mobileassetd]) <Notice>: created
+2026-12-11 19:26:59.051336 (user/1000/com.apple.accountsd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:59.051357 (user/1000/com.apple.accountsd) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:59.051366 (user/1000/com.apple.accountsd) <Notice>: service state: spawning
+2026-12-11 19:26:59.051613 (user/1000/com.apple.accountsd) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:59.092228 (user/1000/com.apple.accountsd [221]) <Notice>: xpcproxy_sim spawned with pid 221
+2026-12-11 19:26:59.095166 (user/1000/com.apple.accountsd [221]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:59.095189 (user/1000/com.apple.accountsd [221]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:59.095468 (user/1000/com.apple.accountsd [221]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:59.158251 (pid/49 [backboardd]) <Notice>: uncorking domain
+2026-12-11 19:26:59.179411 (user/1000/com.apple.geod) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:26:59.187877 (user/1000/com.apple.geod) <Notice>: service state: spawn scheduled
+2026-12-11 19:26:59.197148 (user/1000/com.apple.geod) <Notice>: service state: spawning
+2026-12-11 19:26:59.207068 (user/1000/com.apple.geod) <Notice>: launching: ipc (mach)
+2026-12-11 19:26:59.276601 (user/1000/com.apple.geod [246]) <Notice>: xpcproxy_sim spawned with pid 246
+2026-12-11 19:26:59.337773 (user/1000/com.apple.geod [246]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:26:59.373141 (user/1000/com.apple.geod [246]) <Notice>: service state: xpcproxy
+2026-12-11 19:26:59.375214 (user/1000/com.apple.geod [246]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:26:59.385382 <Notice>: Remove subscription with token 285
+2026-12-11 19:26:59.419300 (user/1000/com.apple.chronod [206]) <Notice>: service state: running
+2026-12-11 19:26:59.431321 (user/1000/com.apple.chronod [206]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:26:59.431343 (user/1000/com.apple.chronod [206]) <Notice>: Successfully spawned chronod[206] because ipc (mach)
+2026-12-11 19:27:00.019830 <Notice>: Remove subscription with token 284
+2026-12-11 19:27:00.033569 (user/1000/com.apple.accountsd [221]) <Notice>: service state: running
+2026-12-11 19:27:00.034161 (user/1000/com.apple.accountsd [221]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:00.034178 (user/1000/com.apple.accountsd [221]) <Notice>: Successfully spawned accountsd[221] because ipc (mach)
+2026-12-11 19:27:00.113926 (user/1000/com.apple.managedconfiguration.profiled [219]) <Notice>: service state: running
+2026-12-11 19:27:00.113952 (user/1000/com.apple.managedconfiguration.profiled [219]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:00.113965 (user/1000/com.apple.managedconfiguration.profiled [219]) <Notice>: Successfully spawned profiled[219] because ipc (mach)
+2026-12-11 19:27:00.159647 (pid/167 [webbookmarksd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:00.162174 (pid/167 [webbookmarksd]) <Notice>: created
+2026-12-11 19:27:00.163954 (user/1000/com.apple.geod [246]) <Notice>: service state: running
+2026-12-11 19:27:00.163974 (user/1000/com.apple.geod [246]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:00.163987 (user/1000/com.apple.geod [246]) <Notice>: Successfully spawned geod[246] because ipc (mach)
+2026-12-11 19:27:00.167780 (com.apple.GeoServices.MapsOfflineServices) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.170135 (com.apple.GeoServices.MapsOfflineServices) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.170159 (user/1000/com.apple.GeoServices.MapsOfflineServices) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.170173 (user/1000/com.apple.GeoServices.MapsOfflineServices) <Notice>: draining messages from com.apple.GeoServices.MapsOfflineServices
+2026-12-11 19:27:00.170226 (com.apple.MobileAsset.ManifestStorageService) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.170232 (com.apple.MobileAsset.ManifestStorageService) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.170245 (user/1000/com.apple.MobileAsset.ManifestStorageService) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.170262 (user/1000/com.apple.MobileAsset.ManifestStorageService) <Notice>: draining messages from com.apple.MobileAsset.ManifestStorageService
+2026-12-11 19:27:00.170296 (com.apple.MobileInstallationHelperService) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.170302 (com.apple.MobileInstallationHelperService) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.170315 (user/1000/com.apple.MobileInstallationHelperService) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.170329 (user/1000/com.apple.MobileInstallationHelperService) <Notice>: draining messages from com.apple.MobileInstallationHelperService
+2026-12-11 19:27:00.170388 (com.apple.TrustedPeersHelper) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.170393 (com.apple.TrustedPeersHelper) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.170406 (user/1000/com.apple.TrustedPeersHelper) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.170420 (user/1000/com.apple.TrustedPeersHelper) <Notice>: draining messages from com.apple.TrustedPeersHelper
+2026-12-11 19:27:00.170454 (com.apple.accessibility.mediaaccessibilityd) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.170461 (com.apple.accessibility.mediaaccessibilityd) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.170476 (user/1000/com.apple.accessibility.mediaaccessibilityd) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.170489 (user/1000/com.apple.accessibility.mediaaccessibilityd) <Notice>: draining messages from com.apple.accessibility.mediaaccessibilityd
+2026-12-11 19:27:00.170548 (com.apple.datamigrator) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.170554 (com.apple.datamigrator) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.170568 (user/1000/com.apple.datamigrator) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.170582 (user/1000/com.apple.datamigrator) <Notice>: draining messages from com.apple.datamigrator
+2026-12-11 19:27:00.170613 (com.apple.datamigratorhelper) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.170619 (com.apple.datamigratorhelper) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.170632 (user/1000/com.apple.datamigratorhelper) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.170646 (user/1000/com.apple.datamigratorhelper) <Notice>: draining messages from com.apple.datamigratorhelper
+2026-12-11 19:27:00.170695 (com.apple.migrationpluginwrapper) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.170701 (com.apple.migrationpluginwrapper) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.170715 (user/1000/com.apple.migrationpluginwrapper) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.170726 (user/1000/com.apple.migrationpluginwrapper) <Notice>: draining messages from com.apple.migrationpluginwrapper
+2026-12-11 19:27:00.170775 (com.apple.tonelibraryd) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.170781 (com.apple.tonelibraryd) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.170794 (user/1000/com.apple.tonelibraryd) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.170808 (user/1000/com.apple.tonelibraryd) <Notice>: draining messages from com.apple.tonelibraryd
+2026-12-11 19:27:00.170823 (pid/49 [backboardd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceUserNotificationsXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:00.170830 (pid/49 [backboardd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceBTDiscoveryXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:00.170837 (pid/49 [backboardd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceSharedConfigurationXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:00.170844 (pid/49 [backboardd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceIdentityXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:00.170851 (pid/49 [backboardd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceHelperXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:00.170859 (pid/49 [backboardd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEraseXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:00.170867 (pid/49 [backboardd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEmergencyCallInfoPublisherXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:00.174120 <Notice>: Flushed 42 logs [limit: 20]
+2026-12-11 19:27:00.194000 (pid/196 [exe]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:00.194381 (pid/196 [exe]) <Notice>: created
+2026-12-11 19:27:00.239302 (pid/177 [SafariBookmarks]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:00.242443 (pid/177 [SafariBookmarks]) <Notice>: created
+2026-12-11 19:27:00.544519 (user/1000/com.apple.datamigrator) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:00.544539 (user/1000/com.apple.datamigrator) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:00.544548 (user/1000/com.apple.datamigrator) <Notice>: service state: spawning
+2026-12-11 19:27:00.544571 (user/1000/com.apple.datamigrator) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:00.566989 (user/1000/com.apple.datamigrator [296]) <Notice>: xpcproxy_sim spawned with pid 296
+2026-12-11 19:27:00.569450 (user/1000/com.apple.datamigrator [296]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:00.569552 (user/1000/com.apple.datamigrator [296]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:00.577428 (user/1000/com.apple.datamigrator [296]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:00.649825 (com.apple.NeighborhoodActivityConduitService) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.649838 (com.apple.NeighborhoodActivityConduitService) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.649856 (user/1000/com.apple.NeighborhoodActivityConduitService) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.649874 (user/1000/com.apple.NeighborhoodActivityConduitService) <Notice>: draining messages from com.apple.NeighborhoodActivityConduitService
+2026-12-11 19:27:00.649993 (com.apple.siri.context.service) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.649999 (com.apple.siri.context.service) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.650012 (user/1000/com.apple.siri.context.service) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.650026 (user/1000/com.apple.siri.context.service) <Notice>: draining messages from com.apple.siri.context.service
+2026-12-11 19:27:00.668303 (com.apple.siri.acousticsignature) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.668319 (com.apple.siri.acousticsignature) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.668337 (user/1000/com.apple.siri.acousticsignature) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.668355 (user/1000/com.apple.siri.acousticsignature) <Notice>: draining messages from com.apple.siri.acousticsignature
+2026-12-11 19:27:00.668557 (com.apple.ctcategories.service) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.668564 (com.apple.ctcategories.service) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.668578 (user/1000/com.apple.ctcategories.service) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.668590 (user/1000/com.apple.ctcategories.service) <Notice>: draining messages from com.apple.ctcategories.service
+2026-12-11 19:27:00.673640 (com.apple.CallKit.CallDirectory) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:00.673653 (com.apple.CallKit.CallDirectory) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:00.673667 (user/1000/com.apple.CallKit.CallDirectory) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:00.673678 (user/1000/com.apple.CallKit.CallDirectory) <Notice>: draining messages from com.apple.CallKit.CallDirectory
+2026-12-11 19:27:00.694152 (pid/221 [accountsd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:00.697462 (pid/221 [accountsd]) <Notice>: created
+2026-12-11 19:27:00.739677 (user/1000/com.apple.apsd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:00.739697 (user/1000/com.apple.apsd) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:00.739706 (user/1000/com.apple.apsd) <Notice>: service state: spawning
+2026-12-11 19:27:00.740438 (user/1000/com.apple.apsd) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:00.760500 (user/1000/com.apple.apsd [306]) <Notice>: xpcproxy_sim spawned with pid 306
+2026-12-11 19:27:00.761169 (user/1000/com.apple.apsd [306]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:00.761192 (user/1000/com.apple.apsd [306]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:00.761333 (user/1000/com.apple.apsd [306]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:00.782069 (pid/246 [geod]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:00.788039 (pid/246 [geod]) <Notice>: created
+2026-12-11 19:27:01.034760 (user/1000/com.apple.akd [175]) <Notice>: job state = running
+2026-12-11 19:27:01.334948 (user/1000/com.apple.datamigrator [296]) <Notice>: service state: running
+2026-12-11 19:27:01.334970 (user/1000/com.apple.datamigrator [296]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:01.334985 (user/1000/com.apple.datamigrator [296]) <Notice>: Successfully spawned datamigrator[296] because ipc (mach)
+2026-12-11 19:27:01.392435 (pid/206 [chronod]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:01.393646 (pid/206 [chronod]) <Notice>: created
+2026-12-11 19:27:01.417860 (user/1000/com.apple.usernotificationsd [196]) <Notice>: job state = running
+2026-12-11 19:27:01.441384 (pid/219 [profiled]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:01.445120 (pid/219 [profiled]) <Notice>: created
+2026-12-11 19:27:01.486511 (user/1000/com.apple.mobileassetd [185]) <Notice>: job state = running
+2026-12-11 19:27:01.615529 (user/1000/com.apple.apsd [306]) <Notice>: service state: running
+2026-12-11 19:27:01.615552 (user/1000/com.apple.apsd [306]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:01.615567 (user/1000/com.apple.apsd [306]) <Notice>: Successfully spawned apsd[306] because ipc (mach)
+2026-12-11 19:27:01.666629 <Notice>: Remove subscription with token 349
+2026-12-11 19:27:01.668522 (pid/221 [accountsd]) <Notice>: uncorking domain
+2026-12-11 19:27:01.745307 (user/1000) <Warning>: failed activation: name = com.apple.private.alloy.accountssync-idswake, flags = 0x0, requestor = accountsd[221], error = 1: Operation not permitted
+2026-12-11 19:27:01.822812 (com.apple.accounts.dom) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:01.822832 (com.apple.accounts.dom) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:01.822847 (user/1000/com.apple.accounts.dom) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:01.822863 (user/1000/com.apple.accounts.dom) <Notice>: draining messages from com.apple.accounts.dom
+2026-12-11 19:27:01.877415 (user/1000/com.apple.assistantd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:01.877442 (user/1000/com.apple.assistantd) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:01.877451 (user/1000/com.apple.assistantd) <Notice>: service state: spawning
+2026-12-11 19:27:01.925664 (user/1000/com.apple.assistantd) <Notice>: launching: xpc event
+2026-12-11 19:27:01.953496 (user/1000/com.apple.assistantd [347]) <Notice>: xpcproxy_sim spawned with pid 347
+2026-12-11 19:27:01.954658 (user/1000/com.apple.assistantd [347]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:01.954682 (user/1000/com.apple.assistantd [347]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:01.954812 (user/1000/com.apple.assistantd [347]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:02.036353 (user/1000/com.apple.cloudd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:02.036376 (user/1000/com.apple.cloudd) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:02.036385 (user/1000/com.apple.cloudd) <Notice>: service state: spawning
+2026-12-11 19:27:02.042005 (user/1000/com.apple.cloudd) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:02.076223 (user/1000/com.apple.cloudd [360]) <Notice>: xpcproxy_sim spawned with pid 360
+2026-12-11 19:27:02.077462 (user/1000/com.apple.cloudd [360]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:02.077561 (user/1000/com.apple.cloudd [360]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:02.082161 (user/1000/com.apple.cloudd [360]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:02.095303 (pid/296 [exe]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:02.116150 (pid/296 [exe]) <Notice>: created
+2026-12-11 19:27:02.141153 (user/1000/com.apple.nanoregistryd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:02.142004 (user/1000/com.apple.nanoregistryd) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:02.142087 (user/1000/com.apple.nanoregistryd) <Notice>: service state: spawning
+2026-12-11 19:27:02.150554 (user/1000/com.apple.nanoregistryd) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:02.166803 (user/1000/com.apple.nanoregistryd [361]) <Notice>: xpcproxy_sim spawned with pid 361
+2026-12-11 19:27:02.167553 (user/1000/com.apple.nanoregistryd [361]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:02.167660 (user/1000/com.apple.nanoregistryd [361]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:02.167871 (user/1000/com.apple.nanoregistryd [361]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:02.194447 <Notice>: Remove subscription with token 332
+2026-12-11 19:27:02.260549 (pid/306 [exe]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:02.260922 (pid/306 [exe]) <Notice>: created
+2026-12-11 19:27:02.360049 (pid/296 [exe]) <Notice>: uncorking domain
+2026-12-11 19:27:02.472687 (user/1000/com.apple.trustd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:02.472879 (user/1000/com.apple.trustd) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:02.472888 (user/1000/com.apple.trustd) <Notice>: service state: spawning
+2026-12-11 19:27:02.472924 (user/1000/com.apple.trustd) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:02.523499 (user/1000/com.apple.trustd [368]) <Notice>: xpcproxy_sim spawned with pid 368
+2026-12-11 19:27:02.524435 (user/1000/com.apple.trustd [368]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:02.525194 (user/1000/com.apple.trustd [368]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:02.525337 (user/1000/com.apple.trustd [368]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:02.647137 (user/1000/com.apple.nanoregistryd [361]) <Notice>: service state: running
+2026-12-11 19:27:02.647162 (user/1000/com.apple.nanoregistryd [361]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:02.647177 (user/1000/com.apple.nanoregistryd [361]) <Notice>: Successfully spawned nanoregistryd[361] because ipc (mach)
+2026-12-11 19:27:02.827791 (user/1000/com.apple.cloudd [360]) <Notice>: service state: running
+2026-12-11 19:27:02.827818 (user/1000/com.apple.cloudd [360]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:02.827832 (user/1000/com.apple.cloudd [360]) <Notice>: Successfully spawned cloudd[360] because ipc (mach)
+2026-12-11 19:27:03.026381 (user/1000/com.apple.assistantd [347]) <Notice>: service state: running
+2026-12-11 19:27:03.026509 (user/1000/com.apple.assistantd [347]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:03.026584 (user/1000/com.apple.assistantd [347]) <Notice>: Successfully spawned assistantd[347] because xpc event
+2026-12-11 19:27:03.121388 (user/1000/com.apple.chronod [206]) <Notice>: job state = running
+2026-12-11 19:27:03.169169 (user/1000/com.apple.securityd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:03.169191 (user/1000/com.apple.securityd) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:03.169200 (user/1000/com.apple.securityd) <Notice>: service state: spawning
+2026-12-11 19:27:03.176437 (user/1000/com.apple.securityd) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:03.226906 (user/1000/com.apple.securityd [376]) <Notice>: xpcproxy_sim spawned with pid 376
+2026-12-11 19:27:03.230488 (user/1000/com.apple.securityd [376]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:03.230509 (user/1000/com.apple.securityd [376]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:03.230633 (user/1000/com.apple.securityd [376]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:03.240440 (user/1000/com.apple.trustd [368]) <Notice>: service state: running
+2026-12-11 19:27:03.240568 (user/1000/com.apple.trustd [368]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:03.240592 (user/1000/com.apple.trustd [368]) <Notice>: Successfully spawned trustd[368] because ipc (mach)
+2026-12-11 19:27:03.417845 (pid/360 [cloudd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:03.419257 (pid/360 [cloudd]) <Notice>: created
+2026-12-11 19:27:03.661641 (pid/361 [nanoregistryd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:03.661783 (pid/361 [nanoregistryd]) <Notice>: created
+2026-12-11 19:27:03.694463 <Notice>: Remove subscription with token 321
+2026-12-11 19:27:03.731774 <Notice>: Remove subscription with token 319
+2026-12-11 19:27:03.800327 <Notice>: Remove subscription with token 320
+2026-12-11 19:27:03.815110 (user/1000/com.apple.securityd [376]) <Notice>: service state: running
+2026-12-11 19:27:03.815129 (user/1000/com.apple.securityd [376]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:03.815143 (user/1000/com.apple.securityd [376]) <Notice>: Successfully spawned securityd[376] because ipc (mach)
+2026-12-11 19:27:03.815571 <Notice>: Remove subscription with token 318
+2026-12-11 19:27:03.926355 (pid/368 [trustd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:03.934604 (pid/368 [trustd]) <Notice>: created
+2026-12-11 19:27:03.936715 (user/1000/com.apple.cdpd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:03.936730 (user/1000/com.apple.cdpd) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:03.936739 (user/1000/com.apple.cdpd) <Notice>: service state: spawning
+2026-12-11 19:27:03.937118 (user/1000/com.apple.cdpd) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:03.956234 (user/1000/com.apple.cdpd [391]) <Notice>: xpcproxy_sim spawned with pid 391
+2026-12-11 19:27:03.958548 (user/1000/com.apple.cdpd [391]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:03.958572 (user/1000/com.apple.cdpd [391]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:03.958726 (user/1000/com.apple.cdpd [391]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:04.115835 (pid/347 [assistantd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:04.116142 (pid/347 [assistantd]) <Notice>: created
+2026-12-11 19:27:04.225709 (pid/376 [securityd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:04.226348 (pid/376 [securityd]) <Notice>: created
+2026-12-11 19:27:04.600431 (user/1000/com.apple.cdpd [391]) <Notice>: service state: running
+2026-12-11 19:27:04.600453 (user/1000/com.apple.cdpd [391]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:04.600467 (user/1000/com.apple.cdpd [391]) <Notice>: Successfully spawned cdpd[391] because ipc (mach)
+2026-12-11 19:27:04.713915 (user/1000/com.apple.migrationpluginwrapper) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:04.713933 (user/1000/com.apple.migrationpluginwrapper) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:04.713942 (user/1000/com.apple.migrationpluginwrapper) <Notice>: service state: spawning
+2026-12-11 19:27:04.713972 (user/1000/com.apple.migrationpluginwrapper) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:04.750207 (user/1000/com.apple.migrationpluginwrapper [407]) <Notice>: xpcproxy_sim spawned with pid 407
+2026-12-11 19:27:04.751249 (user/1000/com.apple.migrationpluginwrapper [407]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:04.751266 (user/1000/com.apple.migrationpluginwrapper [407]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:04.751394 (user/1000/com.apple.migrationpluginwrapper [407]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:04.818710 (pid/206 [chronod]) <Notice>: uncorking domain
+2026-12-11 19:27:05.452636 (user/1000/com.apple.migrationpluginwrapper [407]) <Notice>: service state: running
+2026-12-11 19:27:05.452661 (user/1000/com.apple.migrationpluginwrapper [407]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:05.452676 (user/1000/com.apple.migrationpluginwrapper [407]) <Notice>: Successfully spawned migrationpluginwrapper[407] because ipc (mach)
+2026-12-11 19:27:05.588911 (pid/391 [cdpd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:05.589280 (pid/391 [cdpd]) <Notice>: created
+2026-12-11 19:27:05.593992 (com.apple.AXMediaUtilitiesService) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:05.594009 (com.apple.AXMediaUtilitiesService) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:05.594024 (user/1000/com.apple.AXMediaUtilitiesService) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:05.594039 (user/1000/com.apple.AXMediaUtilitiesService) <Notice>: draining messages from com.apple.AXMediaUtilitiesService
+2026-12-11 19:27:05.594170 (com.apple.CoreRoutine.helperservice) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:05.594176 (com.apple.CoreRoutine.helperservice) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:05.594187 (user/1000/com.apple.CoreRoutine.helperservice) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:05.594200 (user/1000/com.apple.CoreRoutine.helperservice) <Notice>: draining messages from com.apple.CoreRoutine.helperservice
+2026-12-11 19:27:05.594292 (com.apple.MapKit.SnapshotService) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:05.594299 (com.apple.MapKit.SnapshotService) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:05.594312 (user/1000/com.apple.MapKit.SnapshotService) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:05.594325 (user/1000/com.apple.MapKit.SnapshotService) <Notice>: draining messages from com.apple.MapKit.SnapshotService
+2026-12-11 19:27:05.594426 (com.apple.PrintKit.PrinterTool) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:05.594432 (com.apple.PrintKit.PrinterTool) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:05.594445 (user/1000/com.apple.PrintKit.PrinterTool) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:05.594459 (user/1000/com.apple.PrintKit.PrinterTool) <Notice>: draining messages from com.apple.PrintKit.PrinterTool
+2026-12-11 19:27:05.594537 (com.apple.UIKit.KeyboardManagement) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:05.594543 (com.apple.UIKit.KeyboardManagement) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:05.594555 (user/1000/com.apple.UIKit.KeyboardManagement) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:05.594566 (user/1000/com.apple.UIKit.KeyboardManagement) <Notice>: draining messages from com.apple.UIKit.KeyboardManagement
+2026-12-11 19:27:05.594605 (com.apple.UIKit.SecureControlService) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:05.594612 (com.apple.UIKit.SecureControlService) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:05.594625 (user/1000/com.apple.UIKit.SecureControlService) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:05.594639 (user/1000/com.apple.UIKit.SecureControlService) <Notice>: draining messages from com.apple.UIKit.SecureControlService
+2026-12-11 19:27:05.594782 (com.apple.gamecontroller.ConfigService) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:05.594788 (com.apple.gamecontroller.ConfigService) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:05.594800 (user/1000/com.apple.gamecontroller.ConfigService) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:05.594813 (user/1000/com.apple.gamecontroller.ConfigService) <Notice>: draining messages from com.apple.gamecontroller.ConfigService
+2026-12-11 19:27:05.594890 (pid/206 [chronod]) <Error>: Invalid XPCService dictionary.
+2026-12-11 19:27:05.594899 (pid/206 [chronod]) <Error>: Could not get domain target from bundle: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.ImageConversionService.xpc, error = 22: Invalid argument
+2026-12-11 19:27:05.594908 (pid/206 [chronod]) <Error>: Invalid XPCService dictionary.
+2026-12-11 19:27:05.594915 (pid/206 [chronod]) <Error>: Could not get domain target from bundle: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.VideoConversionService.xpc, error = 22: Invalid argument
+2026-12-11 19:27:05.594957 (com.apple.printbandservice) <Warning>: Unknown key for Boolean: EnableTransactions
+2026-12-11 19:27:05.594963 (com.apple.printbandservice) <Warning>: Unknown key for Boolean: EnablePressuredExit
+2026-12-11 19:27:05.594976 (user/1000/com.apple.printbandservice) <Notice>: created the implicit endpoint upfront
+2026-12-11 19:27:05.594989 (user/1000/com.apple.printbandservice) <Notice>: draining messages from com.apple.printbandservice
+2026-12-11 19:27:05.595081 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceUserNotificationsXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.595089 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceBTDiscoveryXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.595120 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/Frameworks/ImageCaptureCore.framework/XPCServices/icprefd-xpc.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.595127 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/PrintKit.framework/XPCServices/com.apple.printactivityservice.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.595135 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceSharedConfigurationXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.595142 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/AssistantServices.framework/XPCServices/OpportuneSpeakingModelService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.595150 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.ImageConversionService.xpc, error = 112: Could not find specified domain
+2026-12-11 19:27:05.595158 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/Frameworks/ImageCaptureCore.framework/XPCServices/mscamerad-xpc.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.595165 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceIdentityXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.595173 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceHelperXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.595180 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEraseXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.595188 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/AssistantServices.framework/XPCServices/com.apple.siri.analyzer.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.595195 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.VideoConversionService.xpc, error = 112: Could not find specified domain
+2026-12-11 19:27:05.595203 (pid/206 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEmergencyCallInfoPublisherXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.598554 <Notice>: Flushed 50 logs [limit: 20]
+2026-12-11 19:27:05.690749 (pid/376 [securityd]) <Notice>: uncorking domain
+2026-12-11 19:27:05.900580 (pid/376 [securityd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceUserNotificationsXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.901286 (pid/376 [securityd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceBTDiscoveryXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.901379 (pid/376 [securityd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceSharedConfigurationXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.901457 (pid/376 [securityd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceIdentityXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.901531 (pid/376 [securityd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceHelperXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.901599 (pid/376 [securityd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEraseXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.901674 (pid/376 [securityd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEmergencyCallInfoPublisherXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:05.939780 (pid/407 [com.apple.migra]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:05.944236 (pid/407 [com.apple.migra]) <Notice>: created
+2026-12-11 19:27:05.966935 <Notice>: Remove subscription with token 357
+2026-12-11 19:27:06.019449 (user/1000) <Warning>: failed activation: name = com.apple.siri.device_resolution, flags = 0x0, requestor = assistantd[347], error = 1: Operation not permitted
+2026-12-11 19:27:06.143256 (user/1000/com.apple.tccd [45]) <Notice>: job state = running
+2026-12-11 19:27:06.220498 (user/1000/com.apple.locationd [156]) <Notice>: job state = running
+2026-12-11 19:27:06.343008 (pid/407 [com.apple.migra]) <Notice>: uncorking domain
+2026-12-11 19:27:06.532255 (user/1000/com.apple.assistantd [347]) <Notice>: job state = running
+2026-12-11 19:27:06.595425 (user/1000/com.apple.systemstatusd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:06.595533 (user/1000/com.apple.systemstatusd) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:06.595615 (user/1000/com.apple.systemstatusd) <Notice>: service state: spawning
+2026-12-11 19:27:06.599164 (user/1000/com.apple.systemstatusd) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:06.623849 (user/1000/com.apple.systemstatusd [441]) <Notice>: xpcproxy_sim spawned with pid 441
+2026-12-11 19:27:06.624653 (user/1000/com.apple.systemstatusd [441]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:06.624752 (user/1000/com.apple.systemstatusd [441]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:06.624939 (user/1000/com.apple.systemstatusd [441]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:06.645520 (user/1000) <Warning>: failed activation: name = com.apple.private.alloy.location.auth-idswake, flags = 0x0, requestor = exe[156], error = 1: Operation not permitted
+2026-12-11 19:27:06.652435 (user/1000) <Warning>: failed activation: name = com.apple.private.alloy.location.usage-idswake, flags = 0x0, requestor = exe[156], error = 1: Operation not permitted
+2026-12-11 19:27:06.719843 (user/1000) <Warning>: failed activation: name = com.apple.private.alloy.location.stream-idswake, flags = 0x0, requestor = exe[156], error = 1: Operation not permitted
+2026-12-11 19:27:07.004240 (user/1000) <Warning>: failed activation: name = com.apple.assistant.notification_service, flags = 0x0, requestor = assistantd[347], error = 1: Operation not permitted
+2026-12-11 19:27:07.014570 (user/1000) <Warning>: failed activation: name = com.apple.usernotifications.delegate.com.apple.siri.NotificationSource, flags = 0x0, requestor = assistantd[347], error = 1: Operation not permitted
+2026-12-11 19:27:07.048857 (user/1000) <Warning>: failed activation: name = com.apple.assistant.announcement_state.service, flags = 0x0, requestor = assistantd[347], error = 1: Operation not permitted
+2026-12-11 19:27:07.076042 (user/1000/com.apple.systemstatusd [441]) <Notice>: service state: running
+2026-12-11 19:27:07.076062 (user/1000/com.apple.systemstatusd [441]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:07.076077 (user/1000/com.apple.systemstatusd [441]) <Notice>: Successfully spawned systemstatusd[441] because ipc (mach)
+2026-12-11 19:27:07.451363 (pid/441 [systemstatusd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:07.451559 (pid/441 [systemstatusd]) <Notice>: created
+2026-12-11 19:27:07.581366 (user/1000) <Warning>: failed activation: name = com.apple.assistant.uibridge-service, flags = 0x0, requestor = assistantd[347], error = 1: Operation not permitted
+2026-12-11 19:27:07.715091 (pid/347 [assistantd]) <Notice>: uncorking domain
+2026-12-11 19:27:08.163343 (pid/347 [assistantd]) <Error>: Invalid XPCService dictionary.
+2026-12-11 19:27:08.163440 (pid/347 [assistantd]) <Error>: Could not get domain target from bundle: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.ImageConversionService.xpc, error = 22: Invalid argument
+2026-12-11 19:27:08.163517 (pid/347 [assistantd]) <Error>: Invalid XPCService dictionary.
+2026-12-11 19:27:08.163594 (pid/347 [assistantd]) <Error>: Could not get domain target from bundle: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.VideoConversionService.xpc, error = 22: Invalid argument
+2026-12-11 19:27:08.163754 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceUserNotificationsXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.163846 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceBTDiscoveryXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.163926 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/Frameworks/ImageCaptureCore.framework/XPCServices/icprefd-xpc.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.164000 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/PrintKit.framework/XPCServices/com.apple.printactivityservice.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.164070 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceSharedConfigurationXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.164178 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/AssistantServices.framework/XPCServices/OpportuneSpeakingModelService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.164255 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.ImageConversionService.xpc, error = 112: Could not find specified domain
+2026-12-11 19:27:08.164328 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/Frameworks/ImageCaptureCore.framework/XPCServices/mscamerad-xpc.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.164400 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceIdentityXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.164475 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceHelperXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.164551 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEraseXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.164627 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/AssistantServices.framework/XPCServices/com.apple.siri.analyzer.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.164694 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.VideoConversionService.xpc, error = 112: Could not find specified domain
+2026-12-11 19:27:08.164759 (pid/347 [assistantd]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEmergencyCallInfoPublisherXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:08.196600 (user/1000/com.apple.siri.context.service) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:08.196619 (user/1000/com.apple.siri.context.service) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:08.196628 (user/1000/com.apple.siri.context.service) <Notice>: service state: spawning
+2026-12-11 19:27:08.196659 (user/1000/com.apple.siri.context.service) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:08.222567 (user/1000/com.apple.siri.context.service [455]) <Notice>: xpcproxy_sim spawned with pid 455
+2026-12-11 19:27:08.222838 (user/1000/com.apple.siri.context.service [455]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:08.222856 (user/1000/com.apple.siri.context.service [455]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:08.223002 (user/1000/com.apple.siri.context.service [455]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:08.331756 (user/1000/com.apple.amsaccountsd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:08.331778 (user/1000/com.apple.amsaccountsd) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:08.331788 (user/1000/com.apple.amsaccountsd) <Notice>: service state: spawning
+2026-12-11 19:27:08.352193 (user/1000/com.apple.amsaccountsd) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:08.380264 (user/1000/com.apple.amsaccountsd [457]) <Notice>: xpcproxy_sim spawned with pid 457
+2026-12-11 19:27:08.380663 (user/1000/com.apple.amsaccountsd [457]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:08.380690 (user/1000/com.apple.amsaccountsd [457]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:08.382255 (user/1000/com.apple.amsaccountsd [457]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:08.456716 <Notice>: Remove subscription with token 375
+2026-12-11 19:27:08.461500 <Notice>: Remove subscription with token 372
+2026-12-11 19:27:08.467824 <Notice>: Remove subscription with token 352
+2026-12-11 19:27:08.480402 <Notice>: Remove subscription with token 376
+2026-12-11 19:27:08.506844 <Error>: no requestor found for token 376
+2026-12-11 19:27:08.557379 <Notice>: Remove subscription with token 371
+2026-12-11 19:27:08.599787 <Notice>: Remove subscription with token 369
+2026-12-11 19:27:08.780662 (user/1000/com.apple.siri.context.service [455]) <Notice>: service state: running
+2026-12-11 19:27:08.780683 (user/1000/com.apple.siri.context.service [455]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:08.780698 (user/1000/com.apple.siri.context.service [455]) <Notice>: Successfully spawned ContextService[455] because ipc (mach)
+2026-12-11 19:27:08.845390 (user/1000/com.apple.amsaccountsd [457]) <Notice>: service state: running
+2026-12-11 19:27:08.845408 (user/1000/com.apple.amsaccountsd [457]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:08.845431 (user/1000/com.apple.amsaccountsd [457]) <Notice>: Successfully spawned amsaccountsd[457] because ipc (mach)
+2026-12-11 19:27:09.157816 (pid/455 [ContextService]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:09.159168 (pid/455 [ContextService]) <Notice>: created
+2026-12-11 19:27:09.189055 (pid/457 [exe]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:09.189747 (pid/457 [exe]) <Notice>: created
+2026-12-11 19:27:09.464541 (user/1000/com.apple.iconservices.iconservicesagent) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:09.464587 (user/1000/com.apple.iconservices.iconservicesagent) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:09.464597 (user/1000/com.apple.iconservices.iconservicesagent) <Notice>: service state: spawning
+2026-12-11 19:27:09.464628 (user/1000/com.apple.iconservices.iconservicesagent) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:09.473406 (user/1000/com.apple.iconservices.iconservicesagent [465]) <Notice>: xpcproxy_sim spawned with pid 465
+2026-12-11 19:27:09.474275 (user/1000/com.apple.iconservices.iconservicesagent [465]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:09.474305 (user/1000/com.apple.iconservices.iconservicesagent [465]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:09.474429 (user/1000/com.apple.iconservices.iconservicesagent [465]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:09.530433 (pid/455 [ContextService]) <Notice>: uncorking domain
+2026-12-11 19:27:09.647371 (user/1000/com.apple.amsaccountsd [457]) <Notice>: job state = running
+2026-12-11 19:27:09.711884 (pid/455 [ContextService]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceUserNotificationsXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:09.711902 (pid/455 [ContextService]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceBTDiscoveryXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:09.711909 (pid/455 [ContextService]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/PrintKit.framework/XPCServices/com.apple.printactivityservice.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:09.711917 (pid/455 [ContextService]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceSharedConfigurationXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:09.711925 (pid/455 [ContextService]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceIdentityXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:09.711933 (pid/455 [ContextService]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceHelperXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:09.711941 (pid/455 [ContextService]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEraseXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:09.711968 (pid/455 [ContextService]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEmergencyCallInfoPublisherXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:09.830935 (user/1000/com.apple.iconservices.iconservicesagent [465]) <Notice>: service state: running
+2026-12-11 19:27:09.830955 (user/1000/com.apple.iconservices.iconservicesagent [465]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:09.830971 (user/1000/com.apple.iconservices.iconservicesagent [465]) <Notice>: Successfully spawned iconservicesagent[465] because ipc (mach)
+2026-12-11 19:27:10.321620 (pid/465 [iconservicesage]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:10.322726 (pid/465 [iconservicesage]) <Notice>: created
+2026-12-11 19:27:10.577205 (user/1000/com.apple.iconservices.iconservicesagent [465]) <Notice>: job state = running
+2026-12-11 19:27:10.606449 (user/1000/com.apple.PosterBoard) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:10.606482 (user/1000/com.apple.PosterBoard) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:10.606492 (user/1000/com.apple.PosterBoard) <Notice>: service state: spawning
+2026-12-11 19:27:10.606524 (user/1000/com.apple.PosterBoard) <Notice>: launching: launch job demand
+2026-12-11 19:27:10.619250 (user/1000/com.apple.PosterBoard [482]) <Notice>: xpcproxy_sim spawned with pid 482
+2026-12-11 19:27:10.621778 (user/1000/com.apple.PosterBoard [482]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:10.621805 (user/1000/com.apple.PosterBoard [482]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:10.621930 (user/1000/com.apple.PosterBoard [482]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:10.683703 (user/1000/com.apple.contactsd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:10.683719 (user/1000/com.apple.contactsd) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:10.683728 (user/1000/com.apple.contactsd) <Notice>: service state: spawning
+2026-12-11 19:27:10.685920 (user/1000/com.apple.contactsd) <Notice>: launching: xpc event
+2026-12-11 19:27:10.704761 (user/1000/com.apple.contactsd [483]) <Notice>: xpcproxy_sim spawned with pid 483
+2026-12-11 19:27:10.706023 (user/1000/com.apple.contactsd [483]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:10.706395 (user/1000/com.apple.contactsd [483]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:10.706647 (user/1000/com.apple.contactsd [483]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:10.997016 (user/1000/com.apple.PosterBoard [482]) <Notice>: service state: running
+2026-12-11 19:27:10.997466 (user/1000/com.apple.PosterBoard [482]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:10.997487 (user/1000/com.apple.PosterBoard [482]) <Notice>: job state = running
+2026-12-11 19:27:10.998341 (user/1000/com.apple.PosterBoard [482]) <Notice>: Successfully spawned PosterBoard[482] because launch job demand
+2026-12-11 19:27:11.091479 (user/1000/com.apple.contactsd [483]) <Notice>: service state: running
+2026-12-11 19:27:11.091622 (user/1000/com.apple.contactsd [483]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:11.091645 (user/1000/com.apple.contactsd [483]) <Notice>: Successfully spawned contactsd[483] because xpc event
+2026-12-11 19:27:11.109531 (pid/221 [accountsd]) <Error>: Invalid XPCService dictionary.
+2026-12-11 19:27:11.109640 (pid/221 [accountsd]) <Error>: Could not get domain target from bundle: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.ImageConversionService.xpc, error = 22: Invalid argument
+2026-12-11 19:27:11.109756 (pid/221 [accountsd]) <Error>: Invalid XPCService dictionary.
+2026-12-11 19:27:11.109831 (pid/221 [accountsd]) <Error>: Could not get domain target from bundle: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.VideoConversionService.xpc, error = 22: Invalid argument
+2026-12-11 19:27:11.482165 (pid/483 [contactsd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:11.483190 (pid/483 [contactsd]) <Notice>: created
+2026-12-11 19:27:12.007079 (user/1000/com.apple.contactsd [483]) <Notice>: job state = running
+2026-12-11 19:27:12.328613 (pid/482 [PosterBoard]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:12.328959 (pid/482 [PosterBoard]) <Notice>: created
+2026-12-11 19:27:16.901410 (user/1000/com.apple.syncdefaultsd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:16.901432 (user/1000/com.apple.syncdefaultsd) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:16.901441 (user/1000/com.apple.syncdefaultsd) <Notice>: service state: spawning
+2026-12-11 19:27:16.901966 (user/1000/com.apple.syncdefaultsd) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:16.913311 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: xpcproxy_sim spawned with pid 525
+2026-12-11 19:27:16.913837 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:16.913925 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:16.914078 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:17.300363 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: service state: running
+2026-12-11 19:27:17.300384 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:17.300397 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: Successfully spawned syncdefaultsd[525] because ipc (mach)
+2026-12-11 19:27:17.556123 (pid/525 [syncdefaultsd]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:17.556325 (pid/525 [syncdefaultsd]) <Notice>: created
+2026-12-11 19:27:44.587592 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:27:44.589436 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:27:44.589608 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: exited due to SIGKILL, ran for 18446738773479ms
+2026-12-11 19:27:44.589625 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: service state: exited
+2026-12-11 19:27:44.589636 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:27:44.589648 (user/1000/com.apple.assistant_cdmd [169]) <Notice>: service state: not running
+2026-12-11 19:27:44.590518 (pid/169 [assistant_cdmd]) <Notice>: shutting down
+2026-12-11 19:27:44.590544 (pid/169 [assistant_cdmd]) <Notice>: cleaning up
+2026-12-11 19:27:44.591682 (pid/361 [nanoregistryd]) <Notice>: shutting down
+2026-12-11 19:27:44.591710 (pid/361 [nanoregistryd]) <Notice>: cleaning up
+2026-12-11 19:27:44.592684 (pid/46 [exe]) <Notice>: shutting down
+2026-12-11 19:27:44.592711 (pid/46 [exe]) <Notice>: cleaning up
+2026-12-11 19:27:44.596533 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:27:44.596614 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:27:44.596939 (user/1000/com.apple.nanoregistryd [361]) <Notice>: exited due to SIGKILL, ran for 18446738767599ms
+2026-12-11 19:27:44.596963 (user/1000/com.apple.nanoregistryd [361]) <Notice>: service state: exited
+2026-12-11 19:27:44.596977 (user/1000/com.apple.nanoregistryd [361]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:27:44.596991 (user/1000/com.apple.nanoregistryd [361]) <Notice>: service state: not running
+2026-12-11 19:27:44.597475 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:27:44.597494 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:27:44.597642 (user/1000/com.apple.biomed [46]) <Notice>: exited due to SIGKILL, ran for 18446738778169ms
+2026-12-11 19:27:44.597675 (user/1000/com.apple.biomed [46]) <Notice>: service state: exited
+2026-12-11 19:27:44.597688 (user/1000/com.apple.biomed [46]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:27:44.597702 (user/1000/com.apple.biomed [46]) <Notice>: job state = exited
+2026-12-11 19:27:44.597831 (user/1000/com.apple.biomed [46]) <Notice>: service state: not running
+2026-12-11 19:27:44.598393 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:27:44.598416 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:27:44.598580 (user/1000/com.apple.akd [175]) <Notice>: exited due to SIGKILL, ran for 18446738773129ms
+2026-12-11 19:27:44.598601 (user/1000/com.apple.akd [175]) <Notice>: service state: exited
+2026-12-11 19:27:44.598612 (user/1000/com.apple.akd [175]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:27:44.598625 (user/1000/com.apple.akd [175]) <Notice>: job state = exited
+2026-12-11 19:27:44.598844 (user/1000/com.apple.akd [175]) <Notice>: service state: not running
+2026-12-11 19:27:44.598952 (system) <Notice>: removing child: pid/169
+2026-12-11 19:27:44.599722 (system) <Notice>: removing child: pid/361
+2026-12-11 19:27:44.600361 (system) <Notice>: removing child: pid/46
+2026-12-11 19:27:44.601541 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:27:44.601565 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:27:44.601699 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: exited due to SIGKILL, ran for 18446738773069ms
+2026-12-11 19:27:44.601725 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: service state: exited
+2026-12-11 19:27:44.601736 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:27:44.601744 (user/1000) <Notice>: service inactive: com.apple.SafariBookmarksSyncAgent
+2026-12-11 19:27:44.602007 (user/1000/com.apple.SafariBookmarksSyncAgent [177]) <Notice>: service state: not running
+2026-12-11 19:27:44.602426 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:27:44.602450 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:27:44.602596 (user/1000/com.apple.appleaccountd [171]) <Notice>: exited due to SIGKILL, ran for 18446738773389ms
+2026-12-11 19:27:44.602621 (user/1000/com.apple.appleaccountd [171]) <Notice>: service state: exited
+2026-12-11 19:27:44.602632 (user/1000/com.apple.appleaccountd [171]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:27:44.602644 (user/1000/com.apple.appleaccountd [171]) <Notice>: service state: not running
+2026-12-11 19:27:44.602749 (pid/175 [akd]) <Notice>: shutting down
+2026-12-11 19:27:44.602775 (pid/175 [akd]) <Notice>: cleaning up
+2026-12-11 19:27:44.602921 (pid/177 [SafariBookmarks]) <Notice>: shutting down
+2026-12-11 19:27:44.602944 (pid/177 [SafariBookmarks]) <Notice>: cleaning up
+2026-12-11 19:27:44.602992 (pid/171 [appleaccountd]) <Notice>: shutting down
+2026-12-11 19:27:44.603003 (pid/171 [appleaccountd]) <Notice>: cleaning up
+2026-12-11 19:27:44.603448 (user/1000/com.apple.SafariBookmarksSyncAgent) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:44.603466 (user/1000/com.apple.SafariBookmarksSyncAgent) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:44.603474 (user/1000/com.apple.SafariBookmarksSyncAgent) <Notice>: service state: spawning
+2026-12-11 19:27:44.603503 (user/1000/com.apple.SafariBookmarksSyncAgent) <Notice>: launching: xpc event
+2026-12-11 19:27:44.608582 (user/1000/com.apple.SafariBookmarksSyncAgent [585]) <Notice>: xpcproxy_sim spawned with pid 585
+2026-12-11 19:27:44.609205 (user/1000/com.apple.SafariBookmarksSyncAgent [585]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:44.609228 (user/1000/com.apple.SafariBookmarksSyncAgent [585]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:44.609378 (system) <Notice>: removing child: pid/175
+2026-12-11 19:27:44.610296 (system) <Notice>: removing child: pid/177
+2026-12-11 19:27:44.610953 (system) <Notice>: removing child: pid/171
+2026-12-11 19:27:44.611939 (user/1000/com.apple.SafariBookmarksSyncAgent [585]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:44.612802 (user/1000) <Notice>: service inactive: com.apple.assistant_cdmd
+2026-12-11 19:27:44.613472 <Error>: invalid client reply port -1
+2026-12-11 19:27:44.617088 (user/1000) <Notice>: service inactive: com.apple.nanoregistryd
+2026-12-11 19:27:44.638130 (user/1000) <Notice>: service inactive: com.apple.biomed
+2026-12-11 19:27:44.650002 (user/1000) <Notice>: service inactive: com.apple.akd
+2026-12-11 19:27:44.662309 (user/1000) <Notice>: service inactive: com.apple.appleaccountd
+2026-12-11 19:27:44.873040 (user/1000/com.apple.SafariBookmarksSyncAgent [585]) <Notice>: service state: running
+2026-12-11 19:27:44.873065 (user/1000/com.apple.SafariBookmarksSyncAgent [585]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:44.873079 (user/1000/com.apple.SafariBookmarksSyncAgent [585]) <Notice>: Successfully spawned SafariBookmarksSyncAgent[585] because xpc event
+2026-12-11 19:27:45.827651 (pid/585 [exe]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:45.828421 (pid/585 [exe]) <Notice>: created
+2026-12-11 19:27:46.581792 (pid/391 [cdpd]) <Notice>: shutting down
+2026-12-11 19:27:46.582221 (pid/391 [cdpd]) <Notice>: cleaning up
+2026-12-11 19:27:46.583382 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:27:46.583404 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:27:46.583648 (user/1000/com.apple.cdpd [391]) <Notice>: exited due to SIGKILL, ran for 18446738765819ms
+2026-12-11 19:27:46.583677 (user/1000/com.apple.cdpd [391]) <Notice>: service state: exited
+2026-12-11 19:27:46.583694 (user/1000/com.apple.cdpd [391]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:27:46.583708 (user/1000/com.apple.cdpd [391]) <Notice>: service state: not running
+2026-12-11 19:27:46.583884 (system) <Notice>: removing child: pid/391
+2026-12-11 19:27:46.587849 (user/1000) <Notice>: service inactive: com.apple.cdpd
+2026-12-11 19:27:48.598556 (pid/455 [ContextService]) <Notice>: shutting down
+2026-12-11 19:27:48.598657 (pid/455 [ContextService]) <Notice>: cleaning up
+2026-12-11 19:27:48.599087 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:27:48.599130 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:27:48.599414 (user/1000/com.apple.siri.context.service [455]) <Notice>: exited due to SIGKILL, ran for 18446738761559ms
+2026-12-11 19:27:48.599435 (user/1000/com.apple.siri.context.service [455]) <Notice>: service state: exited
+2026-12-11 19:27:48.599443 (user/1000/com.apple.siri.context.service [455]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:27:48.599451 (user/1000/com.apple.siri.context.service [455]) <Notice>: service state: not running
+2026-12-11 19:27:48.599567 (system) <Notice>: removing child: pid/455
+2026-12-11 19:27:48.602725 (user/1000) <Notice>: service inactive: com.apple.siri.context.service
+2026-12-11 19:27:52.643276 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:27:52.643297 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:27:52.643509 (user/1000/com.apple.chronod [206]) <Notice>: exited due to SIGKILL, ran for 18446738771309ms
+2026-12-11 19:27:52.643525 (user/1000/com.apple.chronod [206]) <Notice>: service state: exited
+2026-12-11 19:27:52.643537 (user/1000/com.apple.chronod [206]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:27:52.643547 (user/1000/com.apple.chronod [206]) <Notice>: job state = exited
+2026-12-11 19:27:52.643664 (user/1000/com.apple.chronod [206]) <Notice>: service state: not running
+2026-12-11 19:27:52.643862 (pid/206 [chronod]) <Notice>: shutting down
+2026-12-11 19:27:52.644338 (pid/206 [chronod]) <Notice>: cleaning up
+2026-12-11 19:27:52.644585 (system) <Notice>: removing child: pid/206
+2026-12-11 19:27:52.646335 <Error>: invalid client reply port -1
+2026-12-11 19:27:52.651360 (user/1000) <Notice>: service inactive: com.apple.chronod
+2026-12-11 19:27:52.653528 (user/1000/com.apple.chronod) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:27:52.653544 (user/1000/com.apple.chronod) <Notice>: service state: spawn scheduled
+2026-12-11 19:27:52.653552 (user/1000/com.apple.chronod) <Notice>: service state: spawning
+2026-12-11 19:27:52.653581 (user/1000/com.apple.chronod) <Notice>: launching: ipc (mach)
+2026-12-11 19:27:52.660956 (user/1000/com.apple.chronod [602]) <Notice>: xpcproxy_sim spawned with pid 602
+2026-12-11 19:27:52.661426 (user/1000/com.apple.chronod [602]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:27:52.661447 (user/1000/com.apple.chronod [602]) <Notice>: service state: xpcproxy
+2026-12-11 19:27:52.662853 (user/1000/com.apple.chronod [602]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:27:52.926073 (user/1000/com.apple.chronod [602]) <Notice>: service state: running
+2026-12-11 19:27:52.926434 (user/1000/com.apple.chronod [602]) <Notice>: internal event: INIT, code = 0
+2026-12-11 19:27:52.926454 (user/1000/com.apple.chronod [602]) <Notice>: job state = running
+2026-12-11 19:27:52.926471 (user/1000/com.apple.chronod [602]) <Notice>: Successfully spawned chronod[602] because ipc (mach)
+2026-12-11 19:27:53.821336 (pid/602 [chronod]) <Notice>: uncorking exec source upfront
+2026-12-11 19:27:53.821594 (pid/602 [chronod]) <Notice>: created
+2026-12-11 19:27:54.292305 (pid/602 [chronod]) <Notice>: uncorking domain
+2026-12-11 19:27:54.587860 (pid/602 [chronod]) <Error>: Invalid XPCService dictionary.
+2026-12-11 19:27:54.587878 (pid/602 [chronod]) <Error>: Could not get domain target from bundle: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.ImageConversionService.xpc, error = 22: Invalid argument
+2026-12-11 19:27:54.587894 (pid/602 [chronod]) <Error>: Invalid XPCService dictionary.
+2026-12-11 19:27:54.587900 (pid/602 [chronod]) <Error>: Could not get domain target from bundle: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.VideoConversionService.xpc, error = 22: Invalid argument
+2026-12-11 19:27:54.587969 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceUserNotificationsXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.587974 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceBTDiscoveryXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.587979 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/Frameworks/ImageCaptureCore.framework/XPCServices/icprefd-xpc.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.587985 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/PrintKit.framework/XPCServices/com.apple.printactivityservice.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.587991 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceSharedConfigurationXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.587996 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/AssistantServices.framework/XPCServices/OpportuneSpeakingModelService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.588001 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.ImageConversionService.xpc, error = 112: Could not find specified domain
+2026-12-11 19:27:54.588005 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/Frameworks/ImageCaptureCore.framework/XPCServices/mscamerad-xpc.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.588010 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceIdentityXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.588015 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceHelperXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.588020 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEraseXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.588025 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/AssistantServices.framework/XPCServices/com.apple.siri.analyzer.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.588030 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/MediaConversionService.framework/XPCServices/com.apple.photos.VideoConversionService.xpc, error = 112: Could not find specified domain
+2026-12-11 19:27:54.588035 (pid/602 [chronod]) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/tmp/old/rt/runtimes/ios-26.5-23F73-universal/extracted/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/FindMyDevice.framework/XPCServices/FindMyDeviceEmergencyCallInfoPublisherXPCService.xpc, error = 128: The specified path is not a bundle
+2026-12-11 19:27:54.667777 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:27:54.667863 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:27:54.668279 (user/1000/com.apple.amsaccountsd [457]) <Notice>: exited due to SIGKILL, ran for 18446738761399ms
+2026-12-11 19:27:54.668309 (user/1000/com.apple.amsaccountsd [457]) <Notice>: service state: exited
+2026-12-11 19:27:54.668320 (user/1000/com.apple.amsaccountsd [457]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:27:54.668330 (user/1000/com.apple.amsaccountsd [457]) <Notice>: job state = exited
+2026-12-11 19:27:54.669044 (user/1000/com.apple.amsaccountsd [457]) <Notice>: service state: not running
+2026-12-11 19:27:54.669505 (pid/457 [exe]) <Notice>: shutting down
+2026-12-11 19:27:54.669523 (pid/457 [exe]) <Notice>: cleaning up
+2026-12-11 19:27:54.670518 (system) <Notice>: removing child: pid/457
+2026-12-11 19:27:54.673035 <Error>: invalid client reply port -1
+2026-12-11 19:27:54.675872 (user/1000) <Notice>: service inactive: com.apple.amsaccountsd
+2026-12-11 19:27:56.666141 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:27:56.666217 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:27:56.666510 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: exited due to SIGKILL, ran for 18446738752849ms
+2026-12-11 19:27:56.666527 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: service state: exited
+2026-12-11 19:27:56.666538 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:27:56.666549 (user/1000/com.apple.syncdefaultsd [525]) <Notice>: service state: not running
+2026-12-11 19:27:56.669148 (pid/525 [syncdefaultsd]) <Notice>: shutting down
+2026-12-11 19:27:56.669248 (pid/525 [syncdefaultsd]) <Notice>: cleaning up
+2026-12-11 19:27:56.670476 (system) <Notice>: removing child: pid/525
+2026-12-11 19:27:56.671651 (user/1000) <Notice>: service inactive: com.apple.syncdefaultsd
+2026-12-11 19:28:02.731918 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235828 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:28:02.731951 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 235998 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x2d
+2026-12-11 19:28:02.732196 (user/1000/com.apple.geod [246]) <Notice>: exited due to SIGKILL, ran for 18446738770509ms
+2026-12-11 19:28:02.732222 (user/1000/com.apple.geod [246]) <Notice>: service state: exited
+2026-12-11 19:28:02.732234 (user/1000/com.apple.geod [246]) <Notice>: internal event: EXITED, code = 0
+2026-12-11 19:28:02.732247 (user/1000/com.apple.geod [246]) <Notice>: service state: not running
+2026-12-11 19:28:02.732589 (pid/246 [geod]) <Notice>: shutting down
+2026-12-11 19:28:02.732648 (pid/246 [geod]) <Notice>: cleaning up
+2026-12-11 19:28:02.734044 (system) <Notice>: removing child: pid/246
+2026-12-11 19:28:02.736622 (user/1000) <Notice>: service inactive: com.apple.geod

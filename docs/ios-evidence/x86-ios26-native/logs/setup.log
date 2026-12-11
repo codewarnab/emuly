@@ -1,0 +1,59 @@
++ umask 022
++ '[' -e /usr/local/bin/systemctl ']'
++ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq acl python3 openssl libvulkan1 mesa-vulkan-drivers
++ mkdir -p /tmp/old
++ sudo setfacl -R -b -k /tmp/old
++ cd /tmp/old
++ t appimage sh -c 'curl -fsSL -o x.AppImage https://github.com/x86sim/x86sim/releases/download/v0.1.0-pre2/x86code-0.1.0-pre2-x86_64.AppImage && chmod +x x.AppImage && ./x.AppImage --appimage-extract >/dev/null'
+++ date +%s
++ local s=1797013954
+++ date -u +%T
++ echo '=== START appimage 18:32:34'
+=== START appimage 18:32:34
++ shift
++ sh -c 'curl -fsSL -o x.AppImage https://github.com/x86sim/x86sim/releases/download/v0.1.0-pre2/x86code-0.1.0-pre2-x86_64.AppImage && chmod +x x.AppImage && ./x.AppImage --appimage-extract >/dev/null'
++ local rc=0
+++ date +%s
++ echo '=== END rc=0 secs=6'
+=== END rc=0 secs=6
++ return 0
++ P=/tmp/old/squashfs-root/usr/share/x86code
++ mkdir -p rt/a/b/c
++ cp -a /tmp/old/squashfs-root/usr/share/x86code/payload/. rt/
++ cp /tmp/old/squashfs-root/usr/share/x86code/payload/cli/libexec/arm64/runtime-fetch.py /tmp/old/squashfs-root/usr/share/x86code/payload/cli/libexec/arm64/aaextract.py rt/a/b/c/
++ sed -i 's/startswith("27")/startswith("26")/; s/if a.get("Build") == build:/if a.get("Build") == build and "x86_64" in a.get("Architectures", []):/; s/-{build}-arm64/-{build}-universal/g' rt/a/b/c/runtime-fetch.py
++ sudo mkdir -p /opt/x86code
++ sudo cp -a /tmp/old/squashfs-root/usr/share/x86code/darling /opt/x86code/
++ sudo chown -R root:root /opt/x86code
++ sudo chmod u+s /opt/x86code/darling/bin/darling
++ t fetch env PATH=/tmp/old/squashfs-root/usr/share/x86code/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin python3 rt/a/b/c/runtime-fetch.py fetch 23F73
+++ date +%s
++ local s=1797013967
+++ date -u +%T
++ echo '=== START fetch 18:32:47'
+=== START fetch 18:32:47
++ shift
++ env PATH=/tmp/old/squashfs-root/usr/share/x86code/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin python3 rt/a/b/c/runtime-fetch.py fetch 23F73
+iOS 26.5 (23F73): 10.6 GB from https://updates.cdn-apple.com/MobileAssets2026/mobileassets/094-55183/E3C2FEAC-91CE-478B-8829-2612E5C55F46/com_apple_MobileAsset_iOSSimulatorRuntime/968877B4-157E-4589-9A6A-5CB0FFD36EAB.aar
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0  9.8G    0 17.8M    0     0  64.9M      0  0:02:35 --:--:--  0:02:35 64.7M  2  9.8G    2  255M    0     0   200M      0  0:00:50  0:00:01  0:00:49  200M  4  9.8G    4  492M    0     0   216M      0  0:00:46  0:00:02  0:00:44  216M  7  9.8G    7  727M    0     0   222M      0  0:00:45  0:00:03  0:00:42  222M  9  9.8G    9  969M    0     0   226M      0  0:00:44  0:00:04  0:00:40  226M 12  9.8G   12 1215M    0     0   230M      0  0:00:43  0:00:05  0:00:38  239M 14  9.8G   14 1458M    0     0   232M      0  0:00:43  0:00:06  0:00:37  240M 17  9.8G   17 1807M    0     0   248M      0  0:00:40  0:00:07  0:00:33  263M 21  9.8G   21 2187M    0     0   264M      0  0:00:38  0:00:08  0:00:30  291M 23  9.8G   23 2384M    0     0   253M      0  0:00:39  0:00:09  0:00:30  276M 25  9.8G   25 2599M    0     0   253M      0  0:00:39  0:00:10  0:00:29  276M 28  9.8G   28 2917M    0     0   258M      0  0:00:39  0:00:11  0:00:28  291M 32  9.8G   32 3249M    0     0   264M      0  0:00:38  0:00:12  0:00:26  288M 35  9.8G   35 3588M    0     0   270M      0  0:00:37  0:00:13  0:00:24  280M 38  9.8G   38 3907M    0     0   273M      0  0:00:36  0:00:14  0:00:22  311M 41  9.8G   41 4243M    0     0   277M      0  0:00:36  0:00:15  0:00:21  328M 45  9.8G   45 4575M    0     0   281M      0  0:00:35  0:00:16  0:00:19  331M 47  9.8G   47 4848M    0     0   280M      0  0:00:36  0:00:17  0:00:19  319M 51  9.8G   51 5193M    0     0   284M      0  0:00:35  0:00:18  0:00:17  321M 54  9.8G   54 5492M    0     0   283M      0  0:00:35  0:00:19  0:00:16  310M 57  9.8G   57 5808M    0     0   286M      0  0:00:35  0:00:20  0:00:15  313M 61  9.8G   61 6181M    0     0   290M      0  0:00:34  0:00:21  0:00:13  321M 64  9.8G   64 6569M    0     0   294M      0  0:00:34  0:00:22  0:00:12  344M 68  9.8G   68 6945M    0     0   298M      0  0:00:33  0:00:23  0:00:10  350M 71  9.8G   71 7253M    0     0   296M      0  0:00:34  0:00:24  0:00:10  348M 74  9.8G   74 7582M    0     0   300M      0  0:00:33  0:00:25  0:00:08  354M 78  9.8G   78 7894M    0     0   300M      0  0:00:33  0:00:26  0:00:07  342M 81  9.8G   81 8228M    0     0   301M      0  0:00:33  0:00:27  0:00:06  331M 84  9.8G   84 8536M    0     0   301M      0  0:00:33  0:00:28  0:00:05  317M 87  9.8G   87 8878M    0     0   303M      0  0:00:33  0:00:29  0:00:04  335M 91  9.8G   91 9221M    0     0   304M      0  0:00:33  0:00:30  0:00:03  327M 94  9.8G   94 9561M    0     0   305M      0  0:00:33  0:00:31  0:00:02  333M 97  9.8G   97 9888M    0     0   306M      0  0:00:33  0:00:32  0:00:01  331M100  9.8G  100  9.8G    0     0   307M      0  0:00:32  0:00:32 --:--:--  339M
+   • Using pure Go implementation for AEA decryption
+   • Extracted AEA to /tmp/old/rt/runtimes/ios-26.5-23F73-universal/decrypted/runtime
+ERROR: Dangerous link via another link was ignored : Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libinfo.dylib : libSystem.dylib
+ERROR: Dangerous link via another link was ignored : Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libdbm.dylib : libSystem.dylib
+ERROR: Dangerous link via another link was ignored : Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libpthread.dylib : libSystem.dylib
+ERROR: Dangerous link via another link was ignored : Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libdl.dylib : libSystem.dylib
+ERROR: Dangerous link via another link was ignored : Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libm.dylib : libSystem.dylib
+ERROR: Dangerous link via another link was ignored : Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/swift/libswiftWebKit.dylib : ../../../System/Library/Frameworks/WebKit.framework/WebKit
+symlinks: 128 right, 189 made
+/tmp/old/rt/runtimes/ios-26.5-23F73-universal
++ local rc=0
+++ date +%s
++ echo '=== END rc=0 secs=573'
+=== END rc=0 secs=573
++ return 0
++ sudo setfacl -R -b /tmp/old
++ chmod -R go-w /tmp/old/rt
++ echo SETUPDONE
+SETUPDONE
