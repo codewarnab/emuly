@@ -91,7 +91,6 @@
 .pagehead h1 { font: 500 36px/1.2 var(--font-display), sans-serif; letter-spacing: -.05em; margin: 0; }
 .pagehead p { margin: 0; color: var(--dim); max-width: 65ch; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 8px; padding: 11px 18px; background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 150ms, color 150ms, border-color 150ms; }
-.btn:not(:disabled):hover { background: var(--text); color: var(--panel); }
 .btnGhost { background: transparent; border-color: var(--line); color: var(--text); }
 .btnGhost:not(:disabled):hover, .btnDim:not(:disabled):hover { background: var(--panel2); color: var(--text); border-color: var(--dim); }
 .btnDim { background: var(--panel2); color: var(--text); }
