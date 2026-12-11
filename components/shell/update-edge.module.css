@@ -6,7 +6,7 @@
 .panel { display: flex; flex-direction: column; gap: 6px; width: 232px; padding: 16px; border: 1px solid var(--line2); border-right: 0; border-radius: 14px 0 0 14px; background: color-mix(in srgb, var(--panel, #fff) 85%, transparent); backdrop-filter: blur(16px); box-shadow: 0 16px 40px rgb(15 23 42 / .14); }
 .title { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -.01em; }
 .sub { margin-bottom: 8px; font-size: 12.5px; line-height: 1.5; color: var(--dim); }
-.copy { justify-content: center; min-height: 36px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 13px; box-shadow: 0 4px 14px rgb(15 23 42 / .18); }
+.copy { justify-content: center; min-height: 36px; border: 0; border-radius: 10px; color: var(--on-accent); font-size: 13px; box-shadow: 0 4px 14px rgb(15 23 42 / .18); }
 @media (prefers-reduced-motion: reduce) { .edge { transition: none; } }
 /* Phone and tablet: only a thin accent strip on the edge, with a wider invisible area to tap. */
 @media (max-width: 900px) {
