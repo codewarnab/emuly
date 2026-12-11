@@ -114,6 +114,26 @@ if [ -f "$avd_dir/config.ini" ]; then
   set_cfg "$avd_dir/config.ini" hw.ramSize 8192
 fi
 
+# 14 GB Android data partition (avdmanager writes 6 GB). The partition file is on the "/" disk
+# (~/.android/avd), so it shares the 30.5 GB codespace disk. A new slim-image phone has ~20 GB free:
+# 14 GB leaves ~6 GB for the codespace when Android is full. Settings rounds the total to a power of 2:
+# 14 GB shows "16 GB total"; 16 GB showed "32 GB total, 16 GB used" with 15 GB free. Old universal:2 phones have ~8 GB free
+# and keep 6 GB. The size counts only when the data disk is made: at the prebuild's first boot
+# (prebuild.sh), so new phones get 14 GB. An existing 6 GB disk does not grow (encrypted ext4 that
+# Android cannot grow while mounted; tested 11 Dec 2026), and its data stays safe.
+EMULY_DATA_BYTES=15032385536
+if [ -f "$avd_dir/config.ini" ]; then
+  cur=$(sed -n 's/^disk.dataPartition.size[ ]*=[ ]*//p' "$avd_dir/config.ini" | tail -1)
+  free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
+  if [ "${cur:-0}" = "$EMULY_DATA_BYTES" ]; then :
+  elif [ "${free_kb:-0}" -ge $((14 * 1024 * 1024)) ]; then
+    set_cfg "$avd_dir/config.ini" disk.dataPartition.size "$EMULY_DATA_BYTES"
+    echo "data partition: 14 GB"
+  else
+    echo "data partition: kept ${cur:-default}, free disk $((free_kb / 1024)) MB"
+  fi
+fi
+
 ph_begin adb_init
 adb start-server >/dev/null 2>&1 || true
 ph_end
