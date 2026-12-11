@@ -9,7 +9,7 @@ import s from "./skill-install.module.css";
     that installs the skill only. A short, animated chat shows what happens after the paste. */
 const logo = (f: string) => `/agents/${f.includes(".") ? f : `${f}.svg`}`;
 // The chat replays with a different agent each time, so it is clear the prompt is not for one agent only.
-const SHOWN = ["Claude Code", "Codex", "Cursor", "Gemini CLI", "GitHub Copilot"].map(n => SKILL_AGENTS.find(a => a.name === n)!);
+const SHOWN = ["Claude Code", "Codex", "Grok Build (formerly Cursor)", "Gemini CLI", "GitHub Copilot"].map(n => SKILL_AGENTS.find(a => a.name === n)!);
 const CYCLE_MS = 7000;
 
 function Logo({ agent, size }: { agent: (typeof SKILL_AGENTS)[number]; size: number }) {

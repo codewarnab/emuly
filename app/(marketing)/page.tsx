@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 const AGENTS = [
   { name: "Claude Code", light: "claude-ai-icon", dark: "claude-ai-icon" },
   { name: "Codex", light: "openai", dark: "openai_dark" },
-  { name: "Cursor", light: "cursor_light", dark: "cursor_dark" },
+  { name: "Grok Build (Cursor)", light: "cursor_light", dark: "cursor_dark" },
   { name: "T3 Code", light: "t3-dark", dark: "t3-light" },
   { name: "OpenCode", light: "opencode", dark: "opencode-dark" },
   { name: "Pi", light: "pi-light", dark: "pi-dark" },

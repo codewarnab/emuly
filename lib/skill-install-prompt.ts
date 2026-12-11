@@ -9,7 +9,7 @@ export type SkillAgent = { name: string; id?: string; path?: string; docs?: stri
 export const SKILL_AGENTS: SkillAgent[] = [
   { name: "Claude Code", light: "claude-ai-icon", dark: "claude-ai-icon", id: "claude-code", path: "~/.claude/skills/", docs: "https://code.claude.com/docs/en/skills" },
   { name: "Codex", light: "openai", dark: "openai_dark", id: "codex", path: "~/.agents/skills/", docs: "https://developers.openai.com/codex/skills" },
-  { name: "Cursor", light: "cursor_light", dark: "cursor_dark", id: "cursor", path: "~/.cursor/skills/", docs: "https://cursor.com/docs/context/skills" },
+  { name: "Grok Build (formerly Cursor)", light: "cursor_light", dark: "cursor_dark", id: "cursor", path: "~/.grok/skills/", docs: "https://cursor.com/docs/context/skills", note: "Same product, renamed by SpaceX on 30 Nov 2026. It also reads ~/.cursor/skills/." },
   { name: "OpenCode", light: "opencode", dark: "opencode-dark", id: "opencode", path: "~/.config/opencode/skills/", docs: "https://opencode.ai/docs/skills" },
   { name: "Pi", light: "pi-light", dark: "pi-dark", id: "pi", path: "~/.agents/skills/", docs: "https://pi.dev" },
   { name: "Amp", light: "amp", dark: "amp", id: "amp", path: "~/.config/agents/skills/", docs: "https://ampcode.com/manual" },
@@ -39,7 +39,7 @@ export const SKILL_AGENTS: SkillAgent[] = [
 export function skillInstallPrompt(base: string = HOSTED) {
   const BASE = base.replace(/\/$/, "") || HOSTED;
   const table = SKILL_AGENTS.map(a => a.path
-    ? `- ${a.name} (id \`${a.id}\`): \`${a.path}${SKILL}/\`. Docs: ${a.docs}`
+    ? `- ${a.name} (id \`${a.id}\`): \`${a.path}${SKILL}/\`. Docs: ${a.docs}${a.note ? ` ${a.note}` : ""}`
     : `- ${a.name}: ${a.note}`).join("\n");
   return `Install the ${SKILL} skill for Emuly (Android emulators in my GitHub Codespaces).
 Install only the skill. Do not set up a key or start a phone now.
