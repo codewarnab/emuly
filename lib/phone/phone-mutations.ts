@@ -374,8 +374,15 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
     }
   }
 
-  async function event(userId: number, phoneId: string | null, kind: string, message: string, queries: DatabaseQueries = database) {
-    await queries.execute({ sql: "INSERT INTO events (user_id, phone_id, ts, kind, message) VALUES (?, ?, ?, ?, ?)", args: [userId, phoneId, iso(), kind, redact(message)] });
+  async function event(userId: number, phoneId: string | null, kind: string, message: string, queries: DatabaseQueries = database, meta?: object) {
+    await queries.execute({ sql: "INSERT INTO events (user_id, phone_id, ts, kind, message, meta) VALUES (?, ?, ?, ?, ?, ?)",
+      args: [userId, phoneId, iso(), kind, redact(message), meta ? JSON.stringify(meta) : null] });
+  }
+
+  /** An error event for a failed phone action. A GitHub error also keeps its status and request ID, so GitHub support can trace it. */
+  async function failureEvent(userId: number, id: string, operation: string, error: unknown, message: string) {
+    const github = error instanceof GitHubError ? { status: error.status, ...(error.request ? { request_id: error.request.id, method: error.request.method, path: error.request.path } : {}) } : undefined;
+    await event(userId, id, "error", message, database, { operation, ...(github ? { github } : { error: error instanceof Error ? error.name : "unknown" }) });
   }
 
   async function phone(userId: number, id: string, queries: DatabaseQueries = database): Promise<StoredPhone> {
@@ -550,7 +557,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
           const message = error instanceof GitHubError ? redact(error.message)
             : "The phone request could not be confirmed. Refresh to check its state before trying again.";
           await database.execute({ sql: "UPDATE phones SET state_detail = ? WHERE user_id = ? AND id = ?", args: [message, userId, id] });
-          await event(userId, id, "error", message);
+          await failureEvent(userId, id, operation, error, message);
           await outgoing(userId, id, "phone.error", { message });
         }
       }
@@ -648,7 +655,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
     const message = error instanceof GitHubError ? redact(error.message)
       : "The phone request could not be confirmed. Refresh to check its state before trying again.";
     await database.execute({ sql: "UPDATE phones SET state_detail = ? WHERE user_id = ? AND id = ?", args: [message, userId, id] });
-    await event(userId, id, "error", message);
+    await failureEvent(userId, id, "stop", error, message);
   }
 
   /** The states from which a finished stop may set `stopping`. Never a deleted or stopped phone. */
@@ -849,7 +856,15 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
       if ((await phone(userId, id)).codespace_name.startsWith("pending:")) await confirmBeforeDelete(userId, id);
       const operationId = await diagnostics.operation(userId, id, "delete");
       await lock.assertHeld();
-      await diagnostics.scope(operationId, () => measure("github_delete", () => github.deleteCodespace(userId, id)));
+      try {
+        await diagnostics.scope(operationId, () => measure("github_delete", () => github.deleteCodespace(userId, id)));
+      } catch (error) {
+        // Before this, a failed delete left only "delete requested" and the user saw a bare 500.
+        void diagnostics.finish(operationId, "unknown");
+        await failureEvent(userId, id, "delete", error, error instanceof GitHubError ? redact(error.message)
+          : "The delete could not be confirmed. Refresh to check the phone before trying again.").catch(() => {});
+        throw error;
+      }
       void diagnostics.finish(operationId, "succeeded");
       const previous = await transaction(database, async queries => {
         const previous = await phone(userId, id, queries);

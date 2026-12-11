@@ -131,3 +131,12 @@ export function withBytes<A extends unknown[]>(label: string, route: (request: R
     return meterBytes(request, response, (bytesIn, bytesOut) => usage.bytes(method, path, bytesIn, bytesOut));
   };
 }
+
+/**
+ * Counts one dashboard server action, such as the Delete button, in diagnostic_api with the route
+ * "ACTION <name>". Server actions are not /v1 routes, so withApiUsage never sees them.
+ */
+export function countAction(name: string, headers: Headers, status: number, durationMs: number, error?: string) {
+  if (process.env.EMULY_DIAGNOSTICS !== "1") return;
+  usage.record({ method: "POST", pathname: "", route: `ACTION ${name}`, headers, status, durationMs, error });
+}

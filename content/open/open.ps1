@@ -311,15 +311,33 @@ try {
   # -skip-adb-auth does not help: Play Store (user) images still ask
   # (https://joaomagfreitas.link/reads/running-goldfish-emulator-headless-cloud/).
   # A laptop key the phone has not seen gives "unauthorized" and an "Allow USB debugging?" dialog on the phone.
-  $state = ''
-  for ($i = 0; $i -lt 12 -and $state -notin @('device', 'unauthorized'); $i++) { Start-Sleep -Milliseconds 500; $state = (& $adb -s $serial get-state 2>&1 | Out-String) -replace '(?s).*\b(device|unauthorized|offline)\b.*', '$1' }
-  if ($state -eq 'unauthorized') {
-    Warn 'The phone asks to trust this computer. On the phone screen, tap Allow.'
-    Line 'Tick "Always allow from this computer" so it does not ask again.' 'DarkGray'
-    try { Start-Process $PageUrl } catch {}
+  # adb can say "offline" for some seconds before "unauthorized", so wait for one clear answer first.
+  $script:adbState = ''
+  $answered = Wait-Until 'Phone connected' 180 {
+    $s = (& $adb -s $serial get-state 2>&1 | Out-String)
+    if ($s -match 'unauthorized') { $script:adbState = 'unauthorized'; return $true }
+    if ($s -match '\bdevice\b') { $script:adbState = 'device'; return $true }
+    & $adb connect $serial 2>&1 | Out-Null; $false
+  } 'Android is still starting' 5
+  if (-not $answered) { Halt "Android did not answer. Check the phone on the page: $PageUrl" }
+  if ($script:adbState -eq 'unauthorized') {
+    Line
+    Step 'Allow this computer'
+    Warn 'The phone asks: "Allow USB debugging?"'
+    Line
+    Line '1. On the phone screen, tick "Always allow from this computer".' 'White'
+    Line '2. Tap Allow.' 'White'
+    Line
+    Line 'Phone screen not open? Press Enter to open the phone page.' 'DarkGray'
+    Line
     $allowed = Wait-Until 'Waiting for Allow on the phone' 180 {
+      try {
+        while ([Console]::KeyAvailable) {
+          if ([Console]::ReadKey($true).Key -eq 'Enter') { try { Start-Process $PageUrl } catch {} }
+        }
+      } catch {}
       $s = (& $adb -s $serial get-state 2>&1 | Out-String)
-      if ($s -match 'unauthorized') { Start-Sleep -Seconds 1; return $false }
+      if ($s -match 'unauthorized') { return $false }
       if ($s -notmatch '\bdevice\b') { & $adb connect $serial 2>&1 | Out-Null; return $false }
       $true
     }

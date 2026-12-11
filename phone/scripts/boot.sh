@@ -8,6 +8,10 @@
 # on every stop. The Android CLI path was removed because
 # `android emulator start --cold` still saved a 1.76 GB snapshot.
 # The first argument is accepted for compatibility and ignored.
+# TODO: a cold boot loses running services, pending alarms and notifications.
+# Tell agents and tests that the phone restarted (for example, a boot count or
+# last-boot time in the /v1 phone status), so alarm and WorkManager tests can
+# re-check their state instead of failing by surprise.
 set -euo pipefail
 # shellcheck disable=SC2034 # progress.sh reads it
 PH_PRODUCER=boot
@@ -188,6 +192,22 @@ else
   echo "note: egress dns did not start; the phone uses the codespace resolver"
 fi
 
+# Disk pre-read (docs/cold-boot-disk-warmup-plan.md, option B). After a codespace start the page
+# cache is empty and the emulator reads 400–700 MB of system.img in small reads at ~19 MB/s. That slow
+# disk made SystemUI miss its startup limit (the empty home screen below). preload.py reads the
+# pages that a recorded cold boot used, in large reads in offset order, at idle I/O priority, while
+# the emulator starts. No map yet: it marks this boot to record one. It never stops a boot.
+# Tested on phone-jolly-panda (Pixel Tablet, 11 Dec 2026), one cold codespace start per boot:
+#   without B: 28 boots, 3 empty home screens (11%), median boot 40.9 s, p90 49.5 s.
+#   with B:    22 boots, 0 empty home screens,       median boot 38.3 s, p90 40.0 s.
+#   22 clean boots in a row without B has about an 8% chance, so B is very likely the cause.
+# The record boot saved 652 MB in 397 ranges. Each phone records its own map on its first cold
+# boot with this script, so a new prebuild is not needed.
+# Rejected: option A (read the whole image first) is too slow at 19 MB/s; option C (pre-read from
+# inside Android) is blocked by SELinux. See the plan doc.
+PRELOAD_MAP="$HOME/emuly/preload.map"
+python3 "$(dirname "$0")/preload.py" start "$avd_dir" "$SDK_DIR" "$PRELOAD_MAP" || true
+
 # Keep the previous boot's log so a bad boot can be compared with the last one.
 mv -f "$LOG" "$LOG.cli" 2>/dev/null || true
 # Phase code stays "fallback_boot": diagnostics map it to bootMethod=raw_fallback.
@@ -238,26 +258,47 @@ fi
 # Empty home screen check (seen 8 Dec 2026 on phone-eager-egret, on some boots only).
 # Why: a cold boot starts many Google apps at once on 2 CPUs. If SystemUI does not finish its
 # startup in time, Android records an ANR "failed to complete startup", kills SystemUI and starts
-# it again. That new SystemUI does not attach the app layer (DefaultTaskDisplayArea), so apps run
-# but the screen shows only the wallpaper. It is a race, so a quiet boot does not show it, and a
+# it again. The screen can then show only the wallpaper while apps run. It is a race, so a quiet boot does not show it, and a
 # SystemUI kill after boot does not cause it.
-# What: we cannot stop the race, so we check the result. A healthy phone has the layer at once and
+# What: we cannot stop the race, so we check the result: the launcher window must be visible. The
+# old check (DefaultTaskDisplayArea in the layer list) showed only that the layer exists, not that
+# the launcher shows. A healthy phone has the launcher at once and
 # pays less than 1 s. A phone without it restarts Android once; the second boot is warm and passes.
 # The marker file BOOT_NOTE tells the runner, which tells Emuly: the event log shows the restart
 # to the user, and agents read it from the phone's events.
 # No false restarts: only a clear answer counts. "missing" needs a dumpsys that worked and listed
-# at least 10 layers without the app layer. A failed, slow or empty adb call is "unknown" and
-# never triggers a restart. We restart only after 5 "missing" answers and no "ok" in 20 s.
+# at least 10 layers and no visible launcher window. A failed, slow or empty adb call is "unknown" and
+# never triggers a restart. We restart only after 5 "missing" answers and no "ok" in 30 s.
 app_layer_state() {
-  local list
-  list=$(timeout 5 adb -s "emulator-$PORT" shell dumpsys SurfaceFlinger --list 2>/dev/null) || { echo unknown; return; }
-  if printf '%s' "$list" | grep -q DefaultTaskDisplayArea; then echo ok
-  elif [ "$(printf '%s\n' "$list" | grep -c .)" -ge 10 ]; then echo missing
+  local list home
+  # The home app that Android uses now (the user can pick another launcher). Before the user
+  # unlocks, or with two home apps and no default, it is FallbackHome or ResolverActivity: then
+  # match any window with "launcher" in its name.
+  home=$(timeout 5 adb -s "emulator-$PORT" shell cmd package resolve-activity --brief \
+    -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tr -d '\r' | tail -1)
+  case "$home" in */*) home=${home%%/*} ;; *) home= ;; esac
+  case "$home" in com.android.settings|android) home= ;; esac
+  list=$(timeout 8 adb -s "emulator-$PORT" shell dumpsys SurfaceFlinger 2>/dev/null) || { echo unknown; return; }
+  # The home window layer: "Layer [N] <package>/<activity>#<id>". Skip the
+  # ActivityRecordInputSink layers: they always show "invisible reason=hidden by parent".
+  # Why the package and not only "launcher" in the name: a user can set another home app. A name
+  # match then never finds a visible launcher, and each cold boot restarts Android for nothing.
+  # Tests (11 Dec 2026, phone-jolly-panda): home screen = ok; Settings in front = missing (2 of 2);
+  # 3 s after the HOME key it said missing once (the switch animation), then ok 6 of 6; adb down =
+  # unknown. So one "missing" means nothing: we need 5 and no "ok" in 30 s. A SystemUI kill early
+  # in boot did not cause the empty screen (2 runs). D has not yet seen a real empty-screen boot.
+  if printf '%s\n' "$list" | awk -v pkg="$home" '
+    /^  Layer \[/ { if (h && !v) ok=1; h=0; v=0
+      if ($0 !~ /InputSink/ && $0 ~ /#/ && (pkg != "" ? index($0, "] " pkg "/") : $0 ~ /[Ll]auncher.*(Activity|Launcher)#/)) h=1 }
+    h && /invisible reason/ { v=1 }
+    END { if (h && !v) ok=1; exit !ok }'; then
+    echo ok
+  elif [ "$(printf '%s\n' "$list" | grep -c '^  Layer \[')" -ge 10 ]; then echo missing
   else echo unknown; fi
 }
 app_layer_ok() { [ "$(app_layer_state)" = ok ]; }
-layer_ok=0; missing=0
-for _ in $(seq 1 20); do
+layer_ok=0; missing=0; check_end=$((SECONDS + 30))
+while [ "$SECONDS" -lt "$check_end" ]; do
   case "$(app_layer_state)" in ok) layer_ok=1; break ;; missing) missing=$((missing + 1)) ;; esac
   sleep 1
 done
@@ -282,6 +323,8 @@ elif [ "$layer_ok" = 0 ]; then
   if [ "$layer_ok" = 1 ]; then echo "display: fixed"; echo restarted > "$BOOT_NOTE"; else echo "display: app layer still missing"; echo still_missing > "$BOOT_NOTE"; fi
 fi
 
+python3 "$(dirname "$0")/preload.py" record "$avd_dir" "$SDK_DIR" "$PRELOAD_MAP" || true
+[ ! -f /tmp/emuly-preload.log ] || tail -1 /tmp/emuly-preload.log
 hide_anr_dialogs
 echo "BOOTED (cold): adb -s emulator-$PORT"
 adb -s "emulator-$PORT" shell getprop ro.build.version.release | sed 's/^/android=/'

@@ -43,12 +43,20 @@ export function githubApi(token: string, path: string, init: RequestInit & { ver
   } }, fetcher);
 }
 
+/** A GitHub API path without codespace names, repository names or query values: "/user/codespaces/{name}/start". */
+export function requestPath(path: string) {
+  return path.split("?")[0]!.replace(/^\/user\/codespaces\/[^/]+/, "/user/codespaces/{name}")
+    .replace(/^\/repos\/[^/]+\/[^/]+/, "/repos/{owner}/{repo}").replace(/^\/repositories\/\d+/, "/repositories/{id}");
+}
+
 export class GitHubError extends Error {
   readonly status: number;
   readonly retryAfter?: number;
   readonly rateLimited: boolean;
   /** The org SSO link from X-GitHub-SSO (a github.com page), when GitHub asks for SAML sign-in. */
   readonly sso?: string;
+  /** Where the error came from: GitHub's X-GitHub-Request-Id, and the method and path with names hidden. GitHub support can trace the request ID. */
+  request?: { id?: string; method: string; path: string };
   constructor(message: string, status: number, retryAfter?: number, rateLimited = false, sso?: string) {
     super(message); this.status = status; this.retryAfter = retryAfter; this.rateLimited = rateLimited;
     if (sso !== undefined) this.sso = sso;
@@ -111,9 +119,11 @@ export function createGitHubClient({ database, accessToken, fetch: fetcher = fet
     if (!response.ok) {
       const data = await response.json().catch(() => null);
       const message = typeof data?.message === "string" ? data.message : `GitHub request failed (${response.status})`;
-      throw new GitHubError(message.replaceAll(token, "[redacted]"), response.status, retryDelay(response.headers),
+      const error = new GitHubError(message.replaceAll(token, "[redacted]"), response.status, retryDelay(response.headers),
         response.headers.get("x-ratelimit-remaining") === "0" || response.headers.has("retry-after"),
         response.headers.has("x-github-sso") ? ssoUrl(response.headers.get("x-github-sso")) ?? "" : undefined);
+      error.request = { method, path: requestPath(path), ...(response.headers.get("x-github-request-id") ? { id: response.headers.get("x-github-request-id")! } : {}) };
+      throw error;
     }
     return response;
   }

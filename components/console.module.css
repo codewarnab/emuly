@@ -290,6 +290,17 @@
  .pcardFoot .btn { padding: 8px 10px; font-size: 12px; }
 }
 
+/* Breadcrumb phone name: the copy button fades in on hover or focus, and shows a check after a copy. */
+.copyName { display: inline-flex; align-items: center; gap: 4px; }
+.copyNameBtn { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--dim); cursor: pointer; opacity: 0; transition: opacity .15s ease, background-color .15s ease, color .15s ease; }
+.copyNameBtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.copyName:hover .copyNameBtn, .copyNameBtn:focus-visible, .copyNameBtn[data-done] { opacity: 1; }
+.copyNameBtn:hover { background: var(--line2); color: inherit; }
+.copyNameBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.copyNameBtn[data-done] { color: var(--accent); }
+@media (hover: none) { .copyNameBtn { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .copyNameBtn { transition: none; } }
+
 .disconnected { min-height: 480px; justify-content: center; text-align: center; width: 100%; }
 .disconnected h2 { font: 500 23px var(--font-display),sans-serif; letter-spacing: -.035em; margin: 0; }
 .disconnected p { color: var(--dim); font-size: 14px; max-width: 36ch; margin: 0; line-height: 1.55; text-wrap: balance; }

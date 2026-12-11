@@ -351,12 +351,30 @@ android_ready() {
 # A laptop key the phone has not seen gives "unauthorized" and an "Allow USB debugging?" dialog on the phone.
 "$ADB" connect "$SERIAL" >/dev/null 2>&1 || true
 adb_state() { "$ADB" -s "$SERIAL" get-state 2>&1 | grep -oE 'unauthorized|device|offline' | head -1; }
-state=''
-for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do state=$(adb_state || true); case "$state" in device|unauthorized) break;; esac; sleep 0.5; done
-if [ "$state" = unauthorized ]; then
-  warn 'The phone asks to trust this computer. On the phone screen, tap Allow.'
-  line 'Tick "Always allow from this computer" so it does not ask again.'
-  allowed() { case "$(adb_state || true)" in unauthorized) sleep 1; return 1;; device) return 0;; *) "$ADB" connect "$SERIAL" >/dev/null 2>&1; return 1;; esac; }
+# adb can say "offline" for some seconds before "unauthorized", so wait for one clear answer first.
+ADB_STATE=''
+answered() { ADB_STATE=$(adb_state || true); case "$ADB_STATE" in device|unauthorized) return 0;; *) "$ADB" connect "$SERIAL" >/dev/null 2>&1; return 1;; esac; }
+wait_until 'Phone connected' 180 answered 'Android is still starting' 5 || halt "Android did not answer. Check the phone on the page: $PAGE_URL"
+if [ "$ADB_STATE" = unauthorized ]; then
+  line
+  step 'Allow this computer'
+  warn 'The phone asks: "Allow USB debugging?"'
+  line
+  line '1. On the phone screen, tick "Always allow from this computer".'
+  line '2. Tap Allow.'
+  line
+  [ -n "$TTY" ] && line 'Phone screen not open? Press Enter to open the phone page.' && line
+  enter_opens_page() {
+    [ -n "$TTY" ] || return 0
+    old=$(stty -g <"$TTY"); stty -icanon -echo min 0 time 0 <"$TTY"
+    k=$(dd bs=1 count=1 <"$TTY" 2>/dev/null | od -An -c | tr -d ' ')
+    stty "$old" <"$TTY"
+    if [ "$k" = '\n' ] || [ "$k" = '\r' ]; then
+      if [ "$OS" = Darwin ]; then open "$PAGE_URL" 2>/dev/null; else xdg-open "$PAGE_URL" >/dev/null 2>&1 & fi
+    fi
+    return 0
+  }
+  allowed() { enter_opens_page; case "$(adb_state || true)" in unauthorized) return 1;; device) return 0;; *) "$ADB" connect "$SERIAL" >/dev/null 2>&1; return 1;; esac; }
   wait_until 'Waiting for Allow on the phone' 180 allowed || halt "The phone did not allow this computer. Tap Allow on the page, then run this again: $PAGE_URL"
 fi
 wait_until 'Android is ready' 180 android_ready 'Android is still starting' 5 || halt "Android did not answer. Check the phone on the page: $PAGE_URL"

@@ -16,6 +16,19 @@ import { asyncDb } from "../../lib/data/async-db";
 import { saveAllowance, userSettings } from "../../lib/data/usage";
 import { clearAllowanceOverride } from "../../lib/data/settings";
 import { AGENT_DELETE_PHONE_MESSAGE, AGENT_SETTINGS_MESSAGE } from "../../lib/auth/scope";
+import { countAction } from "../../lib/diagnostics/api-usage-route";
+import { PhoneStateError } from "../../lib/phone/phone-errors";
+
+const ACTIONS = new Set(["stopAll", "create", "start", "stop", "keep", "retryBoot", "delete"]);
+
+/** The status and error code that a /v1 route would give for this failure. */
+function actionOutcome(error: unknown): { status: number; error?: string } {
+  if (error instanceof GitHubError) return { status: error.status >= 500 ? 502 : 409, error: "github_refused" };
+  if (error instanceof PhoneStateError) return { status: 409, error: error.code };
+  if (error instanceof RateLimitError) return { status: 429, error: "rate_limited" };
+  if (error instanceof PhoneInputError) return { status: 400, error: "invalid_request" };
+  return { status: 500, error: "internal" };
+}
 
 // `refused`: GitHub rejected a new codespace, often because of its own codespace limit.
 type MutationResult = { message: string; phoneId?: string; refused?: boolean };
@@ -28,6 +41,8 @@ export async function mutatePhone(_previous: MutationResult, form: FormData): Pr
   let message: string;
   let deleted = false;
   let refused = false;
+  const started = performance.now();
+  let outcome: { status: number; error?: string } = { status: 200 };
   try {
     if (operation === "stopAll") {
       const result = await phoneControl().stopAll(user.id);
@@ -64,10 +79,14 @@ export async function mutatePhone(_previous: MutationResult, form: FormData): Pr
       message = "Phone deleted.";
     } else throw new PhoneInputError("Invalid phone action");
   } catch (error) {
+    outcome = actionOutcome(error);
     if (!(error instanceof GitHubError || error instanceof PhoneInputError || error instanceof RateLimitError)) console.error("phone action failed", operation, error);
     refused = operation === "create" && error instanceof GitHubError;
     message = error instanceof GitHubError || error instanceof PhoneInputError || error instanceof RateLimitError
       ? redact(error.message) : "The request could not be confirmed. Refresh to check the phone before trying again.";
+  }
+  if (typeof operation === "string" && ACTIONS.has(operation)) {
+    try { countAction(`phone.${operation}`, await headers(), outcome.status, performance.now() - started, outcome.error); } catch { /* counting never changes the reply */ }
   }
   revalidatePath("/app");
   if (deleted) redirect("/app");

@@ -98,7 +98,8 @@ export const bucketOf = (ms: number) => ms <= 0 ? 0 : 2 ** Math.ceil(Math.log2(M
 export const errorOf = (code: unknown) => typeof code !== "string" ? "other" : knownErrors.has(code) ? code : "other";
 const day = (now: number) => new Date(now).toISOString().slice(0, 10);
 
-export type ApiCall = { method: string; pathname: string; headers: Headers; status: number; durationMs: number; error?: unknown; now?: number };
+/** `route`: a fixed label for a call that is not a /v1 request, such as "ACTION phone.delete" for a dashboard server action. */
+export type ApiCall = { method: string; pathname: string; headers: Headers; status: number; durationMs: number; error?: unknown; now?: number; route?: string };
 
 /** Short in-memory windows per caller. The key is a hash of the auth header; it is never stored. */
 type Window = { last?: { route: string; at: number; failed: boolean; phone?: string }; shots: number[]; burstAt?: number; waitAt: Map<string, number> };
@@ -195,7 +196,7 @@ export function createApiUsage(database: () => Client, schedule: (task: Promise<
     /** Counts one call. Returns at once; the write happens in the background. */
     record(call: ApiCall, caller = "") {
       try {
-        const now = call.now ?? Date.now(), route = routeTemplate(call.method, call.pathname);
+        const now = call.now ?? Date.now(), route = call.route ?? routeTemplate(call.method, call.pathname);
         const { client, version } = clientOf(call.headers);
         const status = call.status >= 500 ? "5xx" : call.status >= 400 ? "4xx" : call.status >= 300 ? "3xx" : "2xx";
         add([day(now), releaseId(), route, client, version, authOf(call.headers), status,

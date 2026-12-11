@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CopyName } from "@/components/shell/copy-name";
 import { CommandHint } from "@/components/shell/keyboard-tools";
 import s from "@/components/console.module.css";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
@@ -45,7 +46,7 @@ export function Topbar({
         <nav className={`${s.topnav} ${s.crumb}`} aria-label="Breadcrumb">
           <Link href="/app">Phones</Link>
           <span>/</span>
-          <span className={s.on} aria-current="page">{breadcrumb[breadcrumb.length - 1]}</span>
+          <CopyName name={breadcrumb[breadcrumb.length - 1]} />
         </nav>
       )}
       <div className={s.spacer} />
