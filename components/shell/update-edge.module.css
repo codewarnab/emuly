@@ -1,13 +1,19 @@
 /* Docked on the right edge, above the network notice (bottom: 96px), so the two never overlap. */
-.edge { position: fixed; z-index: 5; right: 0; bottom: 160px; display: flex; align-items: center; transform: translateX(calc(100% - 32px)); transition: transform 300ms cubic-bezier(.2, .8, .2, 1); }
+.edge { position: fixed; z-index: 5; right: 0; bottom: 160px; display: flex; align-items: center; transform: translateX(calc(100% - 32px));
+  /* Close: wait 250ms, so a pointer that slips off for a moment does not snap it shut. Then slide back calmly. */
+  transition: transform 420ms cubic-bezier(.4, 0, .2, 1) 250ms; }
+/* Open: wait 120ms, so a pointer that only passes over the tab does not open it. Then ease out. */
+.edge:hover, .edge:has(:focus-visible) { transform: none; transition: transform 480ms cubic-bezier(.16, 1, .3, 1) 120ms; }
 /* :has(:focus-visible), not :focus-within: after a click the button keeps focus, and a tab or window switch back would open the panel again. */
-.edge:hover, .edge:has(:focus-visible) { transform: none; }
+.edge .panel { opacity: 0; transition: opacity 300ms ease 250ms; }
+.edge:hover .panel, .edge:has(:focus-visible) .panel { opacity: 1; transition: opacity 360ms ease 160ms; }
+.edge:has(:focus-visible), .edge:has(:focus-visible) .panel { transition-delay: 0ms; }
 .tab { writing-mode: vertical-rl; rotate: 180deg; padding: 16px 8px; border-radius: 0 10px 10px 0; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600; letter-spacing: .04em; cursor: default; }
 .panel { display: flex; flex-direction: column; gap: 6px; width: 232px; padding: 16px; border: 1px solid var(--line2); border-right: 0; border-radius: 14px 0 0 14px; background: color-mix(in srgb, var(--panel, #fff) 85%, transparent); backdrop-filter: blur(16px); box-shadow: 0 16px 40px rgb(15 23 42 / .14); }
 .title { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -.01em; }
 .sub { margin-bottom: 8px; font-size: 12.5px; line-height: 1.5; color: var(--dim); }
 .copy { justify-content: center; min-height: 36px; border: 0; border-radius: 10px; color: var(--on-accent); font-size: 13px; box-shadow: 0 4px 14px rgb(15 23 42 / .18); }
-@media (prefers-reduced-motion: reduce) { .edge { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .edge, .edge:hover, .edge .panel, .edge:hover .panel { transition: none; } }
 /* Phone and tablet: only a thin accent strip on the edge, with a wider invisible area to tap. */
 @media (max-width: 900px) {
   .edge { transform: translateX(calc(100% - 5px)); }
