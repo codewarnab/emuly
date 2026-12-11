@@ -21,7 +21,9 @@ export const errorCodes = ["none", "unknown_failure", "timeout", "cancelled", "c
   // Named failures (Part 2). Before these, the same failures showed as unknown_failure or command_failed.
   "github_quota", "github_auth", "kvm_missing", "boot_timeout", "runner_crash", "tunnel_lost",
   // android_boot failures: the runner answered non-2xx, sent a reply that did not parse, or said Android is not booted.
-  "runner_error", "invalid_reply", "boot_not_confirmed"] as const;
+  "runner_error", "invalid_reply", "boot_not_confirmed",
+  // GitHub suspended the account: a poll ends the booting phone's operation instead of retrying.
+  "github_suspended"] as const;
 export type ErrorCode = typeof errorCodes[number];
 export const operationKinds = ["create", "resume", "boot_retry", "stop", "delete", "keep", "viewing_session"] as const;
 export type OperationKind = typeof operationKinds[number];

@@ -7,7 +7,7 @@ import type { GitHubError } from "./github.ts";
  * message. A miss gives "other", which was the only reply before.
  */
 export type GitHubReason = "billing" | "signed_out" | "sso_required" | "org_blocked" | "no_access"
-  | "rate_limited" | "machine_unavailable" | "github_down" | "other";
+  | "account_suspended" | "rate_limited" | "machine_unavailable" | "github_down" | "other";
 
 /** Same words as QUOTA_ERROR_SQL in lib/data/usage.ts. Keep the two in step. */
 export const BILLING_WORDS = /spending limit|billing|quota/i;
@@ -16,6 +16,9 @@ export function githubReason(error: Pick<GitHubError, "status" | "message" | "ra
   const { status, message } = error;
   if (status === 401) return "signed_out";
   if (status === 402 || BILLING_WORDS.test(message)) return "billing";
+  // A suspended GitHub account answers 403 "Sorry. Your account was suspended." (seen 5 Dec 2026). It is not a
+  // rate limit: waiting does not fix it, so it must not be retried every 5 min (a booting phone polled for 6 days).
+  if (status === 403 && /account (was|has been|is) suspended/i.test(message)) return "account_suspended";
   if (status === 429 || (status === 403 && (error.rateLimited || error.retryAfter !== undefined || /rate limit/i.test(message)))) return "rate_limited";
   if (status === 403 && (error.sso !== undefined || /SAML|single sign-on/i.test(message))) return "sso_required";
   if (/OAuth App access restrictions/i.test(message)) return "org_blocked";

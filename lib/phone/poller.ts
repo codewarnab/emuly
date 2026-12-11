@@ -1,12 +1,17 @@
 import "server-only";
 import { transaction } from "../data/async-database.ts";
 import { GitHubError } from "../github/github.ts";
+import { githubReason } from "../github/github-reason.ts";
 import { readUsageAndSettings, type Usage } from "../data/usage.ts";
 import { userSettings } from "../data/settings.ts";
 import { emitEvent, type EventEmitter } from "../data/events.ts";
 import type { Client } from "@libsql/client";
 import { retentionStatus } from "../data/retention.ts";
 import { createDiagnostics } from "../diagnostics/diagnostics.ts";
+
+/** A suspended GitHub account is checked again after 6 h, not every 5 min. */
+export const SUSPENDED_RETRY_MS = 6 * 60 * 60_000;
+export const SUSPENDED_DETAIL = "GitHub suspended this GitHub account, so the phone cannot start. Only GitHub Support can lift it.";
 
 /** One loop owns sync, budget, retention policy and webhook delivery. */
 export function createStatePoller({ database, sync, autoStop, autoKeep, deliver, emit = (event, queries = database) => emitEvent(event, queries), clock = Date.now }: {
@@ -125,14 +130,33 @@ export function createStatePoller({ database, sync, autoStop, autoKeep, deliver,
     retryAt.delete(userId);
     await database.execute({ sql: "DELETE FROM poller_retries WHERE user_id = ?", args: [userId] });
   }
-  /** Back off 5 min on a GitHub rate limit, else 60 s, and mark booting phones. Never log provider errors. */
+  /**
+   * Back off 5 min on a GitHub rate limit, 6 h on a suspended account, else 60 s, and mark booting phones.
+   * Never log provider errors.
+   * A suspended account is not a rate limit. Before this, its 403 counted as one: a booting phone stayed
+   * booting for 6 days, its create operation stayed running and got a poll_backoff step every 5 min, and the
+   * diagnostics reconcile read all of those steps each minute (most of the Turso reads in Dec 2026).
+   * So a suspension ends the booting phones (state error) and their operations (failed) at once.
+   * The user is not blocked: a sign-in or a new action still works, and the 6 h retry sees a lifted suspension.
+   */
   async function backOff(userId: number, error: unknown) {
-    const delay = error instanceof GitHubError && [403, 429].includes(error.status) ? 5 * 60_000 : 60_000;
+    const suspended = error instanceof GitHubError && githubReason(error) === "account_suspended";
+    const limited = !suspended && error instanceof GitHubError && [403, 429].includes(error.status);
+    const delay = suspended ? SUSPENDED_RETRY_MS : limited ? 5 * 60_000 : 60_000;
+    const code = suspended ? "account_suspended" : limited ? "rate_limited" : "unknown_failure";
     retryAt.set(userId, clock() + delay);
-    await database.execute({ sql: "INSERT INTO poller_retries VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET retry_at = excluded.retry_at, error_code = excluded.error_code", args: [userId, clock() + delay, delay === 60000 ? "unknown_failure" : "rate_limited"] });
+    await database.execute({ sql: "INSERT INTO poller_retries VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET retry_at = excluded.retry_at, error_code = excluded.error_code", args: [userId, clock() + delay, code] });
     for (const row of (await database.execute({ sql: "SELECT id FROM phones WHERE user_id = ? AND state = 'booting' LIMIT 50", args: [userId] })).rows) {
-      await diagnostics.mark(await diagnostics.current(userId, String(row.id)), "poll_backoff", {
-        outcome: "failed", errorCode: delay === 60000 ? "unknown_failure" : "rate_limited", retryDelayMs: delay });
+      const phoneId = String(row.id);
+      const operation = await diagnostics.current(userId, phoneId);
+      if (!suspended) {
+        await diagnostics.mark(operation, "poll_backoff", { outcome: "failed", errorCode: code === "rate_limited" ? "rate_limited" : "unknown_failure", retryDelayMs: delay });
+        continue;
+      }
+      await diagnostics.mark(operation, "poll_backoff", { outcome: "failed", errorCode: "github_suspended" });
+      await diagnostics.finish(operation, "failed");
+      await database.execute({ sql: "UPDATE phones SET state = 'error', state_detail = ? WHERE user_id = ? AND id = ? AND state = 'booting'",
+        args: [SUSPENDED_DETAIL, userId, phoneId] });
     }
   }
 

@@ -17,6 +17,7 @@ export function syncError(error: unknown): SyncError {
   const reason = githubReason(error);
   if (reason === "signed_out") return { kind: "signin", message: "GitHub sign-in expired." };
   if (reason === "billing") return { kind: "quota", message: "Your Codespaces hours or spending limit ran out." };
+  if (reason === "account_suspended") return { kind: "other", message: "GitHub suspended this account. Only GitHub Support can lift it." };
   if (reason === "rate_limited") return { kind: "busy", message: "GitHub is busy.", retryAfter: githubRetryAfter(error) };
   return { kind: "other", message: shortMessage(redact(error.message)) };
 }

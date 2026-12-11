@@ -12,6 +12,7 @@ test("githubReason sorts each kind of GitHub refusal", () => {
     [new GitHubError("Your spending limit has been reached.", 403), "billing"],
     [new GitHubError("There is a billing issue that is preventing you from starting this codespace.", 400), "billing"],
     [new GitHubError("API rate limit exceeded", 403), "rate_limited"],
+    [new GitHubError("Sorry. Your account was suspended.", 403), "account_suspended"],
     [new GitHubError("Forbidden", 403, 30, true), "rate_limited"],
     [new GitHubError("Too many", 429), "rate_limited"],
     [new GitHubError("Resource protected by organization SAML enforcement.", 403), "sso_required"],

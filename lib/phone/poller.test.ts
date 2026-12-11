@@ -7,9 +7,9 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openDatabase } from "../data/database.ts";
-import { createGitHubClient, type Codespace } from "../github/github.ts";
+import { createGitHubClient, GitHubError, type Codespace } from "../github/github.ts";
 import { createPhoneService } from "./phone-mutations.ts";
-import { createStatePoller } from "./poller.ts";
+import { createStatePoller, SUSPENDED_DETAIL, SUSPENDED_RETRY_MS } from "./poller.ts";
 import { updateSettings } from "../data/settings.ts";
 import { readUsage } from "../data/usage.ts";
 import { hoursWarning, unreadAutoStops, acknowledgeAutoStops } from "../shared/hours.ts";
@@ -173,5 +173,27 @@ test("auto-stop can protect more than six phones in one tick without the interac
     assert.equal((await unreadAutoStops(f.asyncDatabase, 1)).length, 1, "one toast for one auto-stop run");
     await f.makeTick()();
     assert.equal(f.calls.length, 8);
+  } finally { await f.close(); }
+});
+
+test("a suspended GitHub account ends its booting phone and waits 6 h, while a rate limit keeps the phone booting", async () => {
+  const f = fixture();
+  try {
+    f.add("phone-aaaa", 1);
+    f.add("phone-bbbb", 2);
+    f.database.prepare("UPDATE phones SET state = 'booting'").run();
+    const poller = f.makeTick();
+    // GitHub's own words for a suspended account (5 Dec 2026). Before the fix, this 403 counted as a rate limit.
+    await poller.backOff(1, new GitHubError("Sorry. Your account was suspended.", 403));
+    await poller.backOff(2, new GitHubError("API rate limit exceeded", 403));
+    const state = (id: string) => f.database.prepare("SELECT state, state_detail FROM phones WHERE id = ?").get(id) as { state: string; state_detail: string | null };
+    assert.equal(state("phone-aaaa").state, "error");
+    assert.equal(state("phone-aaaa").state_detail, SUSPENDED_DETAIL);
+    assert.equal(state("phone-bbbb").state, "booting");
+    const retry = (user: number) => f.database.prepare("SELECT error_code FROM poller_retries WHERE user_id = ?").get(user) as { error_code: string };
+    assert.equal(retry(1).error_code, "account_suspended");
+    assert.equal(retry(2).error_code, "rate_limited");
+    assert.equal(await poller.backoffLeft(1), SUSPENDED_RETRY_MS);
+    assert.equal(await poller.backoffLeft(2), 5 * 60_000);
   } finally { await f.close(); }
 });

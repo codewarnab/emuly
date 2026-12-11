@@ -26,6 +26,10 @@ export function githubRefused(error: GitHubError, login?: string | null) {
       Object.assign(body, { needs_user: true, user_url: "https://github.com/settings/applications",
         hint: "The organization blocks Emuly. Ask the user to request org access for Emuly, or use a repository outside it." });
       break;
+    case "account_suspended":
+      Object.assign(body, { needs_user: true,
+        hint: "GitHub suspended this GitHub account, so it cannot use Codespaces. Only GitHub Support can lift it. Do not retry." });
+      break;
     case "no_access":
     case "machine_unavailable":
       body.needs_user = true;
