@@ -8,6 +8,10 @@ import { cookieName } from "../../lib/auth/auth-cookies";
 import { lastLogin } from "../../lib/auth/last-login";
 import { getUser } from "../../lib/auth/auth";
 import { safeNext } from "../../lib/auth/next-path";
+import { PasskeyLogin } from "@/components/auth/passkey-login";
+import { passkeyRelyingParty } from "../../lib/auth/passkeys.ts";
+import { env } from "../../lib/env";
+import { SELF_HOST } from "../../lib/selfhost";
 import s from "../../components/console.module.css";
 
 type Props = { searchParams: Promise<{ error?: string | string[]; next?: string | string[] }> };
@@ -45,9 +49,11 @@ async function LoginContent({ searchParams }: Props) {
           </svg>
           Continue with GitHub
         </a>
+        {passkeyRelyingParty(env.baseUrl, SELF_HOST) && <PasskeyLogin next={destination} />}
         {error && <p className={s.loginError} role="alert">
           {error === "scope"
             ? "GitHub did not grant the codespace permission. Try again and approve it."
+            : error === "blocked" ? "This account is blocked."
             : "Sign-in failed. Try again."}
         </p>}
         <p className={s.loginFoot}>

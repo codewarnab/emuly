@@ -26,6 +26,7 @@ export const SETTINGS_TABS = [
   { label: "Webhooks", href: "/app/settings/webhooks", key: "2", shortcut: "g w" },
   { label: "Display", href: "/app/settings/display", key: "3", shortcut: "g d" },
   { label: "Agents", href: "/app/settings/agents", key: "4", shortcut: "g a" },
+  { label: "Passkeys", href: "/app/settings/passkeys", key: "5", shortcut: "g k" },
 ] as const;
 export const SETTINGS_KEYS = { endpoint: "n", autoStop: "Enter", autoKeep: "Enter", test: "Enter" } as const;
 /** The dashboard page of one phone. */

@@ -10,9 +10,9 @@ import { useShortcuts } from "@/components/shell/use-shortcuts";
 import { Dialog } from "@/components/ui/dialog";
 import s from "@/components/interaction.module.css";
 import { signedIn } from "@/components/marketing/nav-auth";
-import { Bot, Clock, LayoutDashboard, Copy, Keyboard, LayoutGrid, LogIn, LogOut, Monitor, Power, ScrollText, Send, Smartphone, Square, SunMoon, Terminal, ToggleRight, TriangleAlert, Webhook as WebhookIcon, Link2 } from "lucide-react";
+import { Bot, Clock, LayoutDashboard, Copy, Keyboard, LayoutGrid, LogIn, LogOut, Monitor, Power, ScrollText, Send, Smartphone, Square, SunMoon, Terminal, ToggleRight, TriangleAlert, Webhook as WebhookIcon, Link2, KeyRound } from "lucide-react";
 import { CommandPalette, type PaletteCommand } from "@/components/shell/command-palette";
-const SETTING_ICONS = { "1": Clock, "2": WebhookIcon, "3": Monitor, "4": Bot } as const;
+const SETTING_ICONS = { "1": Clock, "2": WebhookIcon, "3": Monitor, "4": Bot, "5": KeyRound } as const;
 
 /** The Wake or Stop button the phone page shows right now, if it can be pressed. */
 function phoneControl(id: string, operation: "start" | "stop") {

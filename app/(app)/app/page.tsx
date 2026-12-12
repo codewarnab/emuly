@@ -14,6 +14,9 @@ import { asyncDb } from "../../../lib/data/async-db";
 import { readAccountUsage } from "../../../lib/github/billing";
 import { chosenPlan } from "../../../lib/data/settings";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { cookieName } from "../../../lib/auth/auth-cookies";
+import { PasskeyOffer } from "@/components/auth/passkey-offer";
 import { KeyboardTools } from "@/components/shell/keyboard-tools";
 import { hoursWarning } from "../../../lib/shared/hours";
 import { retentionStatus } from "../../../lib/data/retention";
@@ -23,12 +26,15 @@ import { ACTIVE_STATES, viewVersion } from "../../../lib/phone/view-version";
 export const maxDuration = 300;
 
 /** Dashboard: each phone is a codespace in the signed-in user's account. */
-export default function DashboardPage() {
-  return <Suspense fallback={<Loading />}><Dashboard /></Suspense>;
+export default function DashboardPage({ searchParams }: { searchParams: Promise<{ passkeyOffer?: string }> }) {
+  return <Suspense fallback={<Loading />}><Dashboard searchParams={searchParams} /></Suspense>;
 }
 
-async function Dashboard({ clock = Date.now }: { clock?: () => number }) {
+async function Dashboard({ clock = Date.now, searchParams }: { clock?: () => number; searchParams: Promise<{ passkeyOffer?: string }> }) {
   const user = await requireUser();
+  // Development only: ?passkeyOffer=1 shows the card without a new GitHub sign-in.
+  const offerPreview = process.env.NODE_ENV === "development" && (await searchParams).passkeyOffer === "1";
+  const passkeyOffer = user.authKind === "session" && (offerPreview || !!(await cookies()).get(cookieName("passkey_offer"))?.value);
   if (!(await chosenPlan(asyncDb(), user.id))) redirect("/app/welcome");
   // Render the stored state now. GitHub syncs after the response; SSE refreshes the page on a change.
   syncPhoneStateLater(user.id);
@@ -58,6 +64,7 @@ async function Dashboard({ clock = Date.now }: { clock?: () => number }) {
         <h1>Your phones</h1>
         {phones.length > 0 && <div className={s.acts}><StopAll count={phones.filter(phone => ACTIVE_STATES.has(phone.state)).length} /><NewPhone usage={usage} stopped={phones.filter(phone => phone.state === "stopped").length} /></div>}
       </div>
+      {passkeyOffer && <PasskeyOffer />}
       {syncError && <SyncNotice error={syncError} />}
       {warning && <div role="status" className={s.hoursAlert}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M9 2h6" /></svg>

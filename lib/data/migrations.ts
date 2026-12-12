@@ -591,4 +591,26 @@ export const MIGRATIONS = [
   `ALTER TABLE phones ADD COLUMN disk_free_mb INTEGER;`,
   `ALTER TABLE phones ADD COLUMN disk_total_mb INTEGER;`,
   `ALTER TABLE phones ADD COLUMN disk_checked_at TEXT;`,
+  // Passkey sign-in (issue 44). A passkey signs in only a user who already signed in with GitHub:
+  // Emuly still needs users.token_cipher. public_key is a public key, so it is not sealed.
+  // credential_id is base64url. aaguid names the passkey provider (Windows Hello, iCloud Keychain).
+  `CREATE TABLE passkeys (
+    credential_id TEXT PRIMARY KEY,
+    user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    public_key    BLOB NOT NULL,
+    sign_count    INTEGER NOT NULL DEFAULT 0,
+    transports    TEXT,
+    aaguid        TEXT,
+    name          TEXT NOT NULL,
+    created_at    TEXT NOT NULL,
+    last_used_at  TEXT
+  );
+  CREATE INDEX passkeys_user ON passkeys(user_id);
+  -- One-use WebAuthn challenges. Only the sha256 is stored; the browser holds the value in a cookie.
+  CREATE TABLE webauthn_challenges (
+    hash       TEXT PRIMARY KEY,
+    purpose    TEXT NOT NULL,
+    user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
+  );`,
 ];
