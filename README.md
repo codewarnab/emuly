@@ -18,6 +18,8 @@
   <a href=".github/CONTRIBUTING.md">Contribute</a>
 </p>
 
+<p><a href="https://opensourcealternative.dev/"><img src="https://opensourcealternative.dev/badges/listed.svg" alt="Listed on Open Source Alternative"></a></p>
+
 <p><sub>WORKS WITH ANY CODING AGENT</sub></p>
 
 <p>
