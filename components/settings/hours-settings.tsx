@@ -36,7 +36,11 @@ export function HoursSettings() {
         onChange={event => save("autoStop", event.target.checked)} />
     </label>
     <label className={s.settingToggle}>
-      <span><b>Keep stopped phones</b><small>Stops GitHub from deleting them. About 3 min each.</small></span>
+      <span><b>Keep stopped phones <InfoTip label="How keeping works">
+        GitHub deletes a codespace after it stays stopped for some time, 30 days by default.
+        A day before that, Emuly starts the phone for about 3 minutes and stops it again. This resets the clock.
+        Each wake uses a little of your hours.
+      </InfoTip></b><small>Stops GitHub from deleting unused phones.</small></span>
       <input type="checkbox" role="switch" className={s.switch} checked={values.autoKeep} disabled={pending}
         onChange={event => save("autoKeep", event.target.checked)} />
     </label>

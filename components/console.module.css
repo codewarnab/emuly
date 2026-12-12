@@ -264,10 +264,26 @@
   border: 0; border-radius: 6px; cursor: pointer; }
 .passkeyOfferClose:hover:not(:disabled) { color: var(--text); background: var(--line); }
 .passkeyOfferAdd:focus-visible, .passkeyOfferClose:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.passkeyList { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 8px; }
-.passkeyList li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
-.passkeyList small { display: block; color: var(--dim); font-size: 13px; margin-top: 2px; }
+.passkeys { max-width: 560px; display: grid; gap: 8px; }
+.passkeysHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.passkeysHead p { margin: 0; color: var(--dim); font-size: 13px; }
+.passkeyAdd { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 13px; font-weight: 500; padding: 4px 8px; margin-right: -8px; border: 0; border-radius: 6px; background: none; color: var(--accent); cursor: pointer; }
+.passkeyAdd:hover:not(:disabled) { background: var(--panel2); }
+.passkeyAdd:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.passkeysEmpty { display: grid; justify-items: center; gap: 10px; padding: 28px 20px; margin-top: 8px; border: 1px dashed var(--line); border-radius: 12px; color: var(--dim); }
+.passkeysEmpty p { margin: 0; font-size: 13px; }
+.passkeyList { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line2); }
+.passkeyList li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line2); }
+.passkeyList li > div { flex: 1; min-width: 0; }
+.passkeyList strong { display: block; font-weight: 500; font-size: 14px; }
+.passkeyList small { display: block; color: var(--dim); font-size: 12px; margin-top: 1px; }
+.passkeyIcon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+  color: var(--tint); background: color-mix(in srgb, var(--tint) 12%, transparent); }
+.passkeyRemove { font: inherit; font-size: 12px; padding: 4px 8px; margin-right: -8px; border: 0; border-radius: 6px; background: none; color: var(--dim); cursor: pointer; opacity: .7; }
+.passkeyList li:hover .passkeyRemove { opacity: 1; }
+.passkeyRemove:hover:not(:disabled) { color: #dc2626; background: rgb(220 38 38 / .08); }
+.passkeyRemove:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; opacity: 1; }
+@media (max-width: 560px) { .passkeysHead { flex-direction: column; align-items: flex-start; } }
 .loginFoot { margin: 20px 0 0; color: var(--dim); font-size: 13px; }
 .loginError { margin: 16px 0 0; color: var(--danger); font-size: 13px; }
 .emptyDashed { padding: 72px 32px; text-align: center; background: var(--panel); border-radius: 20px; }

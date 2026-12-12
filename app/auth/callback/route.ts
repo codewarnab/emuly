@@ -58,7 +58,8 @@ export async function GET(request: NextRequest) {
         store.set(cookieName("passkey_offer"), "1", cookieOptions(PASSKEY_OFFER_MAX_AGE));
       } else {
         // The account has a passkey: the login page on this browser puts it first next time.
-        store.set(cookieName("passkey_device"), "1", cookieOptions(PASSKEY_DEVICE_MAX_AGE));
+        // Keep a credential ID saved by an earlier passkey sign-in.
+        store.set(cookieName("passkey_device"), store.get(cookieName("passkey_device"))?.value || "1", cookieOptions(PASSKEY_DEVICE_MAX_AGE));
       }
     }
     return result(next ?? "/app");

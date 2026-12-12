@@ -30,7 +30,7 @@ async function LoginContent({ searchParams }: Props) {
   const last = lastLogin(store.get(cookieName("last"))?.value);
   // Show the passkey link only where this browser signed in with, or saved, an Emuly passkey before.
   const hasPasskey = passkeyRelyingParty(env.baseUrl, SELF_HOST) !== null 
-    && (process.env.NODE_ENV === "development" && passkeyDemo ? passkeyDemo === "on" : store.get(cookieName("passkey_device"))?.value === "1");
+    && (process.env.NODE_ENV === "development" && passkeyDemo ? passkeyDemo === "on" : Boolean(store.get(cookieName("passkey_device"))?.value));
   const start = (extra?: string) => {
     const query = new URLSearchParams(extra ? { [extra]: "1" } : {});
     if (destination) query.set("next", destination);

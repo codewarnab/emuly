@@ -28,7 +28,7 @@ export async function POST(request: Request, { params }: Params) {
   try {
     if (step === "register-options") return await registerOptions(rp);
     if (step === "register-verify") return await registerVerify(rp, await request.json());
-    if (step === "login-options") return await loginOptions(rp);
+    if (step === "login-options") return await loginOptions(rp, (await cookies()).get(cookieName("passkey_device"))?.value);
     if (step === "login-verify") return await loginVerify(rp, await request.json());
     return reply({ error: "not_found" }, 404);
   } catch {
@@ -68,13 +68,19 @@ async function registerVerify(rp: RelyingParty, body: { response?: RegistrationR
   const { credential, aaguid } = result.registrationInfo;
   await insertPasskey(database, { id: credential.id, userId: session.userId, publicKey: credential.publicKey,
     signCount: credential.counter, transports: credential.transports, aaguid });
-  await markDevice(true);
+  await markDevice(credential.id);
   return reply({ ok: true });
 }
 
-async function loginOptions(rp: RelyingParty) {
-  // No allowCredentials: the browser offers every passkey it has for this site (discoverable credentials).
-  const options = await generateAuthenticationOptions({ rpID: rp.rpID, userVerification: "required" });
+async function loginOptions(rp: RelyingParty, device: string | undefined) {
+  // A browser that signed in with a passkey asks for that one passkey, so a password manager extension
+  // without it hands the request to the device (Windows Hello). Other browsers offer every passkey (discoverable).
+  const known = device && device !== "1" && CREDENTIAL_ID.test(device) ? device : null;
+  const options = {
+    ...await generateAuthenticationOptions({ rpID: rp.rpID, userVerification: "required",
+      allowCredentials: known ? [{ id: known }] : undefined }),
+    ...(known ? { hints: ["client-device"] } : {}),
+  };
   await storeChallenge(asyncDb(), options.challenge, "login", null);
   await setChallenge(options.challenge);
   return reply(options);
@@ -87,7 +93,7 @@ async function loginVerify(rp: RelyingParty, body: { response?: AuthenticationRe
     return reply({ error: "challenge" }, 400);
   }
   const passkey = await findPasskey(database, body.response.id);
-  if (!passkey) { await markDevice(false); return reply({ error: "passkey_removed" }, 400); }
+  if (!passkey) { await markDevice(null); return reply({ error: "passkey_removed" }, 400); }
   const result = await verifyAuthenticationResponse({ response: body.response, expectedChallenge: challenge,
     expectedOrigin: rp.origin, expectedRPID: rp.rpID, requireUserVerification: true,
     credential: { id: passkey.id, publicKey: passkey.publicKey, counter: passkey.signCount,
@@ -98,7 +104,7 @@ async function loginVerify(rp: RelyingParty, body: { response?: AuthenticationRe
   if (block) return reply({ error: block }, 403);
   await recordPasskeyUse(database, passkey.id, result.authenticationInfo.newCounter);
   await createSession(passkey.userId);
-  await markDevice(true);
+  await markDevice(passkey.id);
   return reply({ ok: true, redirect: safeNext(typeof body.next === "string" ? body.next : null) ?? "/app" });
 }
 
@@ -114,9 +120,12 @@ async function takeChallenge() {
   return value;
 }
 
-/** "This browser has an Emuly passkey": the login page then puts the passkey first. Holds no secret. */
-async function markDevice(on: boolean) {
-  (await cookies()).set(cookieName("passkey_device"), on ? "1" : "", cookieOptions(on ? PASSKEY_DEVICE_MAX_AGE : 0));
+const CREDENTIAL_ID = /^[A-Za-z0-9_-]{16,1024}$/;
+
+/** "This browser has an Emuly passkey" and its credential ID, so the next sign-in asks for that passkey.
+    A credential ID is public (the browser sends it with each sign-in) and holds no secret. */
+async function markDevice(credentialId: string | null) {
+  (await cookies()).set(cookieName("passkey_device"), credentialId ?? "", cookieOptions(credentialId ? PASSKEY_DEVICE_MAX_AGE : 0));
 }
 
 function reply(body: unknown, status = 200) {
