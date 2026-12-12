@@ -43,6 +43,8 @@ async function LoginContent({ searchParams }: Props) {
       <section className={s.loginText}>
         <h1 className={s.loginH}>Sign in</h1>
         <p className={s.loginSub}>Your phones run in your own GitHub account.</p>
+        {/* Intended: a browser with a passkey hides "Last signed in" and its "Not you?" link, to keep the
+            page short. Its passkey already picks the account. Do not bring the line back as a bug fix. */}
         {last && !hasPasskey && <p className={s.loginSub}>
           Last signed in as <strong>@{last}</strong>.{" "}
           <a className={s.link} href={start("switch")}>Not you?</a>

@@ -51,14 +51,27 @@ test("a user lists and removes only their own passkeys", async () => {
 
 test("findPasskey returns the key bytes, transports and the gate fields; use is recorded", async () => {
   const db = await database();
-  await insertPasskey(db, key("k", 1), NOW);
-  await recordPasskeyUse(db, "k", 7, NOW);
+  await insertPasskey(db, { ...key("k", 1), backedUp: false, deviceType: "singleDevice" }, NOW);
+  await recordPasskeyUse(db, "k", 7, true, NOW);
   const found = await findPasskey(db, "k");
   assert.deepEqual([...found!.publicKey], [1, 2, 3]);
   assert.deepEqual(found!.transports, ["internal", "hybrid"]);
   assert.equal(found!.signCount, 7);
   assert.equal(found!.blocked, false);
   assert.equal((await listPasskeys(db, 1))[0]!.lastUsedAt, new Date(NOW).toISOString());
+  const flags = (await db.execute("SELECT backed_up, device_type FROM passkeys")).rows[0]!;
+  assert.deepEqual([flags.backed_up, flags.device_type], [1, "singleDevice"], "a passkey that later syncs is marked backed up");
+});
+
+test("expired challenges are removed only on a cleanup call", async () => {
+  const db = await database();
+  await storeChallenge(db, "b".repeat(43), "login", null, NOW, false);
+  const later = NOW + CHALLENGE_MAX_AGE * 1000 + 1;
+  await storeChallenge(db, CHALLENGE, "login", null, later, false);
+  const count = async () => (await db.execute("SELECT count(*) AS n FROM webauthn_challenges")).rows[0]!.n;
+  assert.equal(await count(), 2);
+  await storeChallenge(db, "c".repeat(43), "login", null, later, true);
+  assert.equal(await count(), 2, "the expired row is gone and the new one is in");
 });
 
 test("blocked users and expired GitHub refresh tokens cannot sign in with a passkey", () => {

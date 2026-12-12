@@ -19,10 +19,12 @@ export function passkeyRelyingParty(baseUrl: string, selfHost: boolean) {
   return { rpID: host, origin: url.origin };
 }
 
-/** Stores only the hash. The raw value goes to the browser in a cookie and to the authenticator. */
+/** Stores only the hash. The raw value goes to the browser in a cookie and to the authenticator.
+    login-options needs no sign-in, so expired rows are cleaned on about 1 call in 10, not on each call:
+    that keeps a scripted loop at one write per call. consumeChallenge checks expiry itself. */
 export async function storeChallenge(db: DatabaseQueries, challenge: string, purpose: ChallengePurpose, userId: number | null,
-  now = Date.now()) {
-  await db.execute({ sql: "DELETE FROM webauthn_challenges WHERE expires_at < ?", args: [new Date(now).toISOString()] });
+  now = Date.now(), cleanup = Math.random() < 0.1) {
+  if (cleanup) await db.execute({ sql: "DELETE FROM webauthn_challenges WHERE expires_at < ?", args: [new Date(now).toISOString()] });
   await db.execute({ sql: "INSERT INTO webauthn_challenges (hash, purpose, user_id, expires_at) VALUES (?, ?, ?, ?)",
     args: [sha256(challenge), purpose, userId, new Date(now + CHALLENGE_MAX_AGE * 1000).toISOString()] });
 }
@@ -52,11 +54,11 @@ export async function passkeyIds(db: DatabaseQueries, userId: number) {
 }
 
 export async function insertPasskey(db: DatabaseQueries, passkey: { id: string; userId: number; publicKey: Uint8Array;
-  signCount: number; transports: string[] | undefined; aaguid: string }, now = Date.now()) {
-  await db.execute({ sql: `INSERT INTO passkeys (credential_id, user_id, public_key, sign_count, transports, aaguid, name, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, args: [passkey.id, passkey.userId, Buffer.from(passkey.publicKey), passkey.signCount,
-    passkey.transports ? JSON.stringify(passkey.transports) : null, passkey.aaguid, passkeyName(passkey.aaguid),
-    new Date(now).toISOString()] });
+  signCount: number; transports: string[] | undefined; aaguid: string; backedUp?: boolean; deviceType?: string }, now = Date.now()) {
+  await db.execute({ sql: `INSERT INTO passkeys (credential_id, user_id, public_key, sign_count, transports, aaguid, name, created_at,
+    backed_up, device_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args: [passkey.id, passkey.userId, Buffer.from(passkey.publicKey),
+    passkey.signCount, passkey.transports ? JSON.stringify(passkey.transports) : null, passkey.aaguid, passkeyName(passkey.aaguid),
+    new Date(now).toISOString(), passkey.backedUp === undefined ? null : Number(passkey.backedUp), passkey.deviceType ?? null] });
 }
 
 /** Deletes only a passkey that belongs to this user. */
@@ -78,9 +80,11 @@ export async function findPasskey(db: DatabaseQueries, credentialId: string): Pr
     transports: parseTransports(row.transports), blocked: !!row.blocked, refreshExpiresAt: row.refresh_expires_at };
 }
 
-export async function recordPasskeyUse(db: DatabaseQueries, credentialId: string, signCount: number, now = Date.now()) {
-  await db.execute({ sql: "UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE credential_id = ?",
-    args: [signCount, new Date(now).toISOString(), credentialId] });
+/** backedUp can change: a device-bound passkey may later sync to a cloud account. */
+export async function recordPasskeyUse(db: DatabaseQueries, credentialId: string, signCount: number, backedUp: boolean,
+  now = Date.now()) {
+  await db.execute({ sql: "UPDATE passkeys SET sign_count = ?, backed_up = ?, last_used_at = ? WHERE credential_id = ?",
+    args: [signCount, Number(backedUp), new Date(now).toISOString(), credentialId] });
 }
 
 /** A passkey cannot renew GitHub access. Without a live refresh token the user must go through GitHub. */

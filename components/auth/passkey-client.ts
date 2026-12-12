@@ -29,9 +29,39 @@ export async function addPasskey() {
 
 export async function signInWithPasskey(next: string | null): Promise<string> {
   const optionsJSON = await post("login-options");
-  const response = await startAuthentication({ optionsJSON });
-  const result = await post("login-verify", { response, next });
-  return result.redirect;
+  let response;
+  try {
+    response = await startAuthentication({ optionsJSON });
+  } catch (error) {
+    // The browser asked for the one remembered passkey and found nothing usable. NotAllowedError means
+    // both "not on this device" and "user closed it", so ask once more for every passkey. The server
+    // forgets the remembered ID. A second close is a real cancel.
+    if (!optionsJSON.allowCredentials?.length || !cancelled(error)) throw error;
+    response = await startAuthentication({ optionsJSON: await post("login-options", { any: true }) });
+  }
+  try {
+    return (await post("login-verify", { response, next })).redirect;
+  } catch (error) {
+    if (error instanceof PasskeyError && error.code === "passkey_removed") void signalUnknown(response.id);
+    throw error;
+  }
+}
+
+/** Signal API (Chrome 132 and later): passkey managers hide or delete passkeys that Emuly no longer has.
+    The RP ID is the page host (passkeyRelyingParty uses the host). Other browsers skip it. */
+type Signals = {
+  signalUnknownCredential?: (options: { rpId: string; credentialId: string }) => Promise<void>;
+  signalAllAcceptedCredentials?: (options: { rpId: string; userId: string; allAcceptedCredentialIds: string[] }) => Promise<void>;
+};
+const signals = () => (typeof PublicKeyCredential === "undefined" ? {} : PublicKeyCredential) as Signals;
+
+async function signalUnknown(credentialId: string) {
+  await signals().signalUnknownCredential?.({ rpId: location.hostname, credentialId }).catch(() => undefined);
+}
+
+export async function signalAccepted(userHandle: string, accepted: string[]) {
+  await signals().signalAllAcceptedCredentials?.({ rpId: location.hostname, userId: userHandle, allAcceptedCredentialIds: accepted })
+    .catch(() => undefined);
 }
 
 /** Each message says what to do next. */

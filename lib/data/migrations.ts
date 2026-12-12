@@ -613,4 +613,10 @@ export const MIGRATIONS = [
     user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
     expires_at TEXT NOT NULL
   );`,
+  // Expired challenges are cleaned on a sample of login-options calls; the index keeps that DELETE cheap.
+  `CREATE INDEX webauthn_challenges_expires ON webauthn_challenges(expires_at);`,
+  // From SimpleWebAuthn: backed_up 1 means a synced passkey (iCloud, Google), whose counter stays 0.
+  // device_type is "singleDevice" or "multiDevice". NULL for passkeys saved before this column.
+  `ALTER TABLE passkeys ADD COLUMN backed_up INTEGER;`,
+  `ALTER TABLE passkeys ADD COLUMN device_type TEXT;`,
 ];

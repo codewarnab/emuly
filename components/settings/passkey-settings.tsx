@@ -6,7 +6,7 @@ import type { PasskeySummary } from "@/lib/auth/passkeys";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/ui-provider";
 import { removePasskey } from "@/app/actions/passkeys";
-import { addPasskey, addPasskeyMessage, cancelled } from "@/components/auth/passkey-client";
+import { addPasskey, addPasskeyMessage, cancelled, signalAccepted } from "@/components/auth/passkey-client";
 import s from "@/components/console.module.css";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -60,12 +60,18 @@ export function PasskeySettings({ passkeys }: { passkeys: PasskeySummary[] }) {
         <button type="button" className={s.passkeyRemove} disabled={pending} onClick={() => {
           if (!window.confirm(`Remove ${passkey.name}? You cannot sign in with it after this.`)) return;
           void run(async () => {
-            const result = await removePasskey(passkey.id);
-            if (result.ok) notify("Passkey removed"); else setMessage(result.message ?? "");
+            try {
+              const result = await removePasskey(passkey.id);
+              if (!result.ok) { setMessage(result.message ?? ""); return; }
+              notify("Passkey removed");
+              void signalAccepted(result.userHandle, result.accepted);
+            } catch {
+              setMessage("The passkey was not removed. Check your connection and try again.");
+            }
           });
         }}>Remove</button>
       </li>; })}
     </ul>}
-    {message && <p className={s.webhookError} role="status">{message}</p>}
+    {message && <p className={s.webhookError} role="alert">{message}</p>}
   </div>;
 }
