@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { KeyRound, X } from "lucide-react";
 import { useToast } from "@/components/ui/ui-provider";
 import { dismissPasskeyOffer } from "@/app/actions/passkeys";
 import { addPasskey, addPasskeyMessage, browserSupportsWebAuthn, cancelled } from "./passkey-client";
@@ -22,21 +22,24 @@ export function PasskeyOffer() {
     await dismissPasskeyOffer();
     router.refresh();
   }
-  return <div className={s.passkeyOffer} role="region" aria-label="Add a passkey">
-    <p><strong>Sign in faster next time.</strong>
-      <span>{message || "Add a passkey. Use Windows Hello, Touch ID, Face ID or your phone."}</span></p>
-    <div className={s.passkeyActs}>
-      <Button variant="ghost" disabled={pending} onClick={() => void close()}>Not now</Button>
-      <Button disabled={pending} onClick={() => void (async () => {
-        setPending(true); setMessage("");
-        try {
-          await addPasskey();
-          notify("Passkey saved");
-          await close();
-        } catch (error) {
-          if (!cancelled(error)) setMessage(addPasskeyMessage(error));
-        } finally { setPending(false); }
-      })()}>{pending ? "Waiting…" : "Add passkey"}</Button>
-    </div>
-  </div>;
+  async function add() {
+    setPending(true); setMessage("");
+    try {
+      await addPasskey();
+      notify("Passkey saved");
+      await close();
+    } catch (error) {
+      if (!cancelled(error)) setMessage(addPasskeyMessage(error));
+    } finally { setPending(false); }
+  }
+  return <p className={s.passkeyOffer} role="status">
+    <KeyRound size={14} aria-hidden />
+    <span>{message || "Sign in faster with a passkey."}</span>
+    <button type="button" className={s.passkeyOfferAdd} disabled={pending} onClick={() => void add()}>
+      {pending ? "Waiting…" : "Add passkey"}
+    </button>
+    <button type="button" className={s.passkeyOfferClose} disabled={pending} aria-label="Dismiss" onClick={() => void close()}>
+      <X size={14} aria-hidden />
+    </button>
+  </p>;
 }

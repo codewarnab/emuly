@@ -1,7 +1,7 @@
 "use client";
-import { browserSupportsWebAuthn, browserSupportsWebAuthnAutofill, startAuthentication, startRegistration } from "@simplewebauthn/browser";
+import { browserSupportsWebAuthn, startAuthentication, startRegistration } from "@simplewebauthn/browser";
 
-export { browserSupportsWebAuthn, browserSupportsWebAuthnAutofill };
+export { browserSupportsWebAuthn };
 
 async function post(step: string, body?: unknown) {
   const response = await fetch(`/auth/passkey/${step}`, { method: "POST", cache: "no-store",
@@ -27,10 +27,9 @@ export async function addPasskey() {
   await post("register-verify", { response });
 }
 
-/** autofill: the browser offers saved passkeys in the field with autocomplete="webauthn". */
-export async function signInWithPasskey(next: string | null, autofill = false): Promise<string> {
+export async function signInWithPasskey(next: string | null): Promise<string> {
   const optionsJSON = await post("login-options");
-  const response = await startAuthentication({ optionsJSON, useBrowserAutofill: autofill });
+  const response = await startAuthentication({ optionsJSON });
   const result = await post("login-verify", { response, next });
   return result.redirect;
 }

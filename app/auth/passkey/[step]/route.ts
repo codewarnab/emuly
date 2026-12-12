@@ -11,7 +11,7 @@ import { cookieName, cookieOptions } from "../../../../lib/auth/auth-cookies";
 import { crossOrigin } from "../../../../lib/auth/origin";
 import { safeNext } from "../../../../lib/auth/next-path";
 import {
-  CHALLENGE_MAX_AGE, consumeChallenge, findPasskey, insertPasskey, passkeyIds, passkeyRelyingParty, passkeySignInBlock,
+  CHALLENGE_MAX_AGE, PASSKEY_DEVICE_MAX_AGE, consumeChallenge, findPasskey, insertPasskey, passkeyIds, passkeyRelyingParty, passkeySignInBlock,
   recordPasskeyUse, storeChallenge,
 } from "../../../../lib/auth/passkeys.ts";
 
@@ -68,6 +68,7 @@ async function registerVerify(rp: RelyingParty, body: { response?: RegistrationR
   const { credential, aaguid } = result.registrationInfo;
   await insertPasskey(database, { id: credential.id, userId: session.userId, publicKey: credential.publicKey,
     signCount: credential.counter, transports: credential.transports, aaguid });
+  await markDevice(true);
   return reply({ ok: true });
 }
 
@@ -86,7 +87,7 @@ async function loginVerify(rp: RelyingParty, body: { response?: AuthenticationRe
     return reply({ error: "challenge" }, 400);
   }
   const passkey = await findPasskey(database, body.response.id);
-  if (!passkey) return reply({ error: "passkey_removed" }, 400);
+  if (!passkey) { await markDevice(false); return reply({ error: "passkey_removed" }, 400); }
   const result = await verifyAuthenticationResponse({ response: body.response, expectedChallenge: challenge,
     expectedOrigin: rp.origin, expectedRPID: rp.rpID, requireUserVerification: true,
     credential: { id: passkey.id, publicKey: passkey.publicKey, counter: passkey.signCount,
@@ -97,6 +98,7 @@ async function loginVerify(rp: RelyingParty, body: { response?: AuthenticationRe
   if (block) return reply({ error: block }, 403);
   await recordPasskeyUse(database, passkey.id, result.authenticationInfo.newCounter);
   await createSession(passkey.userId);
+  await markDevice(true);
   return reply({ ok: true, redirect: safeNext(typeof body.next === "string" ? body.next : null) ?? "/app" });
 }
 
@@ -110,6 +112,11 @@ async function takeChallenge() {
   const value = store.get(cookieName("passkey"))?.value;
   store.set(cookieName("passkey"), "", cookieOptions(0));
   return value;
+}
+
+/** "This browser has an Emuly passkey": the login page then puts the passkey first. Holds no secret. */
+async function markDevice(on: boolean) {
+  (await cookies()).set(cookieName("passkey_device"), on ? "1" : "", cookieOptions(on ? PASSKEY_DEVICE_MAX_AGE : 0));
 }
 
 function reply(body: unknown, status = 200) {

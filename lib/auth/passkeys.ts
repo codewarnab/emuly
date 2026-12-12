@@ -5,6 +5,8 @@ import { sha256 } from "./crypto-core.ts";
 export const CHALLENGE_MAX_AGE = 5 * 60;
 /** The "Add a passkey" card shows on a dashboard view within 1 hour of a GitHub sign-in. */
 export const PASSKEY_OFFER_MAX_AGE = 60 * 60;
+/** 400 days, the browser cap for cookie lifetime. */
+export const PASSKEY_DEVICE_MAX_AGE = 400 * 24 * 60 * 60;
 export type ChallengePurpose = "register" | "login";
 
 /** Passkeys bind to one domain (the RP ID). Self-host has no session cookie, and preview hosts

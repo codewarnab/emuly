@@ -10,7 +10,7 @@ import { exchangeTokens, githubIdentity, githubGet, SignInError } from "../../..
 import { safeNext } from "../../../lib/auth/next-path";
 import { billingClient } from "../../../lib/github/billing";
 import { LAST_LOGIN_MAX_AGE, lastLogin } from "../../../lib/auth/last-login";
-import { passkeyIds, passkeyRelyingParty, PASSKEY_OFFER_MAX_AGE } from "../../../lib/auth/passkeys.ts";
+import { passkeyIds, passkeyRelyingParty, PASSKEY_DEVICE_MAX_AGE, PASSKEY_OFFER_MAX_AGE } from "../../../lib/auth/passkeys.ts";
 import { SELF_HOST } from "../../../lib/selfhost";
 
 export async function GET(request: NextRequest) {
@@ -53,8 +53,13 @@ export async function GET(request: NextRequest) {
     const last = lastLogin(identity.login);
     if (last) store.set(cookieName("last"), last, cookieOptions(LAST_LOGIN_MAX_AGE));
     // Offer a passkey once, on the next dashboard view, to a user who has none.
-    if (passkeyRelyingParty(env.baseUrl, SELF_HOST) && (await passkeyIds(asyncDb(), user.id)).length === 0) {
-      store.set(cookieName("passkey_offer"), "1", cookieOptions(PASSKEY_OFFER_MAX_AGE));
+    if (passkeyRelyingParty(env.baseUrl, SELF_HOST)) {
+      if ((await passkeyIds(asyncDb(), user.id)).length === 0) {
+        store.set(cookieName("passkey_offer"), "1", cookieOptions(PASSKEY_OFFER_MAX_AGE));
+      } else {
+        // The account has a passkey: the login page on this browser puts it first next time.
+        store.set(cookieName("passkey_device"), "1", cookieOptions(PASSKEY_DEVICE_MAX_AGE));
+      }
     }
     return result(next ?? "/app");
   } catch (error) {
