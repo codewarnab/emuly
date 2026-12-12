@@ -49,11 +49,22 @@ export function AgentTasks({ id, name, mood, base }: { id: string; name: string;
   return <section className={s.panel} aria-label="Hand this phone to your agent">
     <h2>Copy a prompt for your agent:</h2>
     <div className={s.grid}>
-      {TASKS.map(t => <button key={t.id} type="button" className={s.card}
-        disabled={busy !== null} aria-busy={busy === t.id || undefined} onClick={() => copy(t.id, t.task)}>
-        <span className={s.icon}>{t.icon}</span>
-        <span className={s.title}>{busy === t.id ? "Preparing…" : done === t.id ? "Copied ✓" : t.title}</span>
-      </button>)}
+      {TASKS.map(t => {
+        const state = busy === t.id ? "busy" : done === t.id ? "done" : "idle";
+        return <button key={t.id} type="button" className={s.card} data-state={state}
+          disabled={busy !== null} aria-busy={state === "busy" || undefined} onClick={() => copy(t.id, t.task)}>
+          <span className={s.icon} aria-hidden="true">
+            <span className={s.glyph}>{t.icon}</span>
+            <span className={s.spin} />
+            <span className={s.check}>{icon(<path d="M5 12.5l4.5 4.5L19 7.5" />)}</span>
+          </span>
+          <span className={s.title}>
+            <span className={s.label}>{t.title}</span>
+            <span className={s.copied} aria-hidden="true">Copied</span>
+          </span>
+          <span className={s.srOnly} aria-live="polite">{state === "done" ? "Copied" : ""}</span>
+        </button>;
+      })}
     </div>
   </section>;
 }

@@ -1,12 +1,36 @@
 .panel { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 20px; }
 .panel h2 { font-size: 12.5px; font-weight: 400; color: var(--dim); margin: 0 4px 0 0; }
 .grid { display: contents; }
-.card { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px;
+.card { --ease: cubic-bezier(.2, .8, .2, 1); --tone: var(--accent);
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px;
   border: 1px solid var(--line2); background: transparent; color: var(--dim); font: inherit; font-size: 12.5px; cursor: pointer;
-  transition: border-color 120ms ease, color 120ms ease; }
-.card:hover:not(:disabled) { border-color: var(--accent); color: var(--text); }
+  transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease; }
+.card:hover:not(:disabled) { border-color: color-mix(in oklab, var(--tone) 55%, var(--line2)); color: var(--text); background: color-mix(in oklab, var(--tone) 7%, transparent); }
 .card:disabled { cursor: progress; }
-.icon { display: inline-grid; color: var(--accent); }
-.icon svg { width: 14px; height: 14px; }
-.title { white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+.card[data-state="done"] { --tone: var(--safe); border-color: color-mix(in oklab, var(--safe) 50%, var(--line2)); color: var(--text); background: color-mix(in oklab, var(--safe) 9%, transparent); }
+
+/* Icon: the task icon, a spinner and a check share one cell and crossfade. */
+.icon { display: inline-grid; place-items: center; width: 14px; height: 14px; color: var(--tone); }
+.icon > * { grid-area: 1 / 1; transition: opacity 180ms ease, transform 260ms var(--ease); }
+.icon svg { width: 14px; height: 14px; display: block; }
+.spin, .check { opacity: 0; transform: scale(.4); }
+.spin { width: 11px; height: 11px; border-radius: 50%; border: 1.6px solid color-mix(in oklab, var(--tone) 25%, transparent); border-top-color: var(--tone); animation: spin 700ms linear infinite; }
+.card[data-state="busy"] .glyph, .card[data-state="done"] .glyph { opacity: 0; transform: scale(.4); }
+.card[data-state="busy"] .spin { opacity: 1; transform: none; }
+.card[data-state="done"] .check { opacity: 1; transform: none; }
+.check path { stroke-dasharray: 22; stroke-dashoffset: 22; }
+.card[data-state="done"] .check path { stroke-dashoffset: 0; transition: stroke-dashoffset 320ms 60ms var(--ease); }
+
+/* Label: both words share one cell, so the chip keeps the width of the longer one. */
+.title { display: inline-grid; white-space: nowrap; overflow: hidden; }
+.label, .copied { grid-area: 1 / 1; transition: opacity 180ms ease, transform 260ms var(--ease); }
+.copied { opacity: 0; transform: translateY(70%); }
+.card[data-state="done"] .label { opacity: 0; transform: translateY(-70%); }
+.card[data-state="done"] .copied { opacity: 1; transform: none; }
+
+@keyframes spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .card, .icon > *, .label, .copied, .check path { transition: none; }
+  .spin { animation-duration: 1.6s; }
+}
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

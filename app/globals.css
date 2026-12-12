@@ -48,7 +48,17 @@ button, input, select { font: inherit; }
 button, a, select { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+/* Focus rings. All rules here have zero specificity, so a component's own :focus-visible wins.
+   Default: a ring that follows the element's corners. Elements with square corners get soft ones. */
+:where(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+:where(a, button, summary, [tabindex]):where(:focus-visible) { border-radius: 6px; }
+/* Links inside text: a soft highlight and a thick underline, not a box around the line. */
+:where(p, li, small, figcaption, td, dd) :where(a:focus-visible) {
+  outline: none; border-radius: 4px; text-decoration: underline 2px var(--focus); text-underline-offset: 3px;
+  background: color-mix(in oklab, var(--focus) 18%, transparent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--focus) 18%, transparent);
+}
+/* Fields: the ring sits close to the border, like a glow on the field itself. */
+:where(input, textarea, select):where(:focus-visible) { outline-offset: 1px; }
 ::selection { background: var(--accent); color: var(--on-accent); }
 code, pre { font-family: var(--mono); word-spacing: normal; }
 h1, h2, h3, h4, h5, p { overflow-wrap: break-word; }
