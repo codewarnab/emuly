@@ -1,0 +1,180 @@
+0x00007e27a2133257 in epoll_wait (epfd=6, events=0x7fff62abcf80, maxevents=16, timeout=-1) at ../sysdeps/unix/sysv/linux/epoll_wait.c:30
+
+tid 40785 waits on special reply port 0x5d987332e030: sorights 1 msgcount 0
+   last request: msgh_id 1073742624 seq 87528 dest 0x5d987293f540
+   dest: port 0x5d987293f540 active 1 kotype 0 receiver pid 34594 (launchd_sim) name 0xd03 msgcount 0
+Python Exception <class 'gdb.error'>: No symbol "ipc_kmsg_copyin_header::x86sim_seq" in current context.
+Error occurred in Python: No symbol "ipc_kmsg_copyin_header::x86sim_seq" in current context.
+$1 = {data = {port = {waitq = {waitq_type = 1, waitq_fifo = 1, waitq_prepost = 0, waitq_irq = 0, waitq_isvalid = 1, waitq_turnstile = 0, waitq_eventmask = 0, dtape_waitq_interlock = {dtape_interlock = {dtape_interlock = {dtape_mutex = {dtape_owner = 0, dtape_queue_lock = {state = 0}, dtape_queue_head = {tqh_first = 0x0, tqh_last = 0x5d987332e070}}}}}, waitq_set_id = 0, waitq_prepost_id = 0, {waitq_queue = {next = 0x5d9873208ba0, prev = 0x0}, waitq_prio_queue = {pq_root = 0x5d9873208ba0}, {waitq_ts = 0x5d9873208ba0, {waitq_tspriv = 0x0, waitq_priv_pid = 0}}}}, messages = {ikmq_base = 0x0}, seqno = 16, receiver_name = 11783, msgcount = 0, qlimit = 5, qcontext = 0}, pset = {setq = {wqset_q = {waitq_type = 1, waitq_fifo = 1, waitq_prepost = 0, waitq_irq = 0, waitq_isvalid = 1, waitq_turnstile = 0, waitq_eventmask = 0, dtape_waitq_interlock = {dtape_interlock = {dtape_interlock = {dtape_mutex = {dtape_owner = 0, dtape_queue_lock = {state = 0}, dtape_queue_head = {tqh_first = 0x0, tqh_last = 0x5d987332e070}}}}}, waitq_set_id = 0, waitq_prepost_id = 0, {waitq_queue = {next = 0x5d9873208ba0, prev = 0x0}, waitq_prio_queue = {pq_root = 0x5d9873208ba0}, {waitq_ts = 0x5d9873208ba0, {waitq_tspriv = 0x0, waitq_priv_pid = 0}}}}, wqset_id = 0, {wqset_prepost_id = 50607599648784, wqset_prepost_hook = 0x2e0700000010}}}}, {imq_klist = {slh_first = 0x5d9873332508}, imq_inheritor_knote = 0x5d9873332508, imq_inheritor_turnstile = 0x5d9873332508, imq_inheritor_thread_ref = 0x5d9873332508, imq_srp_owner_thread = 0x5d9873332508}}
+All variables matching regular expression "x86sim_seq":
+
+Non-debugging symbols:
+0x00005d9852baec04  ipc_kmsg_copyin_header.x86sim_seq
+type = struct thread {
+    union {
+        queue_chain_t runq_links;
+        queue_chain_t wait_links;
+        struct mpsc_queue_chain mpsc_links;
+        struct priority_queue_entry_sched wait_prioq_links;
+    };
+    event64_t wait_event;
+    processor_t runq;
+    struct waitq *waitq;
+    struct turnstile *turnstile;
+    void *inheritor;
+    struct priority_queue_sched_max sched_inheritor_queue;
+    struct priority_queue_sched_max base_inheritor_queue;
+    simple_lock_data_t sched_lock;
+    simple_lock_data_t wake_lock;
+    uint16_t options;
+    _Bool wake_active;
+    _Bool at_safe_point;
+    uint8_t sched_saved_run_weight;
+    ast_t reason;
+    uint32_t quantum_remaining;
+    wait_result_t wait_result;
+    thread_continue_t continuation;
+    void *parameter;
+    vm_offset_t kernel_stack;
+    vm_offset_t reserved_stack;
+    struct machine_thread machine;
+    int state;
+    sched_mode_t sched_mode;
+    sched_mode_t saved_mode;
+    sched_bucket_t th_sched_bucket;
+    sfi_class_id_t sfi_class;
+    sfi_class_id_t sfi_wait_class;
+    uint32_t sched_flags;
+    int16_t sched_pri;
+    int16_t base_pri;
+    int16_t req_base_pri;
+    int16_t max_priority;
+    int16_t task_priority;
+    int16_t promotion_priority;
+    int iotier_override;
+    os_refcnt_t ref_count;
+    lck_mtx_t *waiting_for_mutex;
+    uint32_t rwlock_count;
+    uint32_t t_temp_alloc_count;
+    integer_t importance;
+    integer_t depress_timer_active;
+    timer_call_data_t depress_timer;
+    struct {
+        uint32_t period;
+        uint32_t computation;
+        uint32_t constraint;
+        boolean_t preemptible;
+        uint64_t deadline;
+    } realtime;
+    uint64_t last_run_time;
+    uint64_t last_made_runnable_time;
+    uint64_t last_basepri_change_time;
+    uint64_t same_pri_latency;
+    timer_data_t system_timer;
+    processor_t bound_processor;
+    processor_t last_processor;
+    processor_t chosen_processor;
+    uint64_t computation_metered;
+    uint64_t computation_epoch;
+    uint64_t safe_release;
+    void (*sched_call)(int, thread_t);
+    natural_t sched_stamp;
+    natural_t sched_usage;
+    natural_t pri_shift;
+    natural_t cpu_usage;
+    natural_t cpu_delta;
+    uint32_t c_switch;
+    uint32_t p_switch;
+    uint32_t ps_switch;
+    integer_t mutex_count;
+    int precise_user_kernel_time;
+    timer_data_t user_timer;
+    uint64_t user_timer_save;
+    uint64_t system_timer_save;
+    uint64_t vtimer_user_save;
+    uint64_t vtimer_prof_save;
+    uint64_t vtimer_rlim_save;
+    uint64_t vtimer_qos_save;
+    timer_data_t ptime;
+    timer_data_t runnable_timer;
+    queue_chain_t affinity_threads;
+    affinity_set_t affinity_set;
+    union {
+        struct {...} receive;
+        struct {...} sema;
+        struct {...} iokit;
+    } saved;
+    union {
+        struct thread_call_thread_state *thc_state;
+        struct {...} guard_exc_info;
+    };
+    int16_t suspend_count;
+    int16_t user_stop_count;
+    natural_t ith_assertions;
+    struct ipc_kmsg_queue ith_messages;
+    mach_port_t ith_rpc_reply;
+    ast_t ast;
+    vm_offset_t recover;
+    queue_chain_t threads;
+    queue_chain_t task_threads;
+    struct task *task;
+    vm_map_t map;
+    thread_t handoff_thread;
+    timer_call_data_t wait_timer;
+    uint16_t wait_timer_active;
+    _Bool wait_timer_is_set;
+    uint32_t active : 1;
+    uint32_t ipc_active : 1;
+    uint32_t started : 1;
+    uint32_t static_param : 1;
+    uint32_t inspection : 1;
+    uint32_t policy_reset : 1;
+    uint32_t suspend_parked : 1;
+    uint32_t corpse_dup : 1;
+    lck_mtx_t mutex;
+    struct ipc_port *ith_thread_ports[3];
+    struct ipc_port *ith_settable_self;
+    struct ipc_port *ith_self;
+    struct ipc_port *ith_special_reply_port;
+    struct exception_action *exc_actions;
+    clock_sec_t t_page_creation_time;
+    uint32_t t_page_creation_count;
+    uint32_t t_page_creation_throttled;
+    int t_pagein_error;
+    uint32_t syscalls_unix;
+    uint32_t syscalls_mach;
+    ledger_t t_ledger;
+    ledger_t t_threadledger;
+    ledger_t t_bankledger;
+    uint64_t t_deduct_bank_ledger_time;
+    uint64_t t_deduct_bank_ledger_energy;
+    uint64_t thread_id;
+    struct thread_requested_policy requested_policy;
+    struct thread_effective_policy effective_policy;
+    struct thread_qos_override *overrides;
+    uint32_t kevent_overrides;
+    uint8_t user_promotion_basepri;
+    uint8_t kern_promotion_schedpri;
+    _Atomic uint16_t kevent_ast_bits;
+    io_stat_info_t thread_io_stats;
+    uint32_t thread_callout_interrupt_wakeups;
+    uint32_t thread_callout_platform_idle_wakeups;
+    uint32_t thread_timer_wakeups_bin_1;
+    uint32_t thread_timer_wakeups_bin_2;
+    thread_tag_t thread_tag;
+    uint16_t callout_woken_from_icontext : 1;
+    uint16_t callout_woken_from_platform_idle : 1;
+    uint16_t callout_woke_thread : 1;
+    uint16_t guard_exc_fatal : 1;
+    uint16_t thread_bitfield_unused : 12;
+    mach_port_name_t ith_voucher_name;
+    ipc_voucher_t ith_voucher;
+    struct work_interval *th_work_interval;
+    thread_work_interval_flags_t th_work_interval_flags;
+    turnstile_update_flags_t inheritor_flags;
+    block_hint_t pending_block_hint;
+    block_hint_t block_hint;
+    integer_t decompressions;
+    int thread_region_page_shift;
+}
+[Inferior 1 (process 34515) detached]

@@ -1,0 +1,6 @@
+0x00007e27a2133257 in epoll_wait (epfd=6, events=0x7fff62abcf80, maxevents=16, timeout=-1) at ../sysdeps/unix/sysv/linux/epoll_wait.c:30
+
+$1 = {ikm_next = 0xffffff10, ikm_prev = 0xffffff10, ikm_u = {ikmu_prealloc = 0x5d9872bb6580, ikmu_data = 0x5d9872bb6580}, ikm_header = 0x5d9872bb6594, ikm_voucher = 0x0, ikm_importance = 0x0, ikm_inheritance = {next = 0x0, prev = 0x0}, ikm_turnstile = 0x0, ikm_size = 188, ikm_ppriority = 0, ikm_signature = 0, ikm_flags = IPC_OBJECT_COPYIN_FLAGS_NONE, ikm_qos_override = 0 '\000', ikm_filter_policy_id = 0}
+$2 = 98147
+$3 = 0
+[Inferior 1 (process 34515) detached]

@@ -10,6 +10,8 @@ WORKDIR /app
 ENV EMULY_SELF_HOST=1
 RUN npm install -g pnpm@12.8.1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# The prepare script runs during install, so it must be here before the full copy.
+COPY scripts/install-hooks.mjs ./scripts/install-hooks.mjs
 RUN pnpm install --frozen-lockfile
 COPY . .
 # The prerendered pages open the database, so migrate before building.

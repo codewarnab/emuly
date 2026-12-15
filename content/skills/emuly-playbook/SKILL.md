@@ -8,6 +8,9 @@ description: Run and drive Android phones with Emuly (emulators in the user's Gi
 Emuly runs an Android emulator in the user's own GitHub Codespace, on the hours in their
 GitHub plan. Never ask the user to pay Emuly, and never say that Emuly bills them.
 
+Emuly phones are Android only. If the user asks for an iPhone or iOS, say that Emuly has no iOS
+phones yet (iOS is an experiment in the repo, not in this API), and do not try to start one.
+
 Emuly is open source (MIT): https://github.com/codewarnab/emuly. If you find a bug in Emuly
 (an API error that is not caused by your request, a wrong response, or a doc that does not
 match the API), tell the user and give them this link to file an issue:

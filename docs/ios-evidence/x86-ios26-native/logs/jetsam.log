@@ -1,0 +1,124 @@
+19:44:08 jetsam: killed MirroredWidgetExtension (pid 578, extension suspended 11 s)
+19:44:08 jetsam: killed TVRemoteWidgetExtension (pid 587, extension suspended 11 s)
+19:44:10 jetsam: killed HealthMedicationsWidgetExtension (pid 591, extension suspended 11 s)
+19:44:14 jetsam: killed NewsTag (pid 616, extension suspended 12 s)
+19:44:14 jetsam: killed BatteriesWidgetExtension (pid 653, extension suspended 10 s)
+19:44:16 jetsam: killed PhotosReliveWidget (pid 590, extension suspended 11 s)
+19:44:16 jetsam: killed BatteriesAvocadoWidgetExtension (pid 633, extension suspended 11 s)
+19:44:18 jetsam: memory warning
+19:44:18 jetsam: killed CalendarWidgetExtension (pid 658, extension suspended 12 s)
+19:44:22 jetsam: PhotosReliveWidget came back 4 s after its kill; grace now x2
+19:44:22 jetsam: CalendarWidgetExtension came back 3 s after its kill; grace now x2
+19:44:24 jetsam: NewsTag came back 9 s after its kill; grace now x2
+19:44:24 jetsam: killed PassbookWidgetsExtension-iPad (pid 738, extension suspended 11 s)
+19:44:27 jetsam: killed GeneralMapsWidget (pid 627, extension suspended 12 s)
+19:44:29 jetsam: killed BatteriesWidgetIntentsExtension (pid 746, extension suspended 11 s)
+19:44:31 jetsam: killed BarcodeScannerWidgetExtension (pid 805, extension suspended 11 s)
+19:44:33 jetsam: killed HealthBalanceWidgetExtension (pid 816, extension suspended 12 s)
+19:44:39 jetsam: killed NewsToday2 (pid 597, extension suspended 11 s)
+19:44:41 jetsam: GeneralMapsWidget came back 14 s after its kill; grace now x2
+19:44:43 jetsam: BatteriesAvocadoWidgetExtension came back 26 s after its kill; grace now x2
+19:44:43 jetsam: killed HealthPlansWidgetExtension (pid 921, extension suspended 11 s)
+19:44:43 jetsam: killed MusicRecognitionControls (pid 932, extension suspended 11 s)
+19:44:45 jetsam: NewsToday2 came back 5 s after its kill; grace now x2
+19:44:45 jetsam: killed IntentsExtension (pid 793, extension suspended 11 s)
+19:44:45 jetsam: killed BridgeWidgetExtension (pid 950, extension suspended 11 s)
+19:44:49 jetsam: killed NewsTodayIntents (pid 671, extension suspended 11 s)
+19:44:49 jetsam: killed SafariWidgetExtension (pid 964, extension suspended 12 s)
+19:44:49 jetsam: killed HealthMentalHealthWidgetExtension (pid 973, extension suspended 11 s)
+19:44:49 jetsam: killed ControlCenterControlsExtension (pid 997, extension suspended 10 s)
+19:44:51 jetsam: IntentsExtension came back 5 s after its kill; grace now x2
+19:44:51 jetsam: killed NewsTag (pid 898, extension suspended 21 s)
+19:44:51 jetsam: killed AdaptiveMusicControl (pid 1016, extension suspended 11 s)
+19:44:55 jetsam: killed RemindersWidgetExtension (pid 1044, extension suspended 12 s)
+19:45:04 jetsam: killed GeneralMapsWidget (pid 1056, extension suspended 20 s)
+19:45:06 jetsam: killed BatteriesAvocadoWidgetExtension (pid 1072, extension suspended 22 s)
+19:45:06 jetsam: killed FitnessWidget (pid 1128, extension suspended 12 s)
+19:45:06 jetsam: killed AccessibilityControlsExtension (pid 1206, extension suspended 11 s)
+19:45:08 jetsam: AdaptiveMusicControl came back 15 s after its kill; grace now x2
+19:45:08 jetsam: killed RemindersIntentsExtension (pid 1111, extension suspended 11 s)
+19:45:08 jetsam: killed HealthCycleTrackingWidgetExtension (pid 1215, extension suspended 11 s)
+19:45:10 jetsam: killed PeopleWidget_iOSExtension (pid 1235, extension suspended 10 s)
+19:45:12 jetsam: RemindersWidgetExtension came back 14 s after its kill; grace now x2
+19:45:12 jetsam: killed PhotosPosterProvider (pid 910, extension suspended 11 s)
+19:45:12 jetsam: killed MercuryPosterExtension (pid 927, extension suspended 11 s)
+19:45:14 jetsam: killed PassbookLockedWidgetsExtension (pid 1243, extension suspended 12 s)
+19:45:16 jetsam: HealthBalanceWidgetExtension came back 41 s after its kill; grace now x2
+19:45:16 jetsam: HealthMentalHealthWidgetExtension came back 25 s after its kill; grace now x2
+19:45:16 jetsam: PassbookLockedWidgetsExtension came back 1 s after its kill; grace now x2
+19:45:16 jetsam: killed EmojiPosterExtension (pid 893, extension suspended 11 s)
+19:45:16 jetsam: killed AdaptiveMusicWidget (pid 1263, extension suspended 12 s)
+19:45:22 jetsam: killed Spotlight (pid 835, app in the background 60 s (suspended, role 6))
+19:45:22 jetsam: killed ScreenTimeWidgetExtension (pid 751, extension suspended 10 s)
+19:45:22 jetsam: killed MercuryPosterExtension (pid 1227, extension suspended 11 s)
+19:45:25 jetsam: GeneralMapsWidget came back 20 s after its kill; grace now x4
+19:45:25 jetsam: killed ExtragalacticPoster (pid 960, extension suspended 11 s)
+19:45:25 jetsam: killed Unity2025Poster (pid 970, extension suspended 11 s)
+19:45:25 jetsam: killed ClockPosterExtension (pid 984, extension suspended 11 s)
+19:45:25 jetsam: killed WeatherPoster (pid 1003, extension suspended 11 s)
+19:45:25 jetsam: killed AegirPoster (pid 1022, extension suspended 11 s)
+19:45:25 jetsam: killed InfographPoster (pid 1047, extension suspended 11 s)
+19:45:25 jetsam: killed PridePosterExtension (pid 1061, extension suspended 11 s)
+19:45:25 jetsam: killed AmbientPhotoFramePosterProvider (pid 1107, extension suspended 11 s)
+19:45:25 jetsam: killed UnityPoster (pid 1119, extension suspended 11 s)
+19:45:25 jetsam: killed GradientPosterExtension (pid 1133, extension suspended 10 s)
+19:45:25 jetsam: killed ShortcutsWidgetExtension (pid 1156, extension suspended 15 s)
+19:45:25 jetsam: killed IntentsExtension (pid 1197, extension suspended 25 s)
+19:45:25 jetsam: killed SelectPerson_iOS (pid 1272, extension suspended 11 s)
+19:45:27 jetsam: killed PhotosReliveWidget (pid 867, extension suspended 22 s)
+19:45:27 jetsam: killed CollectionsPoster (pid 1083, extension suspended 11 s)
+19:45:29 jetsam: MercuryPosterExtension came back 4 s after its kill; grace now x2
+19:45:29 jetsam: PhotosPosterProvider came back 15 s after its kill; grace now x2
+19:45:31 jetsam: NewsTag came back 38 s after its kill; grace now x4
+19:45:31 jetsam: killed NewsToday2 (pid 1096, extension suspended 21 s)
+19:45:31 jetsam: killed AdaptiveMusicControl (pid 1292, extension suspended 21 s)
+19:45:35 jetsam: PhotosReliveWidget came back 5 s after its kill; grace now x4
+19:45:35 jetsam: ScreenTimeWidgetExtension came back 11 s after its kill; grace now x2
+19:45:35 jetsam: killed CalendarWidgetExtension (pid 884, extension suspended 21 s)
+19:45:35 jetsam: killed SleepWidgetExtension (pid 1256, extension suspended 12 s)
+19:45:35 jetsam: killed HealthMedicationsWidgetExtension (pid 1332, extension suspended 12 s)
+19:45:41 jetsam: PeopleWidget_iOSExtension came back 30 s after its kill; grace now x2
+19:45:44 jetsam: AdaptiveMusicWidget came back 25 s after its kill; grace now x2
+19:45:44 jetsam: killed RemindersWidgetExtension (pid 1311, extension suspended 20 s)
+19:45:44 jetsam: killed HealthMentalHealthWidgetExtension (pid 1335, extension suspended 20 s)
+19:45:44 jetsam: killed PassbookLockedWidgetsExtension (pid 1342, extension suspended 20 s)
+19:45:46 jetsam: killed ScreenTimeWidgetIntentsExtension (pid 1076, extension suspended 12 s)
+19:45:46 jetsam: killed BatteriesWidgetExtension (pid 1379, extension suspended 12 s)
+19:45:48 jetsam: AdaptiveMusicControl came back 15 s after its kill; grace now x4
+19:45:50 jetsam: ShortcutsWidgetExtension came back 23 s after its kill; grace now x2
+19:45:52 jetsam: SelectPerson_iOS came back 25 s after its kill; grace now x2
+19:46:02 jetsam: AegirPoster came back 36 s after its kill; grace now x2
+19:46:02 jetsam: GradientPosterExtension came back 37 s after its kill; grace now x2
+19:46:04 jetsam: killed MercuryPosterExtension (pid 1428, extension suspended 20 s)
+19:46:07 jetsam: MercuryPosterExtension came back 0 s after its kill; grace now x4
+19:46:07 jetsam: killed HealthBalanceWidgetExtension (pid 1333, extension suspended 21 s)
+19:46:09 jetsam: killed PeopleWidget_iOSExtension (pid 1496, extension suspended 20 s)
+19:46:11 jetsam: killed AdaptiveMusicWidget (pid 1504, extension suspended 21 s)
+19:46:17 jetsam: killed ShortcutsWidgetExtension (pid 1523, extension suspended 22 s)
+19:46:21 jetsam: killed GeneralMapsWidget (pid 1401, extension suspended 42 s)
+19:46:21 jetsam: killed SelectPerson_iOS (pid 1533, extension suspended 20 s)
+19:46:23 jetsam: killed PhotosReliveWidget (pid 1459, extension suspended 42 s)
+19:46:31 jetsam: killed NewsTag (pid 1443, extension suspended 40 s)
+19:46:33 jetsam: killed AdaptiveMusicControl (pid 1521, extension suspended 42 s)
+19:46:37 jetsam: killed PhotosPosterProvider (pid 1432, extension suspended 22 s)
+19:46:51 jetsam: killed MercuryPosterExtension (pid 1598, extension suspended 40 s)
+19:46:53 jetsam: MercuryPosterExtension came back 1 s after its kill; grace now x8
+19:46:59 jetsam: memory warning
+19:48:34 jetsam: killed WidgetRenderer_Default (pid 705, app in the background 91 s (suspended, role 6))
+19:53:50 jetsam: killed assistant_cdmd (pid 148, daemon clean and idle 601 s)
+19:53:56 jetsam: killed SafariBookmarksSyncAgent (pid 149, daemon clean and idle 602 s)
+19:53:56 jetsam: killed appleaccountd (pid 151, daemon clean and idle 601 s)
+19:53:56 jetsam: killed nanoregistryd (pid 321, daemon clean and idle 602 s)
+19:53:56 jetsam: killed cdpd (pid 406, daemon clean and idle 601 s)
+19:54:00 jetsam: killed textunderstandingd (pid 502, daemon clean and idle 600 s)
+19:54:02 jetsam: killed securityd (pid 320, daemon clean and idle 602 s)
+19:54:02 jetsam: killed amsaccountsd (pid 459, daemon clean and idle 600 s)
+19:54:02 jetsam: killed ContextService (pid 536, daemon clean and idle 600 s)
+19:54:12 jetsam: killed profiled (pid 632, daemon clean and idle 600 s)
+19:54:14 jetsam: killed usernotificationsd (pid 229, daemon clean and idle 600 s)
+19:54:18 jetsam: killed followupd (pid 157, daemon clean and idle 602 s)
+19:54:20 jetsam: killed navd (pid 690, daemon clean and idle 602 s)
+19:54:24 jetsam: killed com.apple.MapKit.SnapshotService (pid 750, daemon clean and idle 602 s)
+19:54:28 jetsam: killed assistantd (pid 442, daemon clean and idle 602 s)
+19:54:32 jetsam: killed filecoordinationd (pid 755, daemon clean and idle 600 s)
+19:54:34 jetsam: killed newsd (pid 825, daemon clean and idle 602 s)

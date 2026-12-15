@@ -1,0 +1,5 @@
+0x00007e27a2133257 in epoll_wait (epfd=6, events=0x7fff62abcf80, maxevents=16, timeout=-1) at ../sysdeps/unix/sysv/linux/epoll_wait.c:30
+
+Python Exception <class 'gdb.error'>: No symbol "ipc_kmsg_copyin_header::x86sim_seq" in current context.
+Error occurred in Python: No symbol "ipc_kmsg_copyin_header::x86sim_seq" in current context.
+[Inferior 1 (process 34515) detached]

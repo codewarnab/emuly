@@ -80,6 +80,19 @@ https://github.com/user-attachments/assets/3ee5d8e0-ec70-4fea-97b8-0dc5e8ae3a7f
 
 Emuly never bills you and never resells GitHub access. Use one GitHub account per person.
 
+## iOS (experiment)
+
+Emuly phones are Android. An iOS phone in a codespace is an experiment and is not in the app or the API yet.
+Two setups run in a 4-core codespace with no GPU, and neither is reliable yet: after a few minutes of use the
+phone stops answering.
+
+| Setup | Boot to home | Scroll | Scripts |
+|---|---|---|---|
+| iOS 27.2 with [simbox](https://github.com/anshpay/simbox) (arm64 code, translated) | 106 s | 2 to 6 fps | [`phone/scripts/ios-simbox/`](phone/scripts/ios-simbox/README.md) |
+| iOS 26.5 native x86_64 (x86sim v0.1.0-pre2) | 48 to 71 s | 25 to 32 fps | [`phone/scripts/ios-x86/`](phone/scripts/ios-x86/README.md) |
+
+Findings: [docs/ios-evidence/x86-ios26-native/](docs/ios-evidence/x86-ios26-native/README.md).
+
 ## Self-host
 
 One Docker container runs the whole app on your machine, with your own GitHub account.

@@ -1,0 +1,9 @@
+=== boot 19:43:15
+x86sim: booting (pid 46278, log /tmp/old/rt/var/run/boot.log, launchd summary at the end of the boot's lifetime)
+x86sim: home screen up ({"seq": 7, "dark": 0.722, "bright": 0.205, "sat": 3.917})
+
+real	1m5.849s
+user	0m0.865s
+sys	0m0.330s
+rc=0
+=== BOOTCMDDONE 19:44:21

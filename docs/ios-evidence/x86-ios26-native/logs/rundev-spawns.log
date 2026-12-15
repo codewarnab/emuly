@@ -1,0 +1,282 @@
+2026-12-11 19:43:33.738397 (user/1000/com.apple.biomed [47]) <Notice>: Successfully spawned biomed[47] because event publisher
+2026-12-11 19:43:33.961345 (user/1000/com.apple.UserEventAgent-System [42]) <Notice>: Successfully spawned UserEventAgent[42] because system support
+2026-12-11 19:43:34.129933 (user/1000/com.apple.runningboardd [44]) <Notice>: Successfully spawned runningboardd[44] because speculative
+2026-12-11 19:43:34.132545 (user/1000/com.apple.SpringBoard [43]) <Notice>: Successfully spawned SpringBoard[43] because system support
+2026-12-11 19:43:34.176138 (user/1000/com.x86code.netconfig [55]) <Notice>: Successfully spawned netconfig[55] because speculative
+2026-12-11 19:43:34.192320 (user/1000/com.x86code.fpsim2host [48]) <Notice>: Successfully spawned fpsim2host[48] because speculative
+2026-12-11 19:43:34.345153 (user/1000/com.apple.tccd [46]) <Notice>: Successfully spawned tccd[46] because event publisher
+2026-12-11 19:43:34.424425 (user/1000/com.x86code.prefs [51]) <Notice>: Successfully spawned prefs[51] because speculative
+2026-12-11 19:43:34.427333 (user/1000/com.x86code.openurl [45]) <Notice>: Successfully spawned openurl[45] because speculative
+2026-12-11 19:43:34.441467 (user/1000/com.x86code.iosurfaced [52]) <Notice>: Successfully spawned iosurfaced[52] because speculative
+2026-12-11 19:43:34.496466 (user/1000/com.apple.dasd [54]) <Notice>: Successfully spawned dasd[54] because event publisher
+2026-12-11 19:43:34.499430 (user/1000/com.apple.backboardd [50]) <Notice>: Successfully spawned backboardd[50] because speculative
+2026-12-11 19:43:34.616541 (user/1000/com.apple.syslogd [49]) <Notice>: Successfully spawned syslogd[49] because speculative
+2026-12-11 19:43:34.665587 (user/1000/com.x86code.fseventsd [53]) <Notice>: Successfully spawned fseventsd[53] because speculative
+2026-12-11 19:43:34.788367 (user/1000/com.apple.distnoted.xpc.daemon [56]) <Notice>: Successfully spawned distnoted[56] because speculative
+2026-12-11 19:43:35.043646 (user/1000/com.apple.configd_sim [59]) <Notice>: Successfully spawned configd_sim[59] because speculative
+2026-12-11 19:43:35.104536 (user/1000/com.apple.notifyd [58]) <Notice>: Successfully spawned notifyd[58] because event publisher
+2026-12-11 19:43:35.124612 (user/1000/com.apple.sleepd [57]) <Notice>: Successfully spawned sleepd[57] because speculative
+2026-12-11 19:43:36.127485 (user/1000/com.apple.cfprefsd.xpc.daemon [67]) <Notice>: Successfully spawned cfprefsd[67] because ipc (mach)
+2026-12-11 19:43:36.290595 (user/1000/com.x86code.host-configd [77]) <Notice>: Successfully spawned configd_sim[77] because ipc (mach)
+2026-12-11 19:43:36.653487 (user/1000/com.x86code.prefs [51]) <Notice>: exited due to exit(0), ran for 18446737776499ms
+2026-12-11 19:43:36.671023 (user/1000/com.apple.nsurlsessiond [117]) <Notice>: Successfully spawned nsurlsessiond[117] because ipc (mach)
+2026-12-11 19:43:36.934931 (user/1000/com.x86code.netconfig [55]) <Notice>: exited due to exit(0), ran for 18446737776339ms
+2026-12-11 19:43:37.216586 (user/1000/com.apple.lsd [132]) <Notice>: Successfully spawned lsd[132] because ipc (mach)
+2026-12-11 19:43:37.671587 (user/1000/com.apple.WebBookmarks.webbookmarksd [147]) <Notice>: Successfully spawned webbookmarksd[147] because xpc event
+2026-12-11 19:43:37.789806 (user/1000/com.apple.SafariBookmarksSyncAgent [149]) <Notice>: Successfully spawned SafariBookmarksSyncAgent[149] because xpc event
+2026-12-11 19:43:38.202832 (user/1000/com.apple.fontservicesd [156]) <Notice>: Successfully spawned fontservicesd[156] because xpc event
+2026-12-11 19:43:38.388719 (user/1000/com.apple.appleaccountd [151]) <Notice>: Successfully spawned appleaccountd[151] because xpc event
+2026-12-11 19:43:38.390545 (user/1000/com.apple.assistant_cdmd [148]) <Notice>: Successfully spawned assistant_cdmd[148] because xpc event
+2026-12-11 19:43:38.421925 (user/1000/com.apple.ids_simd [152]) <Notice>: Successfully spawned ids_simd[152] because ipc (mach)
+2026-12-11 19:43:38.432602 (user/1000/com.apple.followupd [157]) <Notice>: Successfully spawned followupd[157] because xpc event
+2026-12-11 19:43:38.520525 (user/1000/com.apple.containermanagerd.system [166]) <Notice>: Successfully spawned containermanagerd_system[166] because ipc (mach)
+2026-12-11 19:43:38.787521 (user/1000/com.apple.locationd [169]) <Notice>: Successfully spawned locationd[169] because ipc (mach)
+2026-12-11 19:43:39.915741 (user/1000/com.apple.chronod [183]) <Notice>: Successfully spawned chronod[183] because ipc (mach)
+2026-12-11 19:43:40.052620 (user/1000/com.apple.containermanagerd [214]) <Notice>: Successfully spawned containermanagerd[214] because ipc (mach)
+2026-12-11 19:43:40.290331 (pid/156/com.apple.FontServices.UserFontManager [217]) <Notice>: Successfully spawned UserFontManager[217] because ipc (mach)
+2026-12-11 19:43:41.230673 (user/1000/com.apple.usernotificationsd [229]) <Notice>: Successfully spawned usernotificationsd[229] because ipc (mach)
+2026-12-11 19:43:41.243008 (user/1000/com.apple.accountsd [238]) <Notice>: Successfully spawned accountsd[238] because ipc (mach)
+2026-12-11 19:43:42.138759 (user/1000/com.apple.geod [307]) <Notice>: Successfully spawned geod[307] because ipc (mach)
+2026-12-11 19:43:42.368848 (user/1000/com.apple.datamigrator [308]) <Notice>: Successfully spawned datamigrator[308] because ipc (mach)
+2026-12-11 19:43:42.404286 (user/1000/com.apple.systemstatusd [315]) <Notice>: Successfully spawned systemstatusd[315] because ipc (mach)
+2026-12-11 19:43:42.431426 (user/1000/com.apple.cloudd [313]) <Notice>: Successfully spawned cloudd[313] because ipc (mach)
+2026-12-11 19:43:42.871154 (user/1000/com.apple.securityd [320]) <Notice>: Successfully spawned securityd[320] because ipc (mach)
+2026-12-11 19:43:43.073583 (user/1000/com.apple.nanoregistryd [321]) <Notice>: Successfully spawned nanoregistryd[321] because ipc (mach)
+2026-12-11 19:43:43.448775 (user/1000/com.apple.mobileassetd [325]) <Notice>: Successfully spawned mobileassetd[325] because ipc (mach)
+2026-12-11 19:43:44.057669 (user/1000/com.apple.contactsd [344]) <Notice>: Successfully spawned contactsd[344] because xpc event
+2026-12-11 19:43:44.451856 (user/1000/com.apple.suggestd [356]) <Notice>: Successfully spawned suggestd[356] because ipc (mach)
+2026-12-11 19:43:45.185234 (user/1000/com.apple.apsd [385]) <Notice>: Successfully spawned apsd[385] because ipc (mach)
+2026-12-11 19:43:45.225625 (user/1000/com.apple.cloudd [313]) <Notice>: exited due to SIGILL, ran for 18446737767969ms
+2026-12-11 19:43:45.659652 (user/1000/com.apple.akd [400]) <Notice>: Successfully spawned akd[400] because ipc (mach)
+2026-12-11 19:43:45.730322 (user/1000/com.apple.trustd [401]) <Notice>: Successfully spawned trustd[401] because ipc (mach)
+2026-12-11 19:43:46.134407 (user/1000/com.apple.cdpd [406]) <Notice>: Successfully spawned cdpd[406] because ipc (mach)
+2026-12-11 19:43:46.707984 (user/1000/com.apple.syncdefaultsd [426]) <Notice>: Successfully spawned syncdefaultsd[426] because ipc (mach)
+2026-12-11 19:43:47.525904 (pid/325/com.apple.MobileAsset.DownloadService.Builtin [428]) <Notice>: Successfully spawned Builtin[428] because ipc (mach)
+2026-12-11 19:43:47.563789 (user/1000/com.apple.assistantd [442]) <Notice>: Successfully spawned assistantd[442] because xpc event
+2026-12-11 19:43:48.646163 (user/1000/com.apple.amsaccountsd [459]) <Notice>: Successfully spawned amsaccountsd[459] because ipc (mach)
+2026-12-11 19:43:49.756539 (user/1000/com.apple.PosterBoard [478]) <Notice>: Successfully spawned PosterBoard[478] because launch job demand
+2026-12-11 19:43:50.196957 (user/1000/com.apple.assetsd [498]) <Notice>: Successfully spawned assetsd[498] because xpc event
+2026-12-11 19:43:50.607978 (user/1000/com.apple.textunderstandingd [502]) <Notice>: Successfully spawned textunderstandingd[502] because xpc event
+2026-12-11 19:43:51.774622 (user/1000/com.apple.searchd [529]) <Notice>: Successfully spawned searchd[529] because ipc (mach)
+2026-12-11 19:43:52.339435 (pid/183/com.apple.extensionkitservice [535]) <Notice>: Successfully spawned extensionkitservice[535] because ipc (mach)
+2026-12-11 19:43:52.463827 (user/1000/com.apple.siri.context.service [536]) <Notice>: Successfully spawned ContextService[536] because ipc (mach)
+2026-12-11 19:43:52.960456 (user/1000/com.apple.cloudd [541]) <Notice>: Successfully spawned cloudd[541] because ipc (mach)
+2026-12-11 19:43:53.970908 (user/1000/com.apple.cloudd [541]) <Notice>: exited due to SIGILL, ran for 18446737757449ms
+2026-12-11 19:43:54.134184 (pid/183/com.apple.Fitness.MirroredWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [578]) <Notice>: Successfully spawned MirroredWidgetExtension[578] because launch job demand
+2026-12-11 19:43:54.671092 (pid/183/com.apple.TVRemoteUIService.TVRemoteWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [587]) <Notice>: Successfully spawned TVRemoteWidgetExtension[587] because launch job demand
+2026-12-11 19:43:55.086784 (pid/183/com.apple.mobileslideshow.PhotosReliveWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [590]) <Notice>: Successfully spawned PhotosReliveWidget[590] because launch job demand
+2026-12-11 19:43:55.599356 (pid/183/com.apple.Health.HealthMedicationsWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [591]) <Notice>: Successfully spawned HealthMedicationsWidgetExtension[591] because launch job demand
+2026-12-11 19:43:56.234590 (pid/183/com.apple.news.widget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [597]) <Notice>: Successfully spawned NewsToday2[597] because launch job demand
+2026-12-11 19:43:57.235040 (pid/183/com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [601]) <Notice>: Successfully spawned ScreenTimeWidgetExtension[601] because launch job demand
+2026-12-11 19:43:57.826316 (user/1000/com.apple.pluginkit.pkd [613]) <Notice>: Successfully spawned pkd[613] because ipc (mach)
+2026-12-11 19:43:58.733395 (user/1000/com.apple.datamigrator [308]) <Notice>: exited due to exit(0), ran for 18446737768139ms
+2026-12-11 19:43:58.757681 (pid/183/com.apple.news.tag.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [616]) <Notice>: Successfully spawned NewsTag[616] because launch job demand
+2026-12-11 19:43:59.744744 (pid/183/com.apple.Maps.GeneralMapsWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [627]) <Notice>: Successfully spawned GeneralMapsWidget[627] because launch job demand
+2026-12-11 19:44:00.289537 (user/1000/com.apple.managedconfiguration.profiled [632]) <Notice>: Successfully spawned profiled[632] because ipc (mach)
+2026-12-11 19:44:00.409597 (pid/183/com.apple.Batteries.BatteriesAvocadoWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [633]) <Notice>: Successfully spawned BatteriesAvocadoWidgetExtension[633] because launch job demand
+2026-12-11 19:44:01.930331 (user/1000/com.apple.iconservices.iconservicesagent [648]) <Notice>: Successfully spawned iconservicesagent[648] because ipc (mach)
+2026-12-11 19:44:02.227159 (pid/183/com.apple.Batteries.BatteriesWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [653]) <Notice>: Successfully spawned BatteriesWidgetExtension[653] because launch job demand
+2026-12-11 19:44:02.788873 (pid/183/com.apple.mobilecal.CalendarWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [658]) <Notice>: Successfully spawned CalendarWidgetExtension[658] because launch job demand
+2026-12-11 19:44:03.653672 (user/1000/com.apple.cloudd [669]) <Notice>: Successfully spawned cloudd[669] because ipc (mach)
+2026-12-11 19:44:03.773347 (pid/183/com.apple.news.widgetintents [671]) <Notice>: Successfully spawned NewsTodayIntents[671] because launch job demand
+2026-12-11 19:44:05.590229 (user/1000/com.apple.cloudd [669]) <Notice>: exited due to SIGILL, ran for 18446737746769ms
+2026-12-11 19:44:06.080715 (user/1000/com.apple.navd [690]) <Notice>: Successfully spawned navd[690] because ipc (mach)
+2026-12-11 19:44:06.629280 (pid/183/com.apple.Passbook.PassbookWidgets.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [692]) <Notice>: Successfully spawned PassbookWidgetsExtension-iPhone[692] because launch job demand
+2026-12-11 19:44:07.806180 (user/1000/UIKitApplication:com.apple.chrono.WidgetRenderer-Default[c539][rb-legacy] [705]) <Notice>: Successfully spawned WidgetRenderer_Default[705] because launch job demand
+2026-12-11 19:44:08.272734 (pid/183/com.apple.Fitness.MirroredWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [578]) <Notice>: exited due to SIGKILL, ran for 18446737756049ms
+2026-12-11 19:44:08.294415 (pid/183/com.apple.TVRemoteUIService.TVRemoteWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [587]) <Notice>: exited due to SIGKILL, ran for 18446737755419ms
+2026-12-11 19:44:09.043062 (pid/183/com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [601]) <Notice>: exited due to SIGKILL, ran for 18446737752959ms
+2026-12-11 19:44:09.257451 (pid/183/com.apple.PassbookStub.PassbookWidgets.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [738]) <Notice>: Successfully spawned PassbookWidgetsExtension-iPad[738] because launch job demand
+2026-12-11 19:44:10.097018 (pid/183/com.apple.Batteries.BatteriesWidgetIntentsExtension [746]) <Notice>: Successfully spawned BatteriesWidgetIntentsExtension[746] because launch job demand
+2026-12-11 19:44:10.308511 (pid/183/com.apple.Health.HealthMedicationsWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [591]) <Notice>: exited due to SIGKILL, ran for 18446737754579ms
+2026-12-11 19:44:11.087886 (user/1000/com.apple.MapKit.SnapshotService [750]) <Notice>: Successfully spawned SnapshotService[750] because ipc (mach)
+2026-12-11 19:44:11.316379 (pid/183/com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [751]) <Notice>: Successfully spawned ScreenTimeWidgetExtension[751] because launch job demand
+2026-12-11 19:44:11.323893 (user/1000/com.apple.FileCoordination [755]) <Notice>: Successfully spawned filecoordinationd[755] because ipc (mach)
+2026-12-11 19:44:13.978000 (pid/183/com.apple.CalendarWidget.IntentsExtension [793]) <Notice>: Successfully spawned IntentsExtension[793] because launch job demand
+2026-12-11 19:44:14.259669 (user/1000/com.apple.cloudd [804]) <Notice>: Successfully spawned cloudd[804] because ipc (mach)
+2026-12-11 19:44:14.530512 (pid/183/com.apple.Batteries.BatteriesWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [653]) <Notice>: exited due to SIGKILL, ran for 18446737747989ms
+2026-12-11 19:44:14.629507 (pid/183/com.apple.news.tag.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [616]) <Notice>: exited due to SIGKILL, ran for 18446737752009ms
+2026-12-11 19:44:15.075190 (pid/183/com.apple.BarcodeScanner.BarcodeScannerWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [805]) <Notice>: Successfully spawned BarcodeScannerWidgetExtension[805] because launch job demand
+2026-12-11 19:44:16.439537 (user/1000/com.apple.cloudd [804]) <Notice>: exited due to SIGILL, ran for 18446737736119ms
+2026-12-11 19:44:16.592010 (pid/183/com.apple.Health.HealthBalanceWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [816]) <Notice>: Successfully spawned HealthBalanceWidgetExtension[816] because launch job demand
+2026-12-11 19:44:16.703123 (pid/183/com.apple.mobileslideshow.PhotosReliveWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [590]) <Notice>: exited due to SIGKILL, ran for 18446737755009ms
+2026-12-11 19:44:16.800068 (pid/183/com.apple.Batteries.BatteriesAvocadoWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [633]) <Notice>: exited due to SIGKILL, ran for 18446737749759ms
+2026-12-11 19:44:17.091257 (user/1000/com.apple.newsd [825]) <Notice>: Successfully spawned newsd[825] because ipc (mach)
+2026-12-11 19:44:18.122141 (user/1000/UIKitApplication:com.apple.Spotlight[7831][rb-legacy] [835]) <Notice>: Successfully spawned Spotlight[835] because launch job demand
+2026-12-11 19:44:18.865670 (pid/597/com.apple.news.ScoringService [836]) <Notice>: Successfully spawned NewsScoringService[836] because ipc (mach)
+2026-12-11 19:44:18.883450 (pid/183/com.apple.mobilecal.CalendarWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [658]) <Notice>: exited due to SIGKILL, ran for 18446737747409ms
+2026-12-11 19:44:20.173349 (pid/478/com.apple.extensionkitservice [858]) <Notice>: Successfully spawned extensionkitservice[858] because ipc (mach)
+2026-12-11 19:44:20.256979 (pid/183/com.apple.Passbook.PassbookWidgets.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [692]) <Notice>: exited due to SIGKILL, ran for 18446737743999ms
+2026-12-11 19:44:21.067373 (pid/183/com.apple.mobileslideshow.PhotosReliveWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [867]) <Notice>: Successfully spawned PhotosReliveWidget[867] because launch job demand
+2026-12-11 19:44:22.131906 (pid/183/com.apple.mobilecal.CalendarWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [884]) <Notice>: Successfully spawned CalendarWidgetExtension[884] because launch job demand
+2026-12-11 19:44:23.253340 (pid/478/com.apple.EmojiPoster.EmojiPosterExtension.584A5B41-E92C-7315-9807-BE4EE4552707 [893]) <Notice>: Successfully spawned EmojiPosterExtension[893] because launch job demand
+2026-12-11 19:44:24.142406 (pid/183/com.apple.news.tag.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [898]) <Notice>: Successfully spawned NewsTag[898] because launch job demand
+2026-12-11 19:44:25.052558 (pid/183/com.apple.PassbookStub.PassbookWidgets.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [738]) <Notice>: exited due to SIGKILL, ran for 18446737741359ms
+2026-12-11 19:44:25.230868 (user/1000/com.apple.cloudd [909]) <Notice>: Successfully spawned cloudd[909] because ipc (mach)
+2026-12-11 19:44:26.359029 (pid/478/com.apple.PhotosUIPrivate.PhotosPosterProvider.6BCC9EA5-DD3B-EEB8-1064-9AF69836CF1A [910]) <Notice>: Successfully spawned PhotosPosterProvider[910] because launch job demand
+2026-12-11 19:44:27.127589 (pid/183/com.apple.Maps.GeneralMapsWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [627]) <Notice>: exited due to SIGKILL, ran for 18446737750789ms
+2026-12-11 19:44:27.594132 (pid/183/com.apple.Health.HealthPlansWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [921]) <Notice>: Successfully spawned HealthPlansWidgetExtension[921] because launch job demand
+2026-12-11 19:44:27.740226 (user/1000/com.apple.cloudd [909]) <Notice>: exited due to SIGILL, ran for 18446737725129ms
+2026-12-11 19:44:28.353518 (pid/478/com.apple.MercuryPoster.92401E6B-1419-3918-F7B1-1F8D0BDCA225 [927]) <Notice>: Successfully spawned MercuryPosterExtension[927] because launch job demand
+2026-12-11 19:44:29.136802 (pid/183/com.apple.Batteries.BatteriesWidgetIntentsExtension [746]) <Notice>: exited due to SIGKILL, ran for 18446737740409ms
+2026-12-11 19:44:29.563910 (pid/183/com.apple.musicrecognition.MusicRecognitionControls.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [932]) <Notice>: Successfully spawned MusicRecognitionControls[932] because launch job demand
+2026-12-11 19:44:30.761732 (pid/183/com.apple.Bridge.BridgeWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [950]) <Notice>: Successfully spawned BridgeWidgetExtension[950] because launch job demand
+2026-12-11 19:44:31.128484 (pid/183/com.apple.BarcodeScanner.BarcodeScannerWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [805]) <Notice>: exited due to SIGKILL, ran for 18446737735699ms
+2026-12-11 19:44:31.481148 (pid/478/com.apple.Posters.UnityPosterApp.ExtragalacticPoster.FABC1670-0106-42D0-D765-DA0495FC4717 [960]) <Notice>: Successfully spawned ExtragalacticPoster[960] because launch job demand
+2026-12-11 19:44:32.690549 (pid/183/com.apple.mobilesafari.SafariWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [964]) <Notice>: Successfully spawned SafariWidgetExtension[964] because launch job demand
+2026-12-11 19:44:33.230757 (pid/183/com.apple.Health.HealthBalanceWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [816]) <Notice>: exited due to SIGKILL, ran for 18446737734319ms
+2026-12-11 19:44:33.427708 (pid/478/com.apple.Posters.UnityPosterApp.Unity2025Poster.59581032-1541-4DF3-106B-B9BAB79C9F67 [970]) <Notice>: Successfully spawned Unity2025Poster[970] because launch job demand
+2026-12-11 19:44:34.340670 (pid/183/com.apple.Health.HealthMentalHealthWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [973]) <Notice>: Successfully spawned HealthMentalHealthWidgetExtension[973] because launch job demand
+2026-12-11 19:44:34.864522 (pid/478/com.apple.ClockPoster.ClockPosterExtension.4AD859A5-B3D4-29D7-BFFB-D65910AA2FA7 [984]) <Notice>: Successfully spawned ClockPosterExtension[984] because launch job demand
+2026-12-11 19:44:35.594538 (user/1000/com.apple.cloudd [991]) <Notice>: Successfully spawned cloudd[991] because ipc (mach)
+2026-12-11 19:44:36.035852 (pid/183/com.apple.ControlCenter.ControlCenterControlsExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [997]) <Notice>: Successfully spawned ControlCenterControlsExtension[997] because launch job demand
+2026-12-11 19:44:36.787315 (pid/478/com.apple.Posters.WeatherPosterApp.WeatherPoster.DCD09080-BA86-5D35-E960-00E5654E42EB [1003]) <Notice>: Successfully spawned WeatherPoster[1003] because launch job demand
+2026-12-11 19:44:36.859511 (user/1000/com.apple.cloudd [991]) <Notice>: exited due to SIGILL, ran for 18446737714989ms
+2026-12-11 19:44:38.254248 (pid/183/com.apple.AdaptiveMusicApp.AdaptiveMusicControl.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1016]) <Notice>: Successfully spawned AdaptiveMusicControl[1016] because launch job demand
+2026-12-11 19:44:38.924576 (pid/478/com.apple.NanoUniverse.AegirProxyApp.AegirPoster.977A2253-2A8B-98F7-7FED-C8C71D5150A0 [1022]) <Notice>: Successfully spawned AegirPoster[1022] because launch job demand
+2026-12-11 19:44:39.435546 (pid/183/com.apple.news.widget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [597]) <Notice>: exited due to SIGKILL, ran for 18446737753879ms
+2026-12-11 19:44:39.495694 (pid/597/com.apple.news.ScoringService [836]) <Notice>: exited due to SIGKILL during teardown of process-scoped services after host exited, ran for 18446737732559ms
+2026-12-11 19:44:39.837858 (pid/183/com.apple.reminders.WidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1044]) <Notice>: Successfully spawned RemindersWidgetExtension[1044] because launch job demand
+2026-12-11 19:44:40.364952 (pid/478/com.apple.ambient.AmbientUI.InfographPoster.0C75ACEE-A72E-5432-5B6E-18E2592E9852 [1047]) <Notice>: Successfully spawned InfographPoster[1047] because launch job demand
+2026-12-11 19:44:41.280297 (pid/183/com.apple.Maps.GeneralMapsWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1056]) <Notice>: Successfully spawned GeneralMapsWidget[1056] because launch job demand
+2026-12-11 19:44:41.930496 (pid/478/com.apple.PridePoster.PridePosterExtension.7C02D178-ECBE-6E8A-5F3D-F04ADB20E97D [1061]) <Notice>: Successfully spawned PridePosterExtension[1061] because launch job demand
+2026-12-11 19:44:42.622933 (pid/183/com.apple.Batteries.BatteriesAvocadoWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1072]) <Notice>: Successfully spawned BatteriesAvocadoWidgetExtension[1072] because launch job demand
+2026-12-11 19:44:43.316745 (pid/183/com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetIntentsExtension [1076]) <Notice>: Successfully spawned ScreenTimeWidgetIntentsExtension[1076] because launch job demand
+2026-12-11 19:44:43.527665 (pid/183/com.apple.musicrecognition.MusicRecognitionControls.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [932]) <Notice>: exited due to SIGKILL, ran for 18446737721179ms
+2026-12-11 19:44:43.558640 (pid/183/com.apple.Health.HealthPlansWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [921]) <Notice>: exited due to SIGKILL, ran for 18446737723029ms
+2026-12-11 19:44:43.957222 (pid/478/com.apple.WallpaperKit.CollectionsPoster.E8A0EFD9-04F1-AA42-AEAB-AF7AEC8B71B9 [1083]) <Notice>: Successfully spawned CollectionsPoster[1083] because launch job demand
+2026-12-11 19:44:44.907771 (pid/183/com.apple.news.widget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1096]) <Notice>: Successfully spawned NewsToday2[1096] because launch job demand
+2026-12-11 19:44:45.375242 (user/1000/com.apple.cloudd [1105]) <Notice>: Successfully spawned cloudd[1105] because ipc (mach)
+2026-12-11 19:44:45.456936 (pid/478/com.apple.PhotosUIPrivate.PhotosAmbientPosterProvider.A802E6A6-7488-76CE-7B69-12C05A109646 [1107]) <Notice>: Successfully spawned AmbientPhotoFramePosterProvider[1107] because launch job demand
+2026-12-11 19:44:45.648468 (pid/183/com.apple.CalendarWidget.IntentsExtension [793]) <Notice>: exited due to SIGKILL, ran for 18446737736429ms
+2026-12-11 19:44:45.693525 (pid/183/com.apple.Bridge.BridgeWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [950]) <Notice>: exited due to SIGKILL, ran for 18446737719519ms
+2026-12-11 19:44:46.274632 (pid/183/com.apple.reminders.IntentsExtension [1111]) <Notice>: Successfully spawned RemindersIntentsExtension[1111] because launch job demand
+2026-12-11 19:44:46.787734 (user/1000/com.apple.cloudd [1105]) <Notice>: exited due to SIGILL, ran for 18446737704819ms
+2026-12-11 19:44:46.967184 (pid/478/com.apple.Posters.UnityPosterApp.UnityPosterExtension.0C83282B-36AF-9981-7181-187C823B576D [1119]) <Notice>: Successfully spawned UnityPoster[1119] because launch job demand
+2026-12-11 19:44:47.893638 (pid/183/com.apple.Fitness.FitnessWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1128]) <Notice>: Successfully spawned FitnessWidget[1128] because launch job demand
+2026-12-11 19:44:48.690893 (pid/478/com.apple.GradientPoster.GradientPosterExtension.63D650B5-0B31-05D2-14CE-0783577239FD [1133]) <Notice>: Successfully spawned GradientPosterExtension[1133] because launch job demand
+2026-12-11 19:44:49.786558 (pid/183/com.apple.news.widgetintents [671]) <Notice>: exited due to SIGKILL, ran for 18446737746649ms
+2026-12-11 19:44:49.806420 (pid/183/com.apple.Health.HealthMentalHealthWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [973]) <Notice>: exited due to SIGKILL, ran for 18446737716009ms
+2026-12-11 19:44:49.818075 (pid/183/com.apple.ControlCenter.ControlCenterControlsExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [997]) <Notice>: exited due to SIGKILL, ran for 18446737714109ms
+2026-12-11 19:44:49.821661 (pid/183/com.apple.mobilesafari.SafariWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [964]) <Notice>: exited due to SIGKILL, ran for 18446737717589ms
+2026-12-11 19:44:50.087717 (pid/183/com.apple.shortcuts.ShortcutsWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1156]) <Notice>: Successfully spawned ShortcutsWidgetExtension[1156] because launch job demand
+2026-12-11 19:44:51.007120 (pid/183/com.apple.CalendarWidget.IntentsExtension [1197]) <Notice>: Successfully spawned IntentsExtension[1197] because launch job demand
+2026-12-11 19:44:52.170207 (pid/183/com.apple.AdaptiveMusicApp.AdaptiveMusicControl.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1016]) <Notice>: exited due to SIGKILL, ran for 18446737711969ms
+2026-12-11 19:44:52.208931 (pid/183/com.apple.news.tag.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [898]) <Notice>: exited due to SIGKILL, ran for 18446737726429ms
+2026-12-11 19:44:52.348572 (pid/183/com.apple.AccessibilityUIServer.AccessibilityControlsExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1206]) <Notice>: Successfully spawned AccessibilityControlsExtension[1206] because launch job demand
+2026-12-11 19:44:53.463196 (pid/183/com.apple.Health.HealthCycleTrackingWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1215]) <Notice>: Successfully spawned HealthCycleTrackingWidgetExtension[1215] because launch job demand
+2026-12-11 19:44:55.210529 (pid/43/com.apple.MercuryPoster.00000000-0000-0000-0000-000000000001 [1227]) <Notice>: Successfully spawned MercuryPosterExtension[1227] because launch job demand
+2026-12-11 19:44:55.934227 (pid/183/com.apple.PeopleViewService.PeopleWidget-iOS.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1235]) <Notice>: Successfully spawned PeopleWidget_iOSExtension[1235] because launch job demand
+2026-12-11 19:44:56.187656 (pid/183/com.apple.reminders.WidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1044]) <Notice>: exited due to SIGKILL, ran for 18446737710369ms
+2026-12-11 19:44:56.454997 (user/1000/com.apple.cloudd [1239]) <Notice>: Successfully spawned cloudd[1239] because ipc (mach)
+2026-12-11 19:44:57.549549 (pid/183/com.apple.Passbook.PassbookLockedWidgets.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1243]) <Notice>: Successfully spawned PassbookLockedWidgetsExtension[1243] because launch job demand
+2026-12-11 19:44:58.702492 (user/1000/com.apple.cloudd [1239]) <Notice>: exited due to SIGILL, ran for 18446737693929ms
+2026-12-11 19:44:58.888989 (pid/183/com.apple.Health.Sleep.SleepWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1256]) <Notice>: Successfully spawned SleepWidgetExtension[1256] because launch job demand
+2026-12-11 19:44:59.698218 (pid/183/com.apple.AdaptiveMusicApp.AdaptiveMusicWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1263]) <Notice>: Successfully spawned AdaptiveMusicWidget[1263] because launch job demand
+2026-12-11 19:45:01.714860 (pid/183/com.apple.PeopleViewService.SelectPerson-iOS [1272]) <Notice>: Successfully spawned SelectPerson_iOS[1272] because launch job demand
+2026-12-11 19:45:04.463826 (pid/183/com.apple.Maps.GeneralMapsWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1056]) <Notice>: exited due to SIGKILL, ran for 18446737709089ms
+2026-12-11 19:45:04.689506 (pid/183/com.apple.Passbook.PassbookWidgets.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1282]) <Notice>: Successfully spawned PassbookWidgetsExtension-iPhone[1282] because launch job demand
+2026-12-11 19:45:06.545659 (pid/183/com.apple.AccessibilityUIServer.AccessibilityControlsExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1206]) <Notice>: exited due to SIGKILL, ran for 18446737698389ms
+2026-12-11 19:45:06.555316 (pid/183/com.apple.Batteries.BatteriesAvocadoWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1072]) <Notice>: exited due to SIGKILL, ran for 18446737707629ms
+2026-12-11 19:45:06.567643 (pid/183/com.apple.Fitness.FitnessWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1128]) <Notice>: exited due to SIGKILL, ran for 18446737702689ms
+2026-12-11 19:45:07.954547 (pid/183/com.apple.AdaptiveMusicApp.AdaptiveMusicControl.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1292]) <Notice>: Successfully spawned AdaptiveMusicControl[1292] because launch job demand
+2026-12-11 19:45:07.976126 (user/1000/com.apple.cloudd [1294]) <Notice>: Successfully spawned cloudd[1294] because ipc (mach)
+2026-12-11 19:45:08.564962 (pid/183/com.apple.reminders.IntentsExtension [1111]) <Notice>: exited due to SIGKILL, ran for 18446737704249ms
+2026-12-11 19:45:08.612015 (pid/183/com.apple.Health.HealthCycleTrackingWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1215]) <Notice>: exited due to SIGKILL, ran for 18446737697229ms
+2026-12-11 19:45:09.417373 (pid/43/com.apple.springboard.SBRendererService [1302]) <Notice>: Successfully spawned SBRendererService[1302] because ipc (mach)
+2026-12-11 19:45:10.526355 (user/1000/com.apple.cloudd [1294]) <Notice>: exited due to SIGILL, ran for 18446737683009ms
+2026-12-11 19:45:10.596143 (pid/183/com.apple.PeopleViewService.PeopleWidget-iOS.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1235]) <Notice>: exited due to SIGKILL, ran for 18446737694289ms
+2026-12-11 19:45:10.654116 (pid/183/com.apple.reminders.WidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1311]) <Notice>: Successfully spawned RemindersWidgetExtension[1311] because launch job demand
+2026-12-11 19:45:12.735570 (pid/478/com.apple.PhotosUIPrivate.PhotosPosterProvider.6BCC9EA5-DD3B-EEB8-1064-9AF69836CF1A [910]) <Notice>: exited due to SIGKILL, ran for 18446737724479ms
+2026-12-11 19:45:12.742861 (pid/478/com.apple.MercuryPoster.92401E6B-1419-3918-F7B1-1F8D0BDCA225 [927]) <Notice>: exited due to SIGKILL, ran for 18446737722079ms
+2026-12-11 19:45:14.102812 (pid/183/com.apple.Health.HealthMedicationsWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1332]) <Notice>: Successfully spawned HealthMedicationsWidgetExtension[1332] because launch job demand
+2026-12-11 19:45:14.819550 (pid/183/com.apple.Passbook.PassbookLockedWidgets.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1243]) <Notice>: exited due to SIGKILL, ran for 18446737693099ms
+2026-12-11 19:45:14.886397 (pid/183/com.apple.Health.HealthBalanceWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1333]) <Notice>: Successfully spawned HealthBalanceWidgetExtension[1333] because launch job demand
+2026-12-11 19:45:15.625365 (pid/183/com.apple.Health.HealthMentalHealthWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1335]) <Notice>: Successfully spawned HealthMentalHealthWidgetExtension[1335] because launch job demand
+2026-12-11 19:45:15.824515 (pid/183/com.apple.Passbook.PassbookWidgets.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1282]) <Notice>: exited due to SIGKILL, ran for 18446737686029ms
+2026-12-11 19:45:16.424518 (pid/183/com.apple.Passbook.PassbookLockedWidgets.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1342]) <Notice>: Successfully spawned PassbookLockedWidgetsExtension[1342] because launch job demand
+2026-12-11 19:45:16.899809 (pid/183/com.apple.AdaptiveMusicApp.AdaptiveMusicWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1263]) <Notice>: exited due to SIGKILL, ran for 18446737690689ms
+2026-12-11 19:45:16.939954 (pid/478/com.apple.EmojiPoster.EmojiPosterExtension.584A5B41-E92C-7315-9807-BE4EE4552707 [893]) <Notice>: exited due to SIGKILL, ran for 18446737727399ms
+2026-12-11 19:45:18.571945 (user/1000/com.apple.cloudd [1348]) <Notice>: Successfully spawned cloudd[1348] because ipc (mach)
+2026-12-11 19:45:21.696082 (user/1000/com.apple.cloudd [1348]) <Notice>: exited due to SIGILL, ran for 18446737672199ms
+2026-12-11 19:45:23.124739 (pid/43/com.apple.MercuryPoster.00000000-0000-0000-0000-000000000001 [1227]) <Notice>: exited due to SIGKILL, ran for 18446737695459ms
+2026-12-11 19:45:23.165030 (pid/183/com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [751]) <Notice>: exited due to SIGKILL, ran for 18446737739379ms
+2026-12-11 19:45:23.176952 (user/1000/UIKitApplication:com.apple.Spotlight[7831][rb-legacy] [835]) <Notice>: exited due to SIGKILL, ran for 18446737732689ms
+2026-12-11 19:45:23.399742 (pid/183/com.apple.Batteries.BatteriesWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1379]) <Notice>: Successfully spawned BatteriesWidgetExtension[1379] because launch job demand
+2026-12-11 19:45:24.214517 (pid/478/com.apple.Posters.KaleidoscopePosterApp.KaleidoscopePoster.D7AD0522-5333-029B-DD3A-4DC7F0DC74F0 [1394]) <Notice>: Successfully spawned KaleidoscopePoster[1394] because launch job demand
+2026-12-11 19:45:25.075610 (pid/183/com.apple.Maps.GeneralMapsWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1401]) <Notice>: Successfully spawned GeneralMapsWidget[1401] because launch job demand
+2026-12-11 19:45:25.221616 (pid/183/com.apple.CalendarWidget.IntentsExtension [1197]) <Notice>: exited due to SIGKILL, ran for 18446737699589ms
+2026-12-11 19:45:25.226518 (pid/478/com.apple.PhotosUIPrivate.PhotosAmbientPosterProvider.A802E6A6-7488-76CE-7B69-12C05A109646 [1107]) <Notice>: exited due to SIGKILL, ran for 18446737704779ms
+2026-12-11 19:45:25.251619 (pid/478/com.apple.ClockPoster.ClockPosterExtension.4AD859A5-B3D4-29D7-BFFB-D65910AA2FA7 [984]) <Notice>: exited due to SIGKILL, ran for 18446737715369ms
+2026-12-11 19:45:25.259941 (pid/478/com.apple.Posters.UnityPosterApp.UnityPosterExtension.0C83282B-36AF-9981-7181-187C823B576D [1119]) <Notice>: exited due to SIGKILL, ran for 18446737703359ms
+2026-12-11 19:45:25.268907 (pid/183/com.apple.PeopleViewService.SelectPerson-iOS [1272]) <Notice>: exited due to SIGKILL, ran for 18446737688979ms
+2026-12-11 19:45:25.272915 (pid/478/com.apple.Posters.UnityPosterApp.ExtragalacticPoster.FABC1670-0106-42D0-D765-DA0495FC4717 [960]) <Notice>: exited due to SIGKILL, ran for 18446737718759ms
+2026-12-11 19:45:25.286202 (pid/478/com.apple.Posters.UnityPosterApp.Unity2025Poster.59581032-1541-4DF3-106B-B9BAB79C9F67 [970]) <Notice>: exited due to SIGKILL, ran for 18446737716959ms
+2026-12-11 19:45:25.299512 (pid/478/com.apple.NanoUniverse.AegirProxyApp.AegirPoster.977A2253-2A8B-98F7-7FED-C8C71D5150A0 [1022]) <Notice>: exited due to SIGKILL, ran for 18446737711419ms
+2026-12-11 19:45:25.311459 (pid/478/com.apple.ambient.AmbientUI.InfographPoster.0C75ACEE-A72E-5432-5B6E-18E2592E9852 [1047]) <Notice>: exited due to SIGKILL, ran for 18446737709889ms
+2026-12-11 19:45:25.319759 (pid/478/com.apple.GradientPoster.GradientPosterExtension.63D650B5-0B31-05D2-14CE-0783577239FD [1133]) <Notice>: exited due to SIGKILL, ran for 18446737701639ms
+2026-12-11 19:45:25.330532 (pid/478/com.apple.Posters.WeatherPosterApp.WeatherPoster.DCD09080-BA86-5D35-E960-00E5654E42EB [1003]) <Notice>: exited due to SIGKILL, ran for 18446737713659ms
+2026-12-11 19:45:25.343450 (pid/478/com.apple.PridePoster.PridePosterExtension.7C02D178-ECBE-6E8A-5F3D-F04ADB20E97D [1061]) <Notice>: exited due to SIGKILL, ran for 18446737708419ms
+2026-12-11 19:45:25.355652 (pid/183/com.apple.shortcuts.ShortcutsWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1156]) <Notice>: exited due to SIGKILL, ran for 18446737700199ms
+2026-12-11 19:45:26.395631 (pid/478/com.apple.Posters.KaleidoscopePosterApp.KaleidoscopePoster.B9A42066-2779-6709-172A-671CA281A709 [1414]) <Notice>: Successfully spawned KaleidoscopePoster[1414] because launch job demand
+2026-12-11 19:45:27.225288 (pid/183/com.apple.mobileslideshow.PhotosReliveWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [867]) <Notice>: exited due to SIGKILL, ran for 18446737729219ms
+2026-12-11 19:45:27.305666 (pid/478/com.apple.WallpaperKit.CollectionsPoster.E8A0EFD9-04F1-AA42-AEAB-AF7AEC8B71B9 [1083]) <Notice>: exited due to SIGKILL, ran for 18446737706249ms
+2026-12-11 19:45:27.887328 (pid/43/com.apple.MercuryPoster.00000000-0000-0000-0000-000000000001 [1428]) <Notice>: Successfully spawned MercuryPosterExtension[1428] because launch job demand
+2026-12-11 19:45:28.658198 (user/1000/com.apple.cloudd [1429]) <Notice>: Successfully spawned cloudd[1429] because ipc (mach)
+2026-12-11 19:45:28.789181 (pid/478/com.apple.PhotosUIPrivate.PhotosPosterProvider.20B26BBA-FF82-3F2E-2210-6596C458C602 [1432]) <Notice>: Successfully spawned PhotosPosterProvider[1432] because launch job demand
+2026-12-11 19:45:30.964490 (pid/183/com.apple.news.tag.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1443]) <Notice>: Successfully spawned NewsTag[1443] because launch job demand
+2026-12-11 19:45:31.087613 (user/1000/com.apple.cloudd [1429]) <Notice>: exited due to SIGILL, ran for 18446737662009ms
+2026-12-11 19:45:31.500737 (pid/183/com.apple.news.widget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1096]) <Notice>: exited due to SIGKILL, ran for 18446737705299ms
+2026-12-11 19:45:31.535587 (pid/183/com.apple.AdaptiveMusicApp.AdaptiveMusicControl.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1292]) <Notice>: exited due to SIGKILL, ran for 18446737683339ms
+2026-12-11 19:45:32.397555 (pid/478/com.apple.Posters.UnityPosterApp.RhizomePoster.0FE75314-7B35-5EA1-C456-37CFF45942EC [1455]) <Notice>: Successfully spawned RhizomePoster[1455] because launch job demand
+2026-12-11 19:45:33.513956 (pid/183/com.apple.mobileslideshow.PhotosReliveWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1459]) <Notice>: Successfully spawned PhotosReliveWidget[1459] because launch job demand
+2026-12-11 19:45:35.204002 (pid/183/com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1468]) <Notice>: Successfully spawned ScreenTimeWidgetExtension[1468] because launch job demand
+2026-12-11 19:45:35.729604 (pid/183/com.apple.mobilecal.CalendarWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [884]) <Notice>: exited due to SIGKILL, ran for 18446737728279ms
+2026-12-11 19:45:35.769953 (pid/183/com.apple.Health.HealthMedicationsWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1332]) <Notice>: exited due to SIGKILL, ran for 18446737676329ms
+2026-12-11 19:45:35.794738 (pid/183/com.apple.Health.Sleep.SleepWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1256]) <Notice>: exited due to SIGKILL, ran for 18446737691859ms
+2026-12-11 19:45:39.326306 (user/1000/com.apple.cloudd [1489]) <Notice>: Successfully spawned cloudd[1489] because ipc (mach)
+2026-12-11 19:45:41.692511 (pid/183/com.apple.PeopleViewService.PeopleWidget-iOS.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1496]) <Notice>: Successfully spawned PeopleWidget_iOSExtension[1496] because launch job demand
+2026-12-11 19:45:42.609581 (user/1000/com.apple.cloudd [1489]) <Notice>: exited due to SIGILL, ran for 18446737651419ms
+2026-12-11 19:45:43.216856 (pid/183/com.apple.AdaptiveMusicApp.AdaptiveMusicWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1504]) <Notice>: Successfully spawned AdaptiveMusicWidget[1504] because launch job demand
+2026-12-11 19:45:44.326346 (pid/183/com.apple.Health.HealthMentalHealthWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1335]) <Notice>: exited due to SIGKILL, ran for 18446737674709ms
+2026-12-11 19:45:44.344725 (pid/183/com.apple.Passbook.PassbookLockedWidgets.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1342]) <Notice>: exited due to SIGKILL, ran for 18446737674019ms
+2026-12-11 19:45:44.364723 (pid/183/com.apple.reminders.WidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1311]) <Notice>: exited due to SIGKILL, ran for 18446737679859ms
+2026-12-11 19:45:46.108910 (pid/183/com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1468]) <Notice>: exited due to SIGKILL, ran for 18446737655759ms
+2026-12-11 19:45:46.494866 (pid/183/com.apple.Batteries.BatteriesWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1379]) <Notice>: exited due to SIGKILL, ran for 18446737667309ms
+2026-12-11 19:45:46.519374 (pid/183/com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetIntentsExtension [1076]) <Notice>: exited due to SIGKILL, ran for 18446737706979ms
+2026-12-11 19:45:47.897826 (pid/183/com.apple.AdaptiveMusicApp.AdaptiveMusicControl.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1521]) <Notice>: Successfully spawned AdaptiveMusicControl[1521] because launch job demand
+2026-12-11 19:45:49.960275 (pid/183/com.apple.shortcuts.ShortcutsWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1523]) <Notice>: Successfully spawned ShortcutsWidgetExtension[1523] because launch job demand
+2026-12-11 19:45:51.082966 (pid/183/com.apple.PeopleViewService.SelectPerson-iOS [1533]) <Notice>: Successfully spawned SelectPerson_iOS[1533] because launch job demand
+2026-12-11 19:45:52.009876 (pid/183/com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1538]) <Notice>: Successfully spawned ScreenTimeWidgetExtension[1538] because launch job demand
+2026-12-11 19:45:59.062451 (user/1000/com.apple.cloudd [1562]) <Notice>: Successfully spawned cloudd[1562] because ipc (mach)
+2026-12-11 19:45:59.971936 (user/1000/com.apple.cloudd [1562]) <Notice>: exited due to SIGILL, ran for 18446737631079ms
+2026-12-11 19:46:01.182155 (pid/478/com.apple.NanoUniverse.AegirProxyApp.AegirPoster.AC47E3BE-D070-D00A-AF5B-C7E641FD61A7 [1575]) <Notice>: Successfully spawned AegirPoster[1575] because launch job demand
+2026-12-11 19:46:02.198225 (pid/183/com.apple.ScreenTimeWidgetApplication.ScreenTimeWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1538]) <Notice>: exited due to SIGKILL, ran for 18446737638519ms
+2026-12-11 19:46:02.486344 (pid/478/com.apple.GradientPoster.GradientPosterExtension.B6C18C4B-E914-1671-0215-ED357A424A4D [1584]) <Notice>: Successfully spawned GradientPosterExtension[1584] because launch job demand
+2026-12-11 19:46:05.015919 (pid/43/com.apple.MercuryPoster.00000000-0000-0000-0000-000000000001 [1428]) <Notice>: exited due to SIGKILL, ran for 18446737662659ms
+2026-12-11 19:46:05.430948 (pid/43/com.apple.MercuryPoster.00000000-0000-0000-0000-000000000001 [1598]) <Notice>: Successfully spawned MercuryPosterExtension[1598] because launch job demand
+2026-12-11 19:46:07.058451 (pid/183/com.apple.Health.HealthBalanceWidgetExtension.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1333]) <Notice>: exited due to SIGKILL, ran for 18446737675469ms
+2026-12-11 19:46:09.068156 (pid/183/com.apple.PeopleViewService.PeopleWidget-iOS.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1496]) <Notice>: exited due to SIGKILL, ran for 18446737649439ms
+2026-12-11 19:46:11.152563 (pid/183/com.apple.AdaptiveMusicApp.AdaptiveMusicWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1504]) <Notice>: exited due to SIGKILL, ran for 18446737647789ms
+2026-12-11 19:46:11.463664 (pid/478/com.apple.MercuryPoster.EF9715AD-D6D4-4675-3FB8-71710A818AE7 [1616]) <Notice>: Successfully spawned MercuryPosterExtension[1616] because launch job demand
+2026-12-11 19:46:15.560524 (pid/478/com.apple.Posters.KaleidoscopePosterApp.KaleidoscopePoster.D7AD0522-5333-029B-DD3A-4DC7F0DC74F0 [1394]) <Notice>: exited due to SIGKILL, ran for 18446737666269ms
+2026-12-11 19:46:15.563517 (pid/478/com.apple.GradientPoster.GradientPosterExtension.B6C18C4B-E914-1671-0215-ED357A424A4D [1584]) <Notice>: exited due to SIGKILL, ran for 18446737627539ms
+2026-12-11 19:46:15.566328 (pid/478/com.apple.MercuryPoster.EF9715AD-D6D4-4675-3FB8-71710A818AE7 [1616]) <Notice>: exited due to SIGKILL, ran for 18446737618509ms
+2026-12-11 19:46:15.587510 (pid/478/com.apple.Posters.UnityPosterApp.RhizomePoster.0FE75314-7B35-5EA1-C456-37CFF45942EC [1455]) <Notice>: exited due to SIGKILL, ran for 18446737658179ms
+2026-12-11 19:46:15.590000 (pid/478/com.apple.Posters.KaleidoscopePosterApp.KaleidoscopePoster.B9A42066-2779-6709-172A-671CA281A709 [1414]) <Notice>: exited due to SIGKILL, ran for 18446737664189ms
+2026-12-11 19:46:17.293280 (pid/478/com.apple.NanoUniverse.AegirProxyApp.AegirPoster.AC47E3BE-D070-D00A-AF5B-C7E641FD61A7 [1575]) <Notice>: exited due to SIGILL, ran for 18446737628819ms
+2026-12-11 19:46:17.299660 (pid/183/com.apple.shortcuts.ShortcutsWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1523]) <Notice>: exited due to SIGKILL, ran for 18446737641199ms
+2026-12-11 19:46:21.352028 (pid/183/com.apple.PeopleViewService.SelectPerson-iOS [1533]) <Notice>: exited due to SIGKILL, ran for 18446737639709ms
+2026-12-11 19:46:21.363121 (pid/183/com.apple.Maps.GeneralMapsWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1401]) <Notice>: exited due to SIGKILL, ran for 18446737665489ms
+2026-12-11 19:46:23.369563 (pid/183/com.apple.mobileslideshow.PhotosReliveWidget.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1459]) <Notice>: exited due to SIGKILL, ran for 18446737657249ms
+2026-12-11 19:46:31.473404 (pid/183/com.apple.news.tag.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1443]) <Notice>: exited due to SIGKILL, ran for 18446737660039ms
+2026-12-11 19:46:33.481998 (pid/183/com.apple.AdaptiveMusicApp.AdaptiveMusicControl.5F7D2C28-6F5E-452A-97A8-FC25EDEA9B38 [1521]) <Notice>: exited due to SIGKILL, ran for 18446737643569ms
+2026-12-11 19:46:37.529217 (pid/478/com.apple.PhotosUIPrivate.PhotosPosterProvider.20B26BBA-FF82-3F2E-2210-6596C458C602 [1432]) <Notice>: exited due to SIGKILL, ran for 18446737661779ms
+2026-12-11 19:46:39.187063 (user/1000/com.apple.cloudd [1659]) <Notice>: Successfully spawned cloudd[1659] because ipc (mach)
+2026-12-11 19:46:39.576724 (user/1000/com.apple.cloudd [1659]) <Notice>: exited due to SIGILL, ran for 18446737590739ms
+2026-12-11 19:46:50.852477 (user/1000/UIKitApplication:com.apple.Preferences[585d][rb-legacy] [1673]) <Notice>: Successfully spawned Preferences[1673] because launch job demand
+2026-12-11 19:46:51.691801 (pid/43/com.apple.MercuryPoster.00000000-0000-0000-0000-000000000001 [1598]) <Notice>: exited due to SIGKILL, ran for 18446737624679ms
+2026-12-11 19:46:52.998470 (pid/43/com.apple.MercuryPoster.00000000-0000-0000-0000-000000000001 [1693]) <Notice>: Successfully spawned MercuryPosterExtension[1693] because launch job demand
+2026-12-11 19:47:59.824355 (user/1000/com.apple.cloudd [1899]) <Notice>: Successfully spawned cloudd[1899] because ipc (mach)
+2026-12-11 19:48:00.270850 (user/1000/com.apple.cloudd [1899]) <Notice>: exited due to SIGILL, ran for 18446737510169ms
+2026-12-11 19:48:34.780123 (user/1000/UIKitApplication:com.apple.chrono.WidgetRenderer-Default[c539][rb-legacy] [705]) <Notice>: exited due to SIGKILL, ran for 18446737742949ms

@@ -1,0 +1,8 @@
+0x00007e27a2133257 in epoll_wait (epfd=6, events=0x7fff62abcf80, maxevents=16, timeout=-1) at ../sysdeps/unix/sysv/linux/epoll_wait.c:30
+
+tid 40785 waits on special reply port 0x5d987332e030: sorights 1 msgcount 0
+   last request: msgh_id 1073742624 seq 87528 dest 0x5d987293f540
+   dest: port 0x5d987293f540 active 1 kotype 0 receiver pid 34594 (launchd_sim) name 0xd03 msgcount 0
+Python Exception <class 'gdb.error'>: No symbol "ipc_kmsg_copyin_header::x86sim_seq" in current context.
+Error occurred in Python: No symbol "ipc_kmsg_copyin_header::x86sim_seq" in current context.
+[Inferior 1 (process 34515) detached]

@@ -1,0 +1,260 @@
+2026-12-11 19:17:34.521057 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (config)
+2026-12-11 19:17:34.524905 <Notice>: hello, launchd UUID: 06B57277-DBF0-307F-8748-72D019EE8314
+2026-12-11 19:17:34.525216 <Error>: assertion failed: 20G1120 23F73: launchd_sim + 66033 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x11
+2026-12-11 19:17:34.527351 (system) <Notice>: entering ondemand mode
+2026-12-11 19:17:34.527397 (system) <Notice>: entering bootstrap mode
+2026-12-11 19:17:34.527648 (system) <Notice>: created
+2026-12-11 19:17:34.528313 <Notice>: launchd logging initialized. name: com.apple.CoreSimulator.SimDevice.110D0DF5-CE11-58C8-803A-AD158253CC00 pid: 31
+2026-12-11 19:17:34.528781 <Notice>: boot-mode committed: (null)
+2026-12-11 19:17:34.528945 (user/1000) <Notice>: entering ondemand mode
+2026-12-11 19:17:34.529170 (user/1000) <Notice>: created
+2026-12-11 19:17:34.529183 (user/1000) <Notice>: entering bootstrap mode
+2026-12-11 19:17:34.538682 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.539901 <Notice>: Last log repeated 3 times
+2026-12-11 19:17:34.539884 (com.apple.intelligenceplatformd) <Error>: Unknown key for plist importer (key: AppIntents type: dictionary)
+2026-12-11 19:17:34.540137 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.540582 <Notice>: Last log repeated 5 times
+2026-12-11 19:17:34.540567 (com.apple.searchd) <Error>: Unknown key for plist importer (key: NO_StandardOutPath type: string)
+2026-12-11 19:17:34.540587 (com.apple.searchd) <Error>: Unknown key for plist importer (key: NO_StandardErrorPath type: string)
+2026-12-11 19:17:34.540717 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.541300 <Notice>: Last log repeated 5 times
+2026-12-11 19:17:34.541282 (com.apple.assistantd) <Error>: Unknown key for plist importer (key: KeepAlive  type: bool)
+2026-12-11 19:17:34.541525 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.541686 <Notice>: Last log repeated 3 times
+2026-12-11 19:17:34.541676 (com.apple.UserEventAgent-System) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:17:34.541695 (user/1000/com.apple.UserEventAgent-System) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.541701 (user/1000/com.apple.UserEventAgent-System) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.541706 (user/1000/com.apple.UserEventAgent-System) <Notice>: service state: spawning
+2026-12-11 19:17:34.544793 (user/1000/com.apple.UserEventAgent-System) <Notice>: launching: system support
+2026-12-11 19:17:34.549211 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: xpcproxy_sim spawned with pid 40
+2026-12-11 19:17:34.549878 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.549901 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.550065 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.550509 <Notice>: Last log repeated 5 times
+2026-12-11 19:17:34.550480 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.notifyd
+2026-12-11 19:17:34.550769 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.551339 <Notice>: Last log repeated 5 times
+2026-12-11 19:17:34.551328 (com.x86code.iosurfaced) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:17:34.551351 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.iosurfaced
+2026-12-11 19:17:34.551459 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.551688 <Notice>: Last log repeated 3 times
+2026-12-11 19:17:34.551671 (com.apple.nanoregistryd) <Error>: Unknown key for plist importer (key: TransactionTimeLimitEnabled type: bool)
+2026-12-11 19:17:34.551685 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.554577 <Notice>: Last log repeated 7 times
+2026-12-11 19:17:34.552291 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.prefs
+2026-12-11 19:17:34.552386 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.554719 <Notice>: Last log repeated 3 times
+2026-12-11 19:17:34.552707 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.tccd
+2026-12-11 19:17:34.552856 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.554818 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.552881 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.fpsim2host
+2026-12-11 19:17:34.553039 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.554912 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.553060 (com.apple.geod) <Error>: Invalid type for plist importer (key: StartInterval type: double), accepted types: [integer]
+2026-12-11 19:17:34.553242 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.555015 <Notice>: Last log repeated 5 times
+2026-12-11 19:17:34.553841 (com.apple.backboardd) <Error>: Unknown key for plist importer (key: HighPriorityIO type: bool)
+2026-12-11 19:17:34.553847 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.555132 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.553871 (com.apple.backboardd) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:17:34.553906 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.backboardd
+2026-12-11 19:17:34.554079 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.555255 <Notice>: Flushed 30 logs [limit: 20]
+2026-12-11 19:17:34.555307 <Notice>: Last log repeated 3 times
+2026-12-11 19:17:34.554671 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.biomed
+2026-12-11 19:17:34.554885 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.555415 <Notice>: Last log repeated 5 times
+2026-12-11 19:17:34.555350 (com.apple.managedconfiguration.profiled) <Error>: ThrottleInterval set to zero. You're not that important. Ignoring.
+2026-12-11 19:17:34.555358 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.555791 <Notice>: Last log repeated 7 times
+2026-12-11 19:17:34.555775 (com.apple.runningboardd) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:17:34.555800 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.runningboardd
+2026-12-11 19:17:34.555937 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.556429 <Notice>: Last log repeated 6 times
+2026-12-11 19:17:34.556407 (user/1000/com.apple.UserEventAgent-System [40]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:17:34.556502 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.557361 <Notice>: Last log repeated 7 times
+2026-12-11 19:17:34.557343 (com.apple.followupd) <Error>: Unknown key for plist importer (key: TransactionTimeLimitTimeoutDelta type: int64)
+2026-12-11 19:17:34.557475 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.557613 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.557511 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.fseventsd
+2026-12-11 19:17:34.557612 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.557794 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.557777 (com.apple.newsd) <Error>: Unknown key for plist importer (key: NSSupportsLiveActivities type: bool)
+2026-12-11 19:17:34.557783 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.557989 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.557804 (user/1000/com.apple.newsd) <Error>: (lint): Invalid type for a LaunchEvent stream, should be a dictionary (stream/type): com.apple.alarm/bool
+2026-12-11 19:17:34.557946 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.558198 <Notice>: Last log repeated 3 times
+2026-12-11 19:17:34.558087 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.openurl
+2026-12-11 19:17:34.558625 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.558981 <Notice>: Last log repeated 3 times
+2026-12-11 19:17:34.558971 (com.apple.configd_sim) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:17:34.558998 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.configd_sim
+2026-12-11 19:17:34.559262 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.559384 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.559300 (user/1000/com.apple.sleepd) <Error>: (lint): Invalid type for a LaunchEvent stream, should be a dictionary (stream/type): com.apple.alarm/bool
+2026-12-11 19:17:34.559353 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.sleepd
+2026-12-11 19:17:34.559490 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.559639 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.559530 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.x86code.netconfig
+2026-12-11 19:17:34.559648 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.559654 (user/1000/com.apple.trustd) <Warning>: (lint): _PanicOnCrash key: AutomationOnly not enabled in the current environment
+2026-12-11 19:17:34.559662 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.560889 <Notice>: Last log repeated 10 times
+2026-12-11 19:17:34.560867 (user/1000/com.apple.bird) <Notice>: draining messages from com.apple.bird.token
+2026-12-11 19:17:34.560881 (user/1000/com.apple.bird) <Notice>: draining messages from com.apple.usernotifications.delegate.com.apple.bird.usernotifications
+2026-12-11 19:17:34.560889 (user/1000/com.apple.bird) <Notice>: draining messages from com.apple.bird.push
+2026-12-11 19:17:34.560897 (user/1000/com.apple.bird) <Notice>: draining messages from com.apple.bird.cache-delete
+2026-12-11 19:17:34.560905 (user/1000/com.apple.bird) <Notice>: draining messages from com.apple.bird
+2026-12-11 19:17:34.561038 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.561290 <Notice>: Last log repeated 4 times
+2026-12-11 19:17:34.561268 (com.apple.FileCoordination) <Error>: Unknown key for plist importer (key: TransactionTimeLimitEnabled type: bool)
+2026-12-11 19:17:34.561876 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.562028 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.562005 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.dasd
+2026-12-11 19:17:34.562248 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.562437 <Notice>: Last log repeated 3 times
+2026-12-11 19:17:34.562430 (com.apple.distnoted.xpc.daemon) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:17:34.562450 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.distnoted.xpc.daemon
+2026-12-11 19:17:34.562601 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.562707 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.562632 (com.apple.parsecd) <Error>: Unknown key for plist importer (key: com.apple.security.exception.mach-lookup.global-name type: array)
+2026-12-11 19:17:34.562644 (com.apple.parsecd) <Error>: Unknown key for plist importer (key: aps-connection-initiate type: bool)
+2026-12-11 19:17:34.562848 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.566897 <Notice>: Last log repeated 7 times
+2026-12-11 19:17:34.566867 (user/1000/com.apple.SpringBoard) <Warning>: (lint): Service specifies LimitLoadFromHardware which does not make sense for this launchd instance
+2026-12-11 19:17:34.566902 (com.apple.SpringBoard) <Error>: Unknown key for plist importer (key: HighPriorityIO type: bool)
+2026-12-11 19:17:34.566910 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.566920 (user/1000/com.apple.SpringBoard) <Warning>: (lint): The HideUntilCheckIn property is an architectural performance issue. Please transition away from it.
+2026-12-11 19:17:34.567238 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.566937 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.566951 (com.apple.SpringBoard) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:17:34.567018 (user/1000/com.apple.SpringBoard) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.567027 (user/1000/com.apple.SpringBoard) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.567035 (user/1000/com.apple.SpringBoard) <Notice>: service state: spawning
+2026-12-11 19:17:34.569806 (user/1000/com.apple.SpringBoard) <Error>: assertion failed: 20G1120 23F73: launchd_sim + 95875 [06B57277-DBF0-307F-8748-72D019EE8314]: 0x16
+2026-12-11 19:17:34.569846 (user/1000/com.apple.SpringBoard) <Notice>: launching: system support
+2026-12-11 19:17:34.575202 (user/1000/com.apple.SpringBoard [42]) <Notice>: xpcproxy_sim spawned with pid 42
+2026-12-11 19:17:34.575683 (user/1000/com.apple.SpringBoard [42]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.575706 (user/1000/com.apple.SpringBoard [42]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.575903 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.575999 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.575934 (com.apple.syslogd) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-11 19:17:34.575955 (user/1000) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.syslogd
+2026-12-11 19:17:34.576124 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.588496 <Notice>: Last log repeated 8 times
+2026-12-11 19:17:34.588479 (user/1000/com.apple.SpringBoard [42]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-11 19:17:34.602604 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-11 19:17:34.602797 <Notice>: Last log repeated 1 times
+2026-12-11 19:17:34.602784 (user/1000) <Notice>: exiting bootstrap mode
+2026-12-11 19:17:34.602904 (user/1000) <Notice>: exiting ondemand mode
+2026-12-11 19:17:34.603001 (user/1000/com.apple.runningboardd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.603067 (user/1000/com.apple.runningboardd) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.603083 (user/1000/com.apple.runningboardd) <Notice>: service state: spawning
+2026-12-11 19:17:34.603398 (user/1000/com.apple.runningboardd) <Notice>: launching: speculative
+2026-12-11 19:17:34.607898 (user/1000/com.apple.runningboardd [43]) <Notice>: xpcproxy_sim spawned with pid 43
+2026-12-11 19:17:34.608159 (user/1000/com.apple.runningboardd [43]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.608181 (user/1000/com.apple.runningboardd [43]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.608193 (user/1000/com.x86code.openurl) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.608203 (user/1000/com.x86code.openurl) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.608213 (user/1000/com.x86code.openurl) <Notice>: service state: spawning
+2026-12-11 19:17:34.608245 (user/1000/com.x86code.openurl) <Notice>: launching: speculative
+2026-12-11 19:17:34.612525 (user/1000/com.x86code.openurl [44]) <Notice>: xpcproxy_sim spawned with pid 44
+2026-12-11 19:17:34.612654 (user/1000/com.x86code.openurl [44]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.612667 (user/1000/com.x86code.openurl [44]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.612678 (user/1000/com.apple.tccd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.612690 (user/1000/com.apple.tccd) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.612698 (user/1000/com.apple.tccd) <Notice>: service state: spawning
+2026-12-11 19:17:34.613568 (user/1000/com.apple.tccd) <Notice>: launching: event publisher
+2026-12-11 19:17:34.630138 (user/1000/com.apple.tccd [45]) <Notice>: xpcproxy_sim spawned with pid 45
+2026-12-11 19:17:34.630534 (user/1000/com.apple.tccd [45]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.630555 (user/1000/com.apple.tccd [45]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.630568 (user/1000/com.apple.biomed) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.630585 (user/1000/com.apple.biomed) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.630596 (user/1000/com.apple.biomed) <Notice>: service state: spawning
+2026-12-11 19:17:34.634566 (user/1000/com.apple.biomed) <Notice>: launching: event publisher
+2026-12-11 19:17:34.642314 (user/1000/com.apple.biomed [46]) <Notice>: xpcproxy_sim spawned with pid 46
+2026-12-11 19:17:34.642560 (user/1000/com.apple.biomed [46]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.642580 (user/1000/com.apple.biomed [46]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.642598 (user/1000/com.x86code.fpsim2host) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.642611 (user/1000/com.x86code.fpsim2host) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.642621 (user/1000/com.x86code.fpsim2host) <Notice>: service state: spawning
+2026-12-11 19:17:34.642895 (user/1000/com.x86code.fpsim2host) <Notice>: launching: speculative
+2026-12-11 19:17:34.653190 (user/1000/com.x86code.fpsim2host [47]) <Notice>: xpcproxy_sim spawned with pid 47
+2026-12-11 19:17:34.653469 (user/1000/com.x86code.fpsim2host [47]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.653491 (user/1000/com.x86code.fpsim2host [47]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.653505 (user/1000/com.apple.syslogd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.653517 (user/1000/com.apple.syslogd) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.653529 (user/1000/com.apple.syslogd) <Notice>: service state: spawning
+2026-12-11 19:17:34.653830 (user/1000/com.apple.syslogd) <Notice>: launching: speculative
+2026-12-11 19:17:34.674189 (user/1000/com.apple.syslogd [48]) <Notice>: xpcproxy_sim spawned with pid 48
+2026-12-11 19:17:34.674435 (user/1000/com.apple.syslogd [48]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.674454 (user/1000/com.apple.syslogd [48]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.674471 (user/1000/com.apple.backboardd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.674486 (user/1000/com.apple.backboardd) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.674498 (user/1000/com.apple.backboardd) <Notice>: service state: spawning
+2026-12-11 19:17:34.677080 (user/1000/com.apple.backboardd) <Notice>: launching: speculative
+2026-12-11 19:17:34.688209 (user/1000/com.apple.backboardd [49]) <Notice>: xpcproxy_sim spawned with pid 49
+2026-12-11 19:17:34.688359 (user/1000/com.apple.backboardd [49]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.688377 (user/1000/com.apple.backboardd [49]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.688395 (user/1000/com.x86code.prefs) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.688408 (user/1000/com.x86code.prefs) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.688418 (user/1000/com.x86code.prefs) <Notice>: service state: spawning
+2026-12-11 19:17:34.688446 (user/1000/com.x86code.prefs) <Notice>: launching: speculative
+2026-12-11 19:17:34.713188 (user/1000/com.x86code.prefs [50]) <Notice>: xpcproxy_sim spawned with pid 50
+2026-12-11 19:17:34.713331 (user/1000/com.x86code.prefs [50]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.713350 (user/1000/com.x86code.prefs [50]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.713362 (user/1000/com.x86code.iosurfaced) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.713375 (user/1000/com.x86code.iosurfaced) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.713384 (user/1000/com.x86code.iosurfaced) <Notice>: service state: spawning
+2026-12-11 19:17:34.713625 (user/1000/com.x86code.iosurfaced) <Notice>: launching: speculative
+2026-12-11 19:17:34.734197 (user/1000/com.x86code.iosurfaced [51]) <Notice>: xpcproxy_sim spawned with pid 51
+2026-12-11 19:17:34.736146 (user/1000/com.x86code.iosurfaced [51]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.736167 (user/1000/com.x86code.iosurfaced [51]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.736185 (user/1000/com.x86code.fseventsd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.736197 (user/1000/com.x86code.fseventsd) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.736208 (user/1000/com.x86code.fseventsd) <Notice>: service state: spawning
+2026-12-11 19:17:34.736467 (user/1000/com.x86code.fseventsd) <Notice>: launching: speculative
+2026-12-11 19:17:34.754207 (user/1000/com.x86code.fseventsd [52]) <Notice>: xpcproxy_sim spawned with pid 52
+2026-12-11 19:17:34.755412 (user/1000/com.x86code.fseventsd [52]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.755504 (user/1000/com.x86code.fseventsd [52]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.755581 (user/1000/com.apple.dasd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.755653 (user/1000/com.apple.dasd) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.755720 (user/1000/com.apple.dasd) <Notice>: service state: spawning
+2026-12-11 19:17:34.763316 (user/1000/com.apple.dasd) <Notice>: launching: event publisher
+2026-12-11 19:17:34.795190 (user/1000/com.apple.dasd [53]) <Notice>: xpcproxy_sim spawned with pid 53
+2026-12-11 19:17:34.797222 (user/1000/com.apple.dasd [53]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.797239 (user/1000/com.apple.dasd [53]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.797253 (user/1000/com.x86code.netconfig) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.797265 (user/1000/com.x86code.netconfig) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.797277 (user/1000/com.x86code.netconfig) <Notice>: service state: spawning
+2026-12-11 19:17:34.797304 (user/1000/com.x86code.netconfig) <Notice>: launching: speculative
+2026-12-11 19:17:34.818188 (user/1000/com.x86code.netconfig [54]) <Notice>: xpcproxy_sim spawned with pid 54
+2026-12-11 19:17:34.820212 (user/1000/com.x86code.netconfig [54]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.820234 (user/1000/com.x86code.netconfig [54]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.820247 (user/1000/com.apple.distnoted.xpc.daemon) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.820260 (user/1000/com.apple.distnoted.xpc.daemon) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.820273 (user/1000/com.apple.distnoted.xpc.daemon) <Notice>: service state: spawning
+2026-12-11 19:17:34.823274 (user/1000/com.apple.distnoted.xpc.daemon) <Notice>: launching: speculative
+2026-12-11 19:17:34.845184 (user/1000/com.apple.distnoted.xpc.daemon [55]) <Notice>: xpcproxy_sim spawned with pid 55
+2026-12-11 19:17:34.845336 (user/1000/com.apple.distnoted.xpc.daemon [55]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.845357 (user/1000/com.apple.distnoted.xpc.daemon [55]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.845376 (user/1000/com.apple.sleepd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.845393 (user/1000/com.apple.sleepd) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.845403 (user/1000/com.apple.sleepd) <Notice>: service state: spawning
+2026-12-11 19:17:34.862162 (user/1000/com.apple.sleepd) <Notice>: launching: speculative
+2026-12-11 19:17:34.885196 (user/1000/com.apple.sleepd [56]) <Notice>: xpcproxy_sim spawned with pid 56
+2026-12-11 19:17:34.885344 (user/1000/com.apple.sleepd [56]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.885365 (user/1000/com.apple.sleepd [56]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.885382 (user/1000/com.apple.notifyd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.885396 (user/1000/com.apple.notifyd) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.885405 (user/1000/com.apple.notifyd) <Notice>: service state: spawning
+2026-12-11 19:17:34.891147 (user/1000/com.apple.notifyd) <Notice>: launching: event publisher
+2026-12-11 19:17:34.913195 (user/1000/com.apple.notifyd [57]) <Notice>: xpcproxy_sim spawned with pid 57
+2026-12-11 19:17:34.914154 (user/1000/com.apple.notifyd [57]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-11 19:17:34.914176 (user/1000/com.apple.notifyd [57]) <Notice>: service state: xpcproxy
+2026-12-11 19:17:34.914188 (user/1000/com.apple.configd_sim) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-11 19:17:34.914201 (user/1000/com.apple.configd_sim) <Notice>: service state: spawn scheduled
+2026-12-11 19:17:34.914212 (user/1000/com.apple.configd_sim) <Notice>: service state: spawning
+2026-12-11 19:17:34.920265 (user/1000/com.apple.configd_sim) <Notice>: launching: speculative

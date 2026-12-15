@@ -1,0 +1,261 @@
+diff --git a/duct-tape/internal-include/darlingserver/duct-tape/thread.h b/duct-tape/internal-include/darlingserver/duct-tape/thread.h
+index 806a0f8..4a9abc6 100644
+--- a/duct-tape/internal-include/darlingserver/duct-tape/thread.h
++++ b/duct-tape/internal-include/darlingserver/duct-tape/thread.h
+@@ -32,6 +32,11 @@ typedef LIST_HEAD(dtape_thread_user_state_head, dtape_thread_user_state) dtape_t
+ struct dtape_thread {
+ 	void* context;
+ 	dtape_mutex_link_t mutex_link;
++	// x86Sim (Crash 1): a condvar wait has its own link. With one link for both, a thread still queued on a condvar
++	// could have the link reset or queued again by dtape_mutex_lock(), and the condvar queue broke ("Bad tailq elm").
++	dtape_mutex_link_t condvar_link;
++	// x86Sim (stray resume): which duct-tape path resumed this thread last (0: darlingserver C++ code)
++	int last_resume_src;
+ 	const char* name;
+ 	uintptr_t pthread_handle;
+ 	uintptr_t dispatch_qaddr;
+diff --git a/duct-tape/src/condvar.c b/duct-tape/src/condvar.c
+index ddc08ea..2583bdf 100644
+--- a/duct-tape/src/condvar.c
++++ b/duct-tape/src/condvar.c
+@@ -19,7 +19,8 @@ void dtape_condvar_signal(dtape_condvar_t* condvar, size_t count) {
+ 
+ 		TAILQ_REMOVE(&condvar->queue_head, link, link);
+ 		link->link.tqe_prev = NULL; // x86Sim: dequeued (see dtape_condvar_wait)
+-		dtape_thread_t* thread = __container_of(link, dtape_thread_t, mutex_link);
++		dtape_thread_t* thread = __container_of(link, dtape_thread_t, condvar_link);
++		thread->last_resume_src = 3;
+ 		dtape_hooks->thread_resume(thread->context);
+ 
+ 		--count;
+@@ -39,7 +40,7 @@ void dtape_condvar_wait(dtape_condvar_t* condvar, dtape_mutex_t* mutex) {
+ 	dtape_mutex_unlock(mutex);
+ 
+ 	// add ourselves to the wait queue
+-	TAILQ_INSERT_TAIL(&condvar->queue_head, &thread->mutex_link, link);
++	TAILQ_INSERT_TAIL(&condvar->queue_head, &thread->condvar_link, link);
+ 
+ 	// now let's suspend ourselves to wait;
+ 	// this also drops the queue lock.
+@@ -51,9 +52,9 @@ void dtape_condvar_wait(dtape_condvar_t* condvar, dtape_mutex_t* mutex) {
+ 	// 100% CPU and every Darling process stalled in its RPCs (an extension's thread_suspend of its own thread, after an
+ 	// app SIGKILL on the iPad). Take the link out ourselves if no signal did.
+ 	libsimple_lock_lock(&condvar->queue_lock);
+-	if (thread->mutex_link.link.tqe_prev != NULL) {
+-		TAILQ_REMOVE(&condvar->queue_head, &thread->mutex_link, link);
+-		thread->mutex_link.link.tqe_prev = NULL;
++	if (thread->condvar_link.link.tqe_prev != NULL) {
++		TAILQ_REMOVE(&condvar->queue_head, &thread->condvar_link, link);
++		thread->condvar_link.link.tqe_prev = NULL;
+ 	}
+ 	libsimple_lock_unlock(&condvar->queue_lock);
+ 
+diff --git a/duct-tape/src/locks.c b/duct-tape/src/locks.c
+index 001638d..65f6aa2 100644
+--- a/duct-tape/src/locks.c
++++ b/duct-tape/src/locks.c
+@@ -163,6 +163,7 @@ void dtape_mutex_unlock(dtape_mutex_t* mutex) {
+ 	TAILQ_REMOVE(&mutex->dtape_queue_head, link, link);
+ 	link->link.tqe_prev = NULL; // x86Sim: dequeued (see dtape_mutex_lock)
+ 	dtape_thread_t* thread = __container_of(link, dtape_thread_t, mutex_link);
++	thread->last_resume_src = 4;
+ 	dtape_hooks->thread_resume(thread->context);
+ 
+ out:
+diff --git a/duct-tape/src/stubs.c b/duct-tape/src/stubs.c
+index 823561d..5fc6d05 100644
+--- a/duct-tape/src/stubs.c
++++ b/duct-tape/src/stubs.c
+@@ -79,6 +79,13 @@ void dtape_stub_log(const char* function_name, int safety, const char* subsectio
+ void panic(const char* message, ...) {
+ 	va_list args;
+ 	va_start(args, message);
++	// x86Sim: stdout is /dev/null once darlingserver runs as a daemon; also write the panic to dserver.log
++	char x86sim_msg[512];
++	va_list x86sim_args;
++	va_copy(x86sim_args, args);
++	vsnprintf(x86sim_msg, sizeof(x86sim_msg), message, x86sim_args);
++	va_end(x86sim_args);
++	dtape_log_error("duct-tape panic: %s", x86sim_msg);
+ 	printf("darlingserver duct-tape panic: ");
+ 	vprintf(message, args);
+ 	va_end(args);
+diff --git a/duct-tape/src/thread.c b/duct-tape/src/thread.c
+index 9d2b920..51acf78 100644
+--- a/duct-tape/src/thread.c
++++ b/duct-tape/src/thread.c
+@@ -592,20 +592,80 @@ void thread_deallocate_safe(thread_t thread) {
+ 	return thread_deallocate(thread);
+ };
+ 
++// x86Sim (stray resume): darlingserver resumes a microthread for many reasons (a new call, an s2c reply, a signal,
++// thread_release()). A resume that reaches a thread in an XNU wait that nobody ended made thread_block() return with
++// TH_WAIT still set and wait_result THREAD_WAITING, and XNU callers panic on that result ("semaphore_block",
++// ipc_mqueue "strange wait_result"). We now end such a wait as interrupted, which every XNU caller handles, and count it.
++#include <stdlib.h>
++static unsigned long x86sim_stray_count;
++static unsigned int x86sim_fi_every = (unsigned int)-1;
++
++static void x86sim_stray_log(dtape_thread_t* thread) {
++	unsigned long n = __atomic_add_fetch(&x86sim_stray_count, 1, __ATOMIC_RELAXED);
++	if (n <= 20 || n % 1000 == 0) {
++		dtape_log_error("x86sim: stray resume #%lu ended a wait (resume source %d)", n, thread->last_resume_src);
++	}
++}
++
++// fault injection for tests: DSERVER_FI_STRAY=N makes 1 in N waits return at once, as a stray resume does
++static bool x86sim_fi_hit(void) {
++	unsigned int every = __atomic_load_n(&x86sim_fi_every, __ATOMIC_RELAXED);
++	if (every == (unsigned int)-1) {
++		const char* v = getenv("DSERVER_FI_STRAY");
++		every = v ? (unsigned int)atoi(v) : 0;
++		__atomic_store_n(&x86sim_fi_every, every, __ATOMIC_RELAXED);
++		if (every) {
++			dtape_log_error("x86sim: fault injection on, 1 stray resume in %u waits", every);
++		}
++	}
++	if (!every) {
++		return false;
++	}
++	static unsigned long ctr;
++	return __atomic_add_fetch(&ctr, 1, __ATOMIC_RELAXED) % every == 0;
++}
++
++static void thread_continuation_callback(void* context);
++
++static wait_result_t x86sim_end_stray_wait(dtape_thread_t* thread, bool with_continuation) {
++	for (;;) {
++		thread_lock(&thread->xnu_thread);
++		int state = thread->xnu_thread.state;
++		if (!(state & TH_WAIT)) {
++			wait_result_t wr = thread->xnu_thread.wait_result;
++			thread_unlock(&thread->xnu_thread);
++			return wr;
++		}
++		x86sim_stray_log(thread);
++		if (state & TH_UNINT) {
++			// XNU never ends an uninterruptible wait early, and its callers (mpsc daemons, ...) assert that the
++			// wait ended for real. Wait again, with the same wake-lock handshake as thread_block_parameter().
++			libsimple_lock_lock(&thread->wake_lock);
++			thread_unlock(&thread->xnu_thread);
++			thread->last_resume_src = 0;
++			dtape_hooks->thread_suspend(thread->context, with_continuation ? thread_continuation_callback : NULL, thread, &thread->wake_lock);
++			continue; // with a continuation, a resume starts thread_continuation_callback() again instead
++		}
++		thread_unlock(&thread->xnu_thread);
++		// takes us off the wait queue; fails harmlessly if a real wakeup raced in
++		clear_wait(&thread->xnu_thread, THREAD_INTERRUPTED);
++	}
++}
++
+ static void thread_continuation_callback(void* context) {
+ 	dtape_thread_t* thread = context;
+ 	thread_continue_t continuation;
+ 	void* parameter;
+ 	wait_result_t wait_result;
+ 
++	wait_result = x86sim_end_stray_wait(thread, true);
++
+ 	thread_lock(&thread->xnu_thread);
+ 	continuation = thread->xnu_thread.continuation;
+ 	thread->xnu_thread.continuation = NULL;
+ 
+ 	parameter = thread->xnu_thread.parameter;
+ 	thread->xnu_thread.parameter = NULL;
+-
+-	wait_result = thread->xnu_thread.wait_result;
+ 	thread_unlock(&thread->xnu_thread);
+ 
+ 	continuation(parameter, wait_result);
+@@ -632,13 +692,15 @@ wait_result_t thread_block_parameter(thread_continue_t continuation, void* param
+ 
+ 	thread_unlock(&thread->xnu_thread);
+ 
+-	if (waiting) {
++	if (waiting && x86sim_fi_hit()) {
++		// fault injection: act as if a stray resume came at once
++		libsimple_lock_unlock(&thread->wake_lock);
++	} else if (waiting) {
++		thread->last_resume_src = 0;
+ 		dtape_hooks->thread_suspend(thread->context, continuation ? thread_continuation_callback : NULL, thread, &thread->wake_lock);
+ 	}
+ 
+-	thread_lock(&thread->xnu_thread);
+-	wait_result_t wait_result = thread->xnu_thread.wait_result;
+-	thread_unlock(&thread->xnu_thread);
++	wait_result_t wait_result = x86sim_end_stray_wait(thread, continuation != NULL);
+ 
+ 	if (continuation) {
+ 		// TODO: we should add a thread hook to jump to a continuation without suspending
+@@ -670,6 +732,7 @@ boolean_t thread_unblock(thread_t xthread, wait_result_t wresult) {
+ 	__atomic_and_fetch(&thread->xnu_thread.state, ~(TH_WAIT | TH_UNINT), __ATOMIC_SEQ_CST);
+ 	__atomic_or_fetch(&thread->xnu_thread.state, TH_RUN, __ATOMIC_SEQ_CST);
+ 	libsimple_lock_lock(&thread->wake_lock);
++	thread->last_resume_src = 1;
+ 	dtape_hooks->thread_resume(thread->context);
+ 	libsimple_lock_unlock(&thread->wake_lock);
+ 	return TRUE;
+@@ -688,7 +751,9 @@ wait_result_t thread_mark_wait_locked(thread_t thread, wait_interrupt_t interrup
+ 	if (interruptible == THREAD_UNINT ||
+ 	    !(thread->sched_flags & TH_SFLAG_ABORT) ||
+ 	    (!at_safe_point && (thread->sched_flags & TH_SFLAG_ABORTSAFELY))) {
+-		thread->state = TH_WAIT;
++		// x86Sim: as XNU does, an uninterruptible wait has TH_UNINT; a stray resume must not end it (see
++		// x86sim_end_stray_wait()), and clear_wait(THREAD_INTERRUPTED) must not either
++		thread->state = (interruptible == THREAD_UNINT) ? (TH_WAIT | TH_UNINT) : TH_WAIT;
+ 		thread->at_safe_point = at_safe_point;
+ 		thread->wait_result = THREAD_WAITING;
+ 		thread->block_hint = thread->pending_block_hint;
+@@ -1853,7 +1918,13 @@ void thread_release(thread_t xthread) {
+ 	// x86Sim: under the wake lock, see dtape_thread_wait_while_user_suspended()
+ 	libsimple_lock_lock(&thread->wake_lock);
+ 	xthread->suspend_count--;
+-	dtape_hooks->thread_resume(thread->context);
++	// x86Sim (stray resume): a thread that is not in dtape_thread_wait_while_user_suspended() (for example one blocked
++	// in an XNU wait, or one not yet at its check, which reads suspend_count under this lock) must not be resumed here:
++	// that resume ended an unrelated wait. JSC's GC suspends and resumes threads many times each second.
++	if (__atomic_load_n(&thread->waiting_suspended, __ATOMIC_SEQ_CST)) {
++		thread->last_resume_src = 2;
++		dtape_hooks->thread_resume(thread->context);
++	}
+ 	libsimple_lock_unlock(&thread->wake_lock);
+ };
+ 
+diff --git a/duct-tape/xnu/osfmk/kern/sync_sema.c b/duct-tape/xnu/osfmk/kern/sync_sema.c
+index dfa8d11..b9d5dac 100644
+--- a/duct-tape/xnu/osfmk/kern/sync_sema.c
++++ b/duct-tape/xnu/osfmk/kern/sync_sema.c
+@@ -631,6 +631,14 @@ semaphore_convert_wait_result(int wait_result)
+ 	case THREAD_RESTART:
+ 		return KERN_TERMINATED;
+ 
++#ifdef __DARLING__
++	case THREAD_WAITING:
++		// x86Sim: darlingserver can resume a waiting thread that nobody woke (a stray resume), so thread_block()
++		// returns THREAD_WAITING. Take the thread off the wait queue and report an interrupt; callers retry.
++		clear_wait(current_thread(), THREAD_INTERRUPTED);
++		return KERN_ABORTED;
++#endif
++
+ 	default:
+ 		panic("semaphore_block\n");
+ 		return KERN_FAILURE;
+diff --git a/src/darlingserver.cpp b/src/darlingserver.cpp
+index c654fd7..1247355 100644
+--- a/src/darlingserver.cpp
++++ b/src/darlingserver.cpp
+@@ -984,6 +984,14 @@ static void handle_sigusr1(int signum) {
+ #endif
+ 
+ int main(int argc, char** argv) {
++	// x86Sim: the Darling launcher clears the environment; a test can turn on fault injection with this file
++	if (FILE* fi = fopen("/tmp/x86sim-fi-stray", "r")) {
++		char buf[32] = {0};
++		if (fgets(buf, sizeof(buf), fi)) {
++			setenv("DSERVER_FI_STRAY", buf, 1);
++		}
++		fclose(fi);
++	}
+ 	const char* prefix = NULL;
+ 	uid_t originalUID = -1;
+ 	gid_t originalGID = -1;
