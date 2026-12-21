@@ -1,5 +1,6 @@
 import { type UiRead } from "./ui-read.ts";
 import "server-only";
+import { waitUntil } from "@vercel/functions";
 import { asyncDb } from "../data/async-db.ts";
 import { viewerSource } from "../auth/viewer-store.ts";
 import { getAccessToken } from "../github/github-token.ts";
@@ -13,9 +14,9 @@ import { runnerSecret } from "./direct-ticket.ts";
 const global = globalThis as unknown as { __emulyLinks?: ReturnType<typeof createEmulyLinks>; __emulyLinksVersion?: number; __emulyActivity?: ReturnType<typeof createActivity> };
 const activity = () => global.__emulyActivity ??= createActivity(asyncDb());
 const links = () => {
-  if (global.__emulyLinksVersion !== 12) { global.__emulyLinks = undefined; global.__emulyLinksVersion = 12; }
+  if (global.__emulyLinksVersion !== 13) { global.__emulyLinks = undefined; global.__emulyLinksVersion = 13; }
   return global.__emulyLinks ??= createEmulyLinks({ token: getAccessToken, tunnel: openCodespacePort, runnerKey: name => runnerSecret(name),
-  observations: phoneObservations(asyncDb()), activity: activity() });
+  observations: phoneObservations(asyncDb()), activity: activity(), background: task => { if (process.env.VERCEL) waitUntil(task); } });
   // Keep-awake is not here: the VM scheduler sends it (lib/phone/keep-awake.ts). The relay closes every 280 s, so a timer here could not last.
 };
 type CodespaceNeed = "active" | "running" | "ready";

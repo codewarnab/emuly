@@ -363,6 +363,30 @@ test("forwarded calls reuse GitHub's relay cookie, and a refused cookie falls ba
   } finally { links.close(phone); }
 });
 
+test("a cookie renews in the background while calls continue, and an expired one is never sent", async () => {
+  let time = 1000, issued = 0;
+  const seen: { path: string; token: boolean; cookie: string | null }[] = [], tasks: Promise<unknown>[] = [];
+  const links = createEmulyLinks({ token: async () => "synthetic-token", now: () => time, background: task => { tasks.push(task); },
+    tunnel: async () => { throw new Error("No fallback after a successful probe"); },
+    fetch: async (url, init) => {
+      const headers = new Headers(init?.headers), token = headers.has("x-github-token");
+      seen.push({ path: new URL(String(url)).pathname, token, cookie: headers.get("cookie")?.split("=")[1] ?? null });
+      return Response.json({ ok: true }, { headers: token ? { "set-cookie": `.Tunnels.Relay.WebForwarding.Cookies=c${++issued}; path=/` } : {} });
+    } });
+  const call = async () => { seen.length = 0; await links.request(phone, "/ui"); await Promise.all(tasks.splice(0)); return seen.map(item => [item.path, item.token, item.cookie]); };
+  try {
+    assert.deepEqual(await call(), [["/health", true, null], ["/ui", false, "c1"]]);
+    time += 9_000;
+    assert.deepEqual(await call(), [["/ui", false, "c1"]]);
+    time += 6_000;
+    assert.deepEqual(await call(), [["/ui", false, "c1"], ["/health", true, null]], "the call does not wait for the renewal");
+    time += 20_000;
+    assert.deepEqual((await call())[0], ["/ui", false, "c2"], "the first cookie would be too old here");
+    time += 60_000;
+    assert.deepEqual(await call(), [["/ui", true, null]], "no refused trip with an expired cookie");
+  } finally { links.close(phone); }
+});
+
 test("agent-device commands reuse the relay cookie, and large uploads stream with the token", async () => {
   const seen: { path: string; token: string | null; cookie: string | null; body: string }[] = [];
   let refuse = false;

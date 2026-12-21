@@ -13,7 +13,7 @@ import { runnerUpdateMessage } from "./phone-response.ts";
 type Bridge = { url: string; close: () => void };
 type Owner = { userId: number; id: string; codespaceName: string };
 /** relayCookie: GitHub's port-forwarding session cookie. Memory only; never logged or stored. */
-type Connection = Bridge & { forwarded: boolean; relayCookie?: string };
+type Connection = Bridge & { forwarded: boolean; relayCookie?: string; cookieAt?: number; renewing?: boolean };
 const RELAY_COOKIE = ".Tunnels.Relay.WebForwarding.Cookies";
 
 /** The relay cookie from a forwarded reply, as name=value. Undefined when the reply sets none. */
@@ -56,17 +56,24 @@ export type ProxyRequest = { method: string; headers: Headers; body?: ReadableSt
 
 /**
  * How long an unused connection stays. A tunnel holds a relay session and a local port, so it closes soon.
- * A forwarded connection holds nothing open: it is only the URL, and GitHub's session cookie in memory. Closing it
- * after 2 min cost the next agent call a new probe (median 2.0 s in production, 15 to 21 Dec 2026), and 43% of all
- * repeat probes came from that limit. A stopped phone still closes it at once, and a refused cookie uses the token.
+ * A forwarded connection holds nothing open: it is only the URL, and GitHub's session cookie in memory. After a
+ * longer pause the next call then skips the extra /health probe. It still pays GitHub's token check (about 1.4 s),
+ * because the cookie is too old by then. A stopped phone still closes the connection at once.
  */
 const TUNNEL_IDLE_MS = 120_000;
 const FORWARDED_IDLE_MS = 15 * 60_000;
+/**
+ * GitHub's session cookie works for 30 s after the token check that made it (measured 22 Dec 2026: valid until 29 s, then
+ * refused each time). An older cookie only costs a refused trip, so use the token at once. A call that finds a
+ * cookie older than COOKIE_RENEW_MS starts a token check in the background, so a working agent rarely waits for one.
+ */
+const COOKIE_MS = 27_000;
+const COOKIE_RENEW_MS = 10_000;
 /** An agent-device command body up to this size is read before it is sent. Larger bodies are file uploads: they stream. */
 const PROXY_BUFFER_BYTES = 64_000;
 
 /** One connection per owned phone. Only a read-only probe may fall back; never replay a mutation. */
-export function createEmulyLinks({ token, tunnel, activity, observations, fetch: request = fetch, idleMs = TUNNEL_IDLE_MS, forwardedIdleMs = FORWARDED_IDLE_MS, runnerKey = () => undefined }: {
+export function createEmulyLinks({ token, tunnel, activity, observations, fetch: request = fetch, idleMs = TUNNEL_IDLE_MS, forwardedIdleMs = FORWARDED_IDLE_MS, now = Date.now, background = () => {}, runnerKey = () => undefined }: {
   token: (userId: number) => Promise<string>;
   /** The runner key for a codespace, sent as `x-phone-secret` (phone/runner/runner-key.mjs). Undefined sends none. */
   runnerKey?: (codespaceName: string) => string | undefined;
@@ -76,6 +83,9 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
   fetch?: typeof fetch;
   idleMs?: number;
   forwardedIdleMs?: number;
+  now?: () => number;
+  /** Keeps the process alive for work after the response (waitUntil on Vercel). */
+  background?: (task: Promise<unknown>) => void;
   observations?: ReturnType<typeof phoneObservations>;
 }) {
   const entries = new Map<string, Entry>();
@@ -106,7 +116,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
       const probe = await measure("forwarded_probe", () => request(`${url}/health`, { headers: { "X-Github-Token": secret },
         redirect: "manual", cache: "no-store", signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) }), { route: "forwarded" });
       if (probe.ok && probe.headers.get("content-type")?.includes("application/json") && (await probe.json()).ok === true) {
-        return { url, forwarded: true, relayCookie: relayCookie(probe), close() {} };
+        return { url, forwarded: true, relayCookie: relayCookie(probe), cookieAt: now(), close() {} };
       }
       await probe.body?.cancel();
     } catch { signal.throwIfAborted(); }
@@ -157,14 +167,16 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
   async function send(connection: Connection, phone: Owner, url: string, init: RequestInit & { headers: Headers }) {
     withKey(phone, init.headers);
     if (!connection.forwarded) return request(url, init);
-    const cookie = connection.relayCookie;
-    if (cookie) {
+    const cookie = connection.relayCookie, age = now() - (connection.cookieAt ?? -Infinity);
+    if (cookie && age < COOKIE_MS) {
       const headers = new Headers(init.headers);
       headers.delete("X-Github-Token");
       headers.set("Cookie", cookie);
       const response = await request(url, { ...init, headers });
       if (![302, 401, 403].includes(response.status)) {
-        connection.relayCookie = relayCookie(response) ?? cookie;
+        const next = relayCookie(response);
+        if (next) { connection.relayCookie = next; connection.cookieAt = now(); }
+        else if (age >= COOKIE_RENEW_MS) renewCookie(connection, phone);
         return response;
       }
       await response.body?.cancel();
@@ -172,8 +184,26 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
     }
     init.headers.set("X-Github-Token", await token(phone.userId));
     const response = await request(url, init);
-    connection.relayCookie = relayCookie(response) ?? connection.relayCookie;
+    keepCookie(connection, response);
     return response;
+  }
+  function keepCookie(connection: Connection, response: Response) {
+    const next = relayCookie(response);
+    if (next) { connection.relayCookie = next; connection.cookieAt = now(); }
+  }
+  /** One token check beside the calls. It reads /health only, so it changes nothing. A failure only means that a later call pays. */
+  function renewCookie(connection: Connection, phone: Owner) {
+    if (connection.renewing) return;
+    connection.renewing = true;
+    background((async () => {
+      try {
+        const response = await request(`${connection.url}/health`, { headers: { "X-Github-Token": await token(phone.userId) },
+          redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(5000) });
+        keepCookie(connection, response);
+        // Read the reply to its end: a cancelled body closes the socket, and the next call would open a new one.
+        await response.arrayBuffer();
+      } catch { /* The next call uses the token. */ } finally { connection.renewing = false; }
+    })());
   }
   return {
     close,
