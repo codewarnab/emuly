@@ -153,26 +153,6 @@ test("idle bridges close and reconnect, while active requests retain their conne
   } finally { release.resolve(); links.close(phone); }
 });
 
-test("a forwarded connection outlives the tunnel's idle limit, then expires on its own, and a stopped phone still closes it", async () => {
-  let probes = 0;
-  const links = createEmulyLinks({ token: async () => "synthetic", idleMs: 10, forwardedIdleMs: 120,
-    tunnel: async () => { throw new Error("No tunnel after a successful probe"); },
-    fetch: async url => { if (String(url).endsWith("/health")) probes++; return Response.json({ ok: true }); } });
-  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-  try {
-    await links.request(phone, "/ui");
-    await wait(40);
-    await links.request(phone, "/ui");
-    assert.equal(probes, 1, "still open after the tunnel limit");
-    links.close(phone);
-    await links.request(phone, "/ui");
-    assert.equal(probes, 2, "a phone state change closes it at once");
-    await wait(200);
-    await links.request(phone, "/ui");
-    assert.equal(probes, 3, "its own limit still ends it");
-  } finally { links.close(phone); }
-});
-
 test("closing a phone cancels a pending connection and disposes a bridge that opens late", async () => {
   const entered = Promise.withResolvers<void>();
   const bridge = Promise.withResolvers<{ url: string; close: () => void }>();

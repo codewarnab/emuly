@@ -24,7 +24,7 @@ export function relayCookie(response: Response): string | undefined {
   }
   return undefined;
 }
-type Entry = { connection: Promise<Connection>; abort: AbortController; active: number; viewers: number; timer?: NodeJS.Timeout; forwarded?: boolean };
+type Entry = { connection: Promise<Connection>; abort: AbortController; active: number; viewers: number; timer?: NodeJS.Timeout };
 class RunnerResponseError extends Error {}
 
 /** key=value only. Never log headers, tokens, ticket values, cookies, or URLs with query strings. */
@@ -55,14 +55,6 @@ export type RecordingAction = "start" | "stop" | "status" | "file" | "discard" |
 export type ProxyRequest = { method: string; headers: Headers; body?: ReadableStream<Uint8Array> | null; signal?: AbortSignal };
 
 /**
- * How long an unused connection stays. A tunnel holds a relay session and a local port, so it closes soon.
- * A forwarded connection holds nothing open: it is only the URL, and GitHub's session cookie in memory. After a
- * longer pause the next call then skips the extra /health probe. It still pays GitHub's token check (about 1.4 s),
- * because the cookie is too old by then. A stopped phone still closes the connection at once.
- */
-const TUNNEL_IDLE_MS = 120_000;
-const FORWARDED_IDLE_MS = 15 * 60_000;
-/**
  * GitHub's session cookie works for 30 s after the token check that made it (measured 22 Dec 2026: valid until 29 s, then
  * refused each time). An older cookie only costs a refused trip, so use the token at once. A call that finds a
  * cookie older than COOKIE_RENEW_MS starts a token check in the background, so a working agent rarely waits for one.
@@ -73,7 +65,7 @@ const COOKIE_RENEW_MS = 10_000;
 const PROXY_BUFFER_BYTES = 64_000;
 
 /** One connection per owned phone. Only a read-only probe may fall back; never replay a mutation. */
-export function createEmulyLinks({ token, tunnel, activity, observations, fetch: request = fetch, idleMs = TUNNEL_IDLE_MS, forwardedIdleMs = FORWARDED_IDLE_MS, now = Date.now, background = () => {}, runnerKey = () => undefined }: {
+export function createEmulyLinks({ token, tunnel, activity, observations, fetch: request = fetch, idleMs = 120_000, now = Date.now, background = () => {}, runnerKey = () => undefined }: {
   token: (userId: number) => Promise<string>;
   /** The runner key for a codespace, sent as `x-phone-secret` (phone/runner/runner-key.mjs). Undefined sends none. */
   runnerKey?: (codespaceName: string) => string | undefined;
@@ -82,7 +74,6 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
   activity?: { mark(phone: Owner): void; recent(phone: Owner): Promise<boolean> };
   fetch?: typeof fetch;
   idleMs?: number;
-  forwardedIdleMs?: number;
   now?: () => number;
   /** Keeps the process alive for work after the response (waitUntil on Vercel). */
   background?: (task: Promise<unknown>) => void;
@@ -131,7 +122,6 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
       const timeout = setTimeout(() => abort.abort(), 90_000);
       const opening = (observations ? observations.scope(phone, () => connect(phone, abort.signal)) : connect(phone, abort.signal)).then(connection => {
         if (abort.signal.aborted) { connection.close(); abort.signal.throwIfAborted(); }
-        opened.forwarded = connection.forwarded;
         return connection;
       });
       let cancelled: () => void;
@@ -139,7 +129,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
         cancelled = () => reject(new Error("Connection cancelled"));
         abort.signal.addEventListener("abort", cancelled, { once: true });
       });
-      const opened: Entry = entry = { abort, active: 0, viewers: 0, connection: Promise.race([opening, cancellation]).finally(() => {
+      entry = { abort, active: 0, viewers: 0, connection: Promise.race([opening, cancellation]).finally(() => {
         clearTimeout(timeout);
         abort.signal.removeEventListener("abort", cancelled);
       }) };
@@ -153,7 +143,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
       released = true;
       entry.active--;
       if (!entry.active && entries.get(key(phone)) === entry) {
-        entry.timer = setTimeout(() => { if (entries.get(key(phone)) === entry) close(phone, "idle_timeout"); }, entry.forwarded ? forwardedIdleMs : idleMs);
+        entry.timer = setTimeout(() => { if (entries.get(key(phone)) === entry) close(phone, "idle_timeout"); }, idleMs);
         entry.timer.unref();
       }
     } };
