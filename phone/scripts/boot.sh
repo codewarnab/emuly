@@ -36,10 +36,18 @@ hide_anr_dialogs() {
 # KVM access re-fix (resets on every codespace stop/start)
 kvm_fix || exit 1
 
+# One boot.sh at a time from here until qemu runs. On a wake the runner is up a few seconds after this
+# script starts, and its POST /boot runs a second boot.sh before the first has started qemu. Without the lock, the
+# second one would see no qemu, delete the first one's locks and start a second emulator on the same disk.
+# flock -u frees it for every process that inherited the descriptor, so a daemon cannot keep it.
+exec 7>/tmp/emuly-boot.lock
+flock -w 180 7 || { echo "FATAL: another boot.sh did not start the emulator in 180 s"; exit 1; }
+
 # Refuse to double-start (bracket trick so pkill via ssh can't kill itself).
 # issue #15 P3: a wake can reach here while setup's early boot still runs, so join
 # that boot instead of returning before Android is ready for POST /boot.
 if qemu_running; then
+  flock -u 7; exec 7>&-
   echo "ALREADY RUNNING. Attach with: adb connect localhost:$PORT"
   adb start-server >/dev/null 2>&1 || true
   joined=0
@@ -218,6 +226,10 @@ setsid "$SDK_DIR/emulator/emulator" -avd "$AVD_NAME" "${flags[@]}" \
   > >(exec >/dev/null 2>&1; exec nohup setsid python3 "$(dirname "$0")/bounded-log.py" "$LOG") 2>&1 </dev/null &
 EMU_PID=$!
 ph_end
+# The emulator program becomes qemu after a moment, and on a cold disk that took more than 10 s (22 Dec 2026). Keep the
+# lock until then: with a 10 s limit, a waiting boot.sh saw no qemu and started a second emulator on the same disk.
+for _ in $(seq 1 1500); do qemu_running && break; kill -0 "$EMU_PID" 2>/dev/null || break; sleep 0.1; done
+flock -u 7; exec 7>&-
 echo "emulator started pid=$EMU_PID avd=$AVD_NAME mode=cold port=$PORT"
 
 booted=0

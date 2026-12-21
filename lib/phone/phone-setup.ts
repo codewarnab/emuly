@@ -6,7 +6,7 @@ import { DEFAULT_DEVICE_PRESET, deviceEnv } from "../shared/device-presets.ts";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { codespaceExec } from "../github/codespace-tunnel.ts";
+import { codespaceExec, openCodespacePort } from "../github/codespace-tunnel.ts";
 import { directKeyFile, runnerKeyFingerprint, runnerSecret } from "./direct-ticket.ts";
 import { AGENT_DEVICE_VERSION } from "../agent-device-version.ts";
 import { collectProgress, measure, progressCursor, diagnosticHealth, diagnosticOperation } from "../diagnostics/diagnostics.ts";
@@ -37,7 +37,7 @@ export function scriptsVersion() {
   return hash.digest("hex").slice(0, 16);
 }
 
-const QUICK_CHECK_PAUSE_MS = 2_000;
+const QUICK_CHECK_PAUSE_MS = 1_000;
 
 export class PhoneSetupError extends Error {}
 export type SetupStatus = "ready" | "working";
@@ -50,8 +50,17 @@ source scripts/progress.sh
 # issue #15 P3: warm the emulator while setup runs; POST /boot joins the boot.
 if [ -d "$HOME/.android/avd/t.avd" ] && [ -x /opt/android-sdk/emulator/emulator ]; then
   nohup setsid bash scripts/boot.sh cold > early-boot.log 2>&1 < /dev/null &
+  boot_pid=$!
 fi
-if bash scripts/setup.sh && bash scripts/start-runner.sh; then
+# A wake (autostart.sh sets EMULY_WAKE): an earlier setup finished with these same files, so the runner starts
+# now and Emuly finds it in seconds. setup.sh checks the same things as before, but after boot.sh ends: the cold
+# disk is full of Android's reads for 30 s, and one "agent-device --version" took 34 s there (22 Dec 2026).
+if [ "\${EMULY_WAKE:-0}" = 1 ]; then
+  bash scripts/start-runner.sh
+  [ -z "\${boot_pid:-}" ] || wait "$boot_pid"
+  bash scripts/setup.sh; started=$?
+else bash scripts/setup.sh && bash scripts/start-runner.sh; started=$?; fi
+if [ "$started" = 0 ]; then
   ph_begin runner_health
   for i in $(seq 1 60); do curl -fsS http://127.0.0.1:${PORTS.RUNNER}/health >/dev/null 2>&1 && { ph_end; touch .setup-done; exit 0; }; sleep 1; done
   ph_end failed timeout
@@ -130,6 +139,8 @@ emuly_wait() {
   emuly_reason waiting; echo EMULY_WORKING; exit 0
 }
 emuly_wait
+# Not finished until run.sh ends: a stop in the middle must not let the next autostart trust these files.
+rm -f .setup-done
 ${writes[0]}
 export EMULY_DIAGNOSTICS=${diagnosticOperation() ? "1" : "0"}
 export PH_OPERATION_ID=${diagnosticOperation() ?? "disabled"}
@@ -150,9 +161,10 @@ echo EMULY_WORKING
 }
 
 /** Checks or starts phone setup over the codespace tunnel, as the phone's owner. Each call takes seconds. */
-export function createPhoneSetup({ token, exec = codespaceExec }: {
+export function createPhoneSetup({ token, exec = codespaceExec, openPort = openCodespacePort }: {
   token: (userId: number) => Promise<string>;
   exec?: typeof codespaceExec;
+  openPort?: typeof openCodespacePort;
 }) {
   async function ingest(output: string): Promise<Omit<SetupResult, "state">> {
     const progress = output.split("\n").find(line => line.startsWith("EMULY_PROGRESS="));
@@ -183,25 +195,37 @@ export function createPhoneSetup({ token, exec = codespaceExec }: {
     } catch { diagnosticHealth.collectorFailures++; }
   }
   /**
-   * Asks the runner directly through GitHub's port forward, without SSH. True when a runner
-   * that autostart.sh started already answers with this server's scripts.
+   * Asks the runner without SSH. True when a runner that autostart.sh started already answers with this
+   * server's scripts. With no wait (a create, or a check of a running phone) it asks once, through GitHub's port forward.
+   *
+   * A wake asks through a private bridge (openCodespacePort). GitHub forgets port 8790 when a codespace stops, so
+   * the port forward answers 404 until a client registers the port again and the codespace reads its port list.
+   * No wake ever passed the old check for that reason (0 of 687, 14 to 21 Dec 2026). The bridge does both steps, and
+   * it needs no GitHub sign-in check for each ask. Port 8790 stays private: only the owner's token opens it.
    */
   async function quickCheck(userId: number, codespaceName: string, waitMs = 0,
     pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))) {
     if (!isCodespaceName(codespaceName)) return false;
-    // On a wake, autostart.sh starts the runner a few seconds after the codespace is Available.
-    // Ask again for waitMs before setup falls back to SSH (measured 2026-11-14: one early ask missed it).
-    // TODO: Fall back to SSH immediately when /health confirms an older runner version.
-    // Keep retrying when the runner is still starting or its response is inconclusive.
+    if (!waitMs) return isCurrent(await readHealth(userId, codespaceName), codespaceName);
     const until = Date.now() + waitMs;
-    for (;;) {
-      if (await askHealth(userId, codespaceName)) return true;
-      if (Date.now() + QUICK_CHECK_PAUSE_MS > until) return false;
-      await pause(QUICK_CHECK_PAUSE_MS);
-    }
+    const done = new AbortController();
+    const limit = AbortSignal.any([done.signal, AbortSignal.timeout(waitMs)]);
+    let bridge: Awaited<ReturnType<typeof openCodespacePort>> | undefined;
+    try {
+      for (;;) {
+        try {
+          bridge ??= await openPort(await token(userId), codespaceName, limit);
+          const health = await healthOf(`${bridge.url}/health`, {});
+          if (isCurrent(health, codespaceName)) return true;
+          // A runner with other scripts or an old key cannot become current by itself: only SSH replaces it.
+          if (health?.ok === true) return false;
+        } catch { /* The codespace has no tunnel yet, or the bridge broke. Ask again until the limit. */ }
+        if (Date.now() + QUICK_CHECK_PAUSE_MS > until) return false;
+        await pause(QUICK_CHECK_PAUSE_MS);
+      }
+    } finally { bridge?.close(); done.abort(); }
   }
-  async function askHealth(userId: number, codespaceName: string) {
-    const health = await readHealth(userId, codespaceName);
+  function isCurrent(health: RunnerHealth | null, codespaceName: string) {
     // A changed EMULY_DIRECT_SECRET leaves the old key on disk; a mismatch sends setup over SSH, which writes the new one.
     // A newer runner counts as ready: an old deploy (such as the VM scheduler before its redeploy) never installs its older runner.
     return health?.ok === true && typeof health.version === "number"
@@ -213,8 +237,12 @@ export function createPhoneSetup({ token, exec = codespaceExec }: {
     if (!isCodespaceName(codespaceName)) return null;
     try {
       const secret = await token(userId);
-      const response = await fetch(`https://${runnerHost(codespaceName, PORTS.RUNNER)}/health`, { headers: { "X-Github-Token": secret },
-        redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(5000) });
+      return await healthOf(`https://${runnerHost(codespaceName, PORTS.RUNNER)}/health`, { "X-Github-Token": secret });
+    } catch { return null; }
+  }
+  async function healthOf(url: string, headers: Record<string, string>): Promise<RunnerHealth | null> {
+    try {
+      const response = await fetch(url, { headers, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(5000) });
       if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) { await response.body?.cancel(); return null; }
       const health = await response.json();
       return health && typeof health === "object" ? health as RunnerHealth : null;
