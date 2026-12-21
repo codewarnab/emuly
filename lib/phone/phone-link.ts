@@ -24,7 +24,7 @@ export function relayCookie(response: Response): string | undefined {
   }
   return undefined;
 }
-type Entry = { connection: Promise<Connection>; abort: AbortController; active: number; viewers: number; timer?: NodeJS.Timeout };
+type Entry = { connection: Promise<Connection>; abort: AbortController; active: number; viewers: number; timer?: NodeJS.Timeout; forwarded?: boolean };
 class RunnerResponseError extends Error {}
 
 /** key=value only. Never log headers, tokens, ticket values, cookies, or URLs with query strings. */
@@ -54,8 +54,17 @@ export type AdbRequest = { args: string[]; timeout_s: number; binary?: boolean; 
 export type RecordingAction = "start" | "stop" | "status" | "file" | "discard" | "grid" | "mark" | "notes" | "timeline" | "frame";
 export type ProxyRequest = { method: string; headers: Headers; body?: ReadableStream<Uint8Array> | null; signal?: AbortSignal };
 
+/**
+ * How long an unused connection stays. A tunnel holds a relay session and a local port, so it closes soon.
+ * A forwarded connection holds nothing open: it is only the URL, and GitHub's session cookie in memory. Closing it
+ * after 2 min cost the next agent call a new probe (median 2.0 s in production, 15 to 21 Dec 2026), and 43% of all
+ * repeat probes came from that limit. A stopped phone still closes it at once, and a refused cookie uses the token.
+ */
+const TUNNEL_IDLE_MS = 120_000;
+const FORWARDED_IDLE_MS = 15 * 60_000;
+
 /** One connection per owned phone. Only a read-only probe may fall back; never replay a mutation. */
-export function createEmulyLinks({ token, tunnel, activity, observations, fetch: request = fetch, idleMs = 120_000, runnerKey = () => undefined }: {
+export function createEmulyLinks({ token, tunnel, activity, observations, fetch: request = fetch, idleMs = TUNNEL_IDLE_MS, forwardedIdleMs = FORWARDED_IDLE_MS, runnerKey = () => undefined }: {
   token: (userId: number) => Promise<string>;
   /** The runner key for a codespace, sent as `x-phone-secret` (phone/runner/runner-key.mjs). Undefined sends none. */
   runnerKey?: (codespaceName: string) => string | undefined;
@@ -64,6 +73,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
   activity?: { mark(phone: Owner): void; recent(phone: Owner): Promise<boolean> };
   fetch?: typeof fetch;
   idleMs?: number;
+  forwardedIdleMs?: number;
   observations?: ReturnType<typeof phoneObservations>;
 }) {
   const entries = new Map<string, Entry>();
@@ -109,6 +119,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
       const timeout = setTimeout(() => abort.abort(), 90_000);
       const opening = (observations ? observations.scope(phone, () => connect(phone, abort.signal)) : connect(phone, abort.signal)).then(connection => {
         if (abort.signal.aborted) { connection.close(); abort.signal.throwIfAborted(); }
+        opened.forwarded = connection.forwarded;
         return connection;
       });
       let cancelled: () => void;
@@ -116,7 +127,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
         cancelled = () => reject(new Error("Connection cancelled"));
         abort.signal.addEventListener("abort", cancelled, { once: true });
       });
-      entry = { abort, active: 0, viewers: 0, connection: Promise.race([opening, cancellation]).finally(() => {
+      const opened: Entry = entry = { abort, active: 0, viewers: 0, connection: Promise.race([opening, cancellation]).finally(() => {
         clearTimeout(timeout);
         abort.signal.removeEventListener("abort", cancelled);
       }) };
@@ -130,7 +141,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
       released = true;
       entry.active--;
       if (!entry.active && entries.get(key(phone)) === entry) {
-        entry.timer = setTimeout(() => { if (entries.get(key(phone)) === entry) close(phone, "idle_timeout"); }, idleMs);
+        entry.timer = setTimeout(() => { if (entries.get(key(phone)) === entry) close(phone, "idle_timeout"); }, entry.forwarded ? forwardedIdleMs : idleMs);
         entry.timer.unref();
       }
     } };
