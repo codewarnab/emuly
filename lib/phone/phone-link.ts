@@ -62,6 +62,8 @@ export type ProxyRequest = { method: string; headers: Headers; body?: ReadableSt
  */
 const TUNNEL_IDLE_MS = 120_000;
 const FORWARDED_IDLE_MS = 15 * 60_000;
+/** An agent-device command body up to this size is read before it is sent. Larger bodies are file uploads: they stream. */
+const PROXY_BUFFER_BYTES = 64_000;
 
 /** One connection per owned phone. Only a read-only probe may fall back; never replay a mutation. */
 export function createEmulyLinks({ token, tunnel, activity, observations, fetch: request = fetch, idleMs = TUNNEL_IDLE_MS, forwardedIdleMs = FORWARDED_IDLE_MS, runnerKey = () => undefined }: {
@@ -265,7 +267,11 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
         return new Response(Buffer.concat(chunks), { status: response.status, headers: relayed });
       } catch (error) { done(); throw error; }
     },
-    /** Raw relay for the agent-device proxy: both bodies stream, so nothing is buffered or parsed. */
+    /**
+     * Raw relay for the agent-device proxy. Answers and large uploads stream. A small command body is read first, so
+     * the call can use GitHub's session cookie like the other calls (see send): that saves about 1 s for each command.
+     * A 401 or 403 can also come from the agent-device proxy itself. It ran nothing then, so one more try is safe.
+     */
     async proxy(phone: Owner, path: string, init: ProxyRequest): Promise<Response> {
       if (!path.startsWith("/agent-device/") || /[\u0000-\u001f\u007f]/.test(path)) throw new Error("Invalid proxy route");
       activity?.mark(phone);
@@ -273,14 +279,20 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
       try {
         const connection = await entry.connection;
         const headers = withKey(phone, new Headers(init.headers));
-        if (connection.forwarded) headers.set("X-Github-Token", await token(phone.userId));
         const signals = init.signal ? [entry.abort.signal, init.signal] : [entry.abort.signal];
-        const response = await request(`${connection.url}${path}`, {
-          method: init.method, headers, body: init.body ?? undefined,
-          redirect: "manual", cache: "no-store", signal: AbortSignal.any(signals),
-          // Node's fetch needs this for a streaming request body.
-          duplex: init.body ? "half" : undefined,
-        } as RequestInit & { duplex?: "half" });
+        const options = { method: init.method, headers, redirect: "manual" as const, cache: "no-store" as const, signal: AbortSignal.any(signals) };
+        const length = Number(headers.get("content-length") ?? NaN);
+        let response: Response;
+        if (connection.forwarded && (!init.body || length <= PROXY_BUFFER_BYTES)) {
+          const body = init.body ? Buffer.from(await new Response(init.body).arrayBuffer()) : undefined;
+          response = await send(connection, phone, `${connection.url}${path}`, { ...options, body });
+        } else {
+          if (connection.forwarded) headers.set("X-Github-Token", await token(phone.userId));
+          response = await request(`${connection.url}${path}`, { ...options, body: init.body ?? undefined,
+            // Node's fetch needs this for a streaming request body.
+            duplex: init.body ? "half" : undefined,
+          } as RequestInit & { duplex?: "half" });
+        }
         const relayed = new Headers({ "content-type": response.headers.get("content-type") ?? "application/json",
           "cache-control": "no-store" });
         if (!response.body) { release(); return new Response(null, { status: response.status, headers: relayed }); }
