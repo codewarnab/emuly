@@ -247,6 +247,26 @@ test("snapshot: an agent that reads at once after a tap gets the new screen, not
   await live.close();
 });
 
+test("snapshot: one read is enough when the video shows a still screen, and never after an input or a new picture", async () => {
+  let inputAt = -Infinity;
+  const { live, state } = phone(() => "a", { inputAt: () => inputAt });
+  const took = async () => { const before = state.now, reads = state.reads; await live.snapshot(); return [state.now - before, state.reads - reads]; };
+  state.now = 10_000; state.videoAt = 9_000;
+  assert.deepEqual(await took(), [0, 1]);
+  state.videoAt = state.now - 100;
+  assert.ok((await took())[0]! >= 500, "a picture changed just now");
+  state.videoAt = state.now - 5_000; inputAt = state.now - 200;
+  assert.ok((await took())[0]! >= 800, "an input came just now");
+  state.videoAt = undefined; inputAt = -Infinity;
+  assert.ok((await took())[0]! >= 500, "no video runs");
+  // The picture changes while the first tree is read.
+  state.videoAt = state.now - 5_000;
+  const open = state.session!, read = open.read;
+  open.read = async () => { state.videoAt = state.now; return read(); };
+  assert.ok((await took())[0]! >= 500);
+  await live.close();
+});
+
 test("snapshot: a screen that never stops still gives a tree", async () => {
   const { live, state } = phone(ms => `timer ${ms}`);
   assert.match(text(await live.snapshot())!, /^timer/);
