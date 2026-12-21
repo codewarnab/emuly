@@ -578,16 +578,22 @@ test("direct: a direct ticket opens the codespace port, and the quality goes to 
   plain.dispose();
 });
 
-test("direct: a direct socket that does not open in 3 s falls back to Vercel at once, and tries direct again after a minute", async t => {
+test("direct: a direct socket that never opens loses to the relay, and direct is tried again after a minute", async t => {
   const b = browser(t); const items = storage(t);
   b.ticket(async () => ({ ticket: "vercel", attemptId: "attempt", direct: DIRECT }));
   const session = b.start(); await setImmediate();
-  t.mock.timers.tick(2999); await setImmediate();
-  assert.equal(b.sockets.length, 1);
+  t.mock.timers.tick(1199); await setImmediate();
+  assert.equal(b.sockets.length, 1); assert.equal(b.requests.length, 1, "no relay ticket during the head start");
   t.mock.timers.tick(1); await setImmediate();
-  assert.equal(b.sockets.length, 2, "the fallback starts within 3.5 s");
+  assert.match(b.requests[1].url, /relay=1$/);
+  assert.equal(b.sockets.length, 2, "the relay starts beside direct after 1.2 s, not after 3 s");
   assert.equal(b.sockets[1].url.host, "phone.invalid");
   assert.equal(b.sockets[1].url.searchParams.get("ticket"), "vercel");
+  assert.notEqual(b.sockets[0].readyState, 3, "direct still tries");
+  b.sockets[1].onopen?.(); await setImmediate();
+  assert.equal(b.sockets[0].readyState, 3, "one socket stays");
+  b.packet(b.sockets[1], 2); b.packet(b.sockets[1], 1);
+  assert.equal(b.states.at(-1), "streaming"); assert.equal(b.decoders.length, 1);
   assert.match(items.get("emuly-direct-failed:phone/a") ?? "", /^slow:\d+$/);
   // A timeout can be a passing problem, so it is not reported as a blocked network.
   assert.equal(b.direct[0], "slow");
@@ -600,6 +606,92 @@ test("direct: a direct socket that does not open in 3 s falls back to Vercel at 
   assert.equal(b.sockets.at(-1)!.url.host, "phone-a-8791.app.github.dev");
   assert.equal(items.has("emuly-direct-failed:phone/a"), false);
   session.dispose();
+});
+
+const raced = async (t: TestContext) => {
+  const b = browser(t); const items = storage(t);
+  b.ticket(async () => ({ ticket: "vercel", attemptId: "attempt", direct: DIRECT }));
+  const session = b.start(); await setImmediate();
+  t.mock.timers.tick(1200); await setImmediate();
+  return { b, items, session, direct: b.sockets[0], relay: b.sockets[1] };
+};
+
+test("race: direct opens early and costs no relay ticket; direct opens during the race and closes the relay", async t => {
+  const early = browser(t); storage(t);
+  early.ticket(async () => ({ attemptId: "attempt", direct: DIRECT }));
+  early.start(); await setImmediate();
+  t.mock.timers.tick(1000); early.sockets[0].onopen?.(); t.mock.timers.tick(5000); await setImmediate();
+  assert.equal(early.requests.filter(r => r.url.includes("relay=1")).length, 0);
+  assert.equal(early.sockets.length, 1);
+});
+
+test("race: a direct socket that opens during the race wins, and the relay closes", async t => {
+  const { b, items, session, direct, relay } = await raced(t);
+  direct.onopen?.();
+  assert.equal(relay.readyState, 3); assert.equal(relay.onopen, null);
+  b.packet(direct, 2); b.packet(direct, 1);
+  assert.equal(b.states.at(-1), "streaming"); assert.equal(b.direct[0], "ok");
+  assert.equal(items.has("emuly-direct-failed:phone/a"), false);
+  t.mock.timers.tick(3000); await setImmediate();
+  assert.equal(b.sockets.length, 2, "no third socket");
+  assert.equal(session.send({ type: "key", key: "home" }), true);
+  assert.equal(relay.messages.length, 0, "input goes to one socket only");
+});
+
+test("race: a fast relay win is slow, never a blocked network", async t => {
+  const { b, items, relay } = await raced(t);
+  relay.onopen?.(); await setImmediate();
+  assert.equal(b.direct[0], "slow");
+  assert.match(items.get("emuly-direct-failed:phone/a") ?? "", /^slow:/);
+  assert.equal(b.requests.some(r => r.url.includes("direct-result")), false);
+  // A reconnect goes to the relay at once: no second race.
+  relay.close(); t.mock.timers.tick(1000); await setImmediate();
+  assert.match(b.requests.filter(r => r.url.includes("stream-ticket")).at(-1)!.url, /relay=1$/);
+  assert.equal(b.sockets.at(-1)!.url.host, "phone.invalid");
+});
+
+test("race: direct times out while the relay is opening, and the relay continues", async t => {
+  const { b, direct, relay } = await raced(t);
+  t.mock.timers.tick(1800); await setImmediate();
+  assert.equal(direct.readyState, 3); assert.notEqual(relay.readyState, 3);
+  assert.equal(b.sockets.length, 2, "the relay is not started a second time");
+  relay.onopen?.(); b.packet(relay, 2); b.packet(relay, 1);
+  assert.equal(b.states.at(-1), "streaming");
+  assert.equal(b.timings().filter(r => r.code === "direct_path").length, 1, "one direct failure is reported");
+});
+
+test("race: when the relay fails first, direct keeps its full time; when both fail, one retry follows", async t => {
+  const { b, direct, relay } = await raced(t);
+  relay.close(); await setImmediate();
+  assert.notEqual(direct.readyState, 3);
+  assert.notEqual(b.states.at(-1), "retrying");
+  t.mock.timers.tick(1800); await setImmediate();
+  assert.equal(b.sockets.length, 3, "the direct timeout starts the relay again, as before");
+  const next = b.sockets[2]; next.close(); await setImmediate();
+  assert.equal(b.states.at(-1), "retrying");
+  t.mock.timers.tick(1000); await setImmediate();
+  assert.equal(b.sockets.length, 4);
+});
+
+test("race: a 4001 close of the relay stops, and dispose or a long hide closes both sockets", async t => {
+  const stoppedPhone = await raced(t);
+  stoppedPhone.relay.close(4001); await setImmediate();
+  assert.equal(stoppedPhone.b.states.at(-1), "stopped"); assert.equal(stoppedPhone.direct.readyState, 3);
+  stoppedPhone.session.dispose();
+});
+test("race: dispose closes both sockets and starts nothing later", async t => {
+  const { b, session, direct, relay } = await raced(t);
+  session.dispose();
+  assert.equal(direct.readyState, 3); assert.equal(relay.readyState, 3);
+  t.mock.timers.tick(60_000); await setImmediate();
+  assert.equal(b.sockets.length, 2); assert.equal(b.states.at(-1), "disposed");
+});
+test("race: a tab hidden for a minute closes both sockets, and a hidden tab opens no relay", async t => {
+  const { b, direct, relay } = await raced(t);
+  b.document.hidden = true; b.document.dispatchEvent(new Event("visibilitychange"));
+  t.mock.timers.tick(60_000); await setImmediate();
+  assert.equal(direct.readyState, 3); assert.equal(relay.readyState, 3);
+  assert.equal(b.sockets.length, 2);
 });
 
 test("direct: a fast failure is a blocked network: the UI hears it, the server hears it once, and a reload still shows it", async t => {

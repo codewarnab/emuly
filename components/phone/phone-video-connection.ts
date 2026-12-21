@@ -18,6 +18,11 @@ const STALE_LIMIT_MS = 5_000;
 const CONNECT_WAIT_MS = 20_000;
 // The direct path (browser -> codespace port 8791) must open in this time, or the browser uses Vercel.
 const DIRECT_OPEN_MS = 3_000;
+// The direct socket's head start. When it is still not open after this, the Vercel relay starts beside it and
+// the first socket to open carries the video. Before, the relay started only after DIRECT_OPEN_MS: 47% of direct
+// tries timed out (19 to 21 Dec 2026), and those views painted at 5.7 s against 3.5 s. A shorter head start
+// would ask for a relay ticket (two Turso writes, one Vercel function) in views where direct works.
+const RELAY_AFTER_MS = 1_200;
 const directKey = (id: string) => `emuly-direct-failed:${id}`;
 // A direct socket that fails before this time never reached a server: DNS refused the name or the
 // network refused the connection. A slower failure is a timeout, which can be a passing problem.
@@ -160,13 +165,17 @@ export function createPhoneVideoConnection(options: VideoConnectionOptions) {
   // takes it (draws it, or drops it), and stop() drops it, so it never outlives that socket or that hide.
   let held: VideoFrame | undefined;
   const dropHeld = () => { held?.close(); held = undefined; };
+  // The relay socket that races a slow direct socket. `socket` is the direct one until one of them opens.
+  let backup: WebSocket | null = null;
+  let relayTimer: ReturnType<typeof setTimeout> | undefined;
+  const drop = (ws: WebSocket | null) => { if (ws) { ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null; ws.close(); } };
   let request: AbortController | undefined, frames = 0, tick = performance.now(), offset = 0, delay = 0;
   const sent = new Map<number, { sent: number; receivedAt: number; replay?: boolean }>();
   const stop = () => {
     request?.abort(); clearTimeout(timer); clearInterval(watchdog); clearTimeout(firstFrame); clearTimeout(resumeTimer);
-    clearInterval(presence); clearInterval(renewal);
-    const ws = socket; socket = null;
-    if (ws) { ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null; ws.close(); }
+    clearInterval(presence); clearInterval(renewal); clearTimeout(relayTimer);
+    const ws = socket, spare = backup; socket = backup = null;
+    drop(ws); drop(spare);
     if (decoder && decoder.state !== "closed") decoder.close();
     decoder = undefined; sent.clear(); dropHeld();
     for (const animation of animations) cancelAnimationFrame(animation);
@@ -270,17 +279,23 @@ export function createPhoneVideoConnection(options: VideoConnectionOptions) {
       const viaDirect = Boolean(direct) && !earlier;
       skippedDirect = Boolean(direct) && !viaDirect;
       const directStarted = performance.now();
-      const url = viaDirect ? new URL(`${direct!.url}/stream`) : new URL(`/app/phones/${encodeURIComponent(id)}/stream`, location.href);
-      if (!viaDirect) url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-      // The direct ticket carries the quality in its signed part.
+      const open = (toDirect: boolean, pass: string) => {
+        const url = toDirect ? new URL(`${direct!.url}/stream`) : new URL(`/app/phones/${encodeURIComponent(id)}/stream`, location.href);
+        if (!toDirect) url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+        url.searchParams.set("ticket", pass);
+        // The direct ticket carries the quality in its signed part.
+        url.searchParams.set("quality", quality);
+        // Always ask for audio: a recording keeps it even while the speaker is off. It costs 64 kbit/s.
+        url.searchParams.set("audio", "1");
+        const opened = new WebSocket(url); opened.binaryType = "arraybuffer";
+        return opened;
+      };
       const pass = viaDirect ? direct!.ticket : ticket;
       // Direct failed after this ticket was asked with relay=0: ask again now, which sends relay=1.
       if (!pass) { stop(); void connect(); return; }
-      url.searchParams.set("ticket", pass);
-      url.searchParams.set("quality", quality);
-      // Always ask for audio: a recording keeps it even while the speaker is off. It costs 64 kbit/s.
-      url.searchParams.set("audio", "1");
-      const ws = new WebSocket(url); socket = ws; ws.binaryType = "arraybuffer";
+      // The socket that carries this attempt. Only the relay that wins the race replaces it, before any frame.
+      let ws = open(viaDirect, pass), usesDirect = viaDirect;
+      socket = ws;
       let config = new Uint8Array(), needKey = true, lastMessage = Date.now(), lastVideo = lastMessage;
       let decoded = false, painted = false, opened = false;
       // A late viewer first gets a replay of the recent video, so its screen matches the phone at once.
@@ -296,9 +311,9 @@ export function createPhoneVideoConnection(options: VideoConnectionOptions) {
       // a slow open then always failed, and the page showed "Reconnecting" again and again.
       // After the first paint, a static screen may send no frames. That is normal, so do not close then.
       const stale = () => { report?.("reconnect", "stale"); ws.close(); };
-      // The direct path did not open: remember it and use Vercel at once, with no retry delay.
-      const directFallback = () => {
-        const result = performance.now() - directStarted < DIRECT_BLOCKED_MS ? "blocked" : "slow";
+      // The direct path did not open: remember it, and tell the server and the page.
+      const directFailedNow = (result: "blocked" | "slow") => {
+        skippedDirect = true;
         markDirectFailed(id, result);
         // Show the network notice only after the server has checked the port, so a closed port
         // (our fault) never flashes DNS advice. A real block still shows it, a few seconds later.
@@ -307,11 +322,53 @@ export function createPhoneVideoConnection(options: VideoConnectionOptions) {
           if (reopened) directReopened(); else options.onDirect?.(result);
         });
         report?.("direct_path", result === "blocked" ? "connection_failed" : "timeout");
-        report?.("reconnect", "socket_closed"); stop(); void connect();
       };
+      // The race of a slow direct socket and the relay. racing: a relay ticket or socket is on its way.
+      let racing = false, directDead = false;
+      /** Direct was refused, or it did not open in DIRECT_OPEN_MS. */
+      const directLost = () => {
+        directFailedNow(performance.now() - directStarted < DIRECT_BLOCKED_MS ? "blocked" : "slow");
+        if (!racing) { report?.("reconnect", "socket_closed"); stop(); void connect(); return; }
+        directDead = true; drop(ws); clearTimeout(firstFrame);
+        firstFrame = setTimeout(() => { if (current(ws, attempt) && !opened) relayLost(); }, CONNECT_WAIT_MS);
+      };
+      /** The relay did not open. A direct socket that still tries keeps its full time. */
+      const relayLost = () => {
+        racing = false; drop(backup); backup = null;
+        if (directDead) { report?.("reconnect", "socket_closed"); stop(); scheduleRetry(); }
+      };
+      /**
+       * The relay opened first. Direct counts as slow, so a reconnect in the next minute goes to the relay
+       * at once and does not race again.
+       */
+      const relayWins = (relay: WebSocket) => {
+        if (!directDead) { directFailedNow("slow"); drop(ws); }
+        ws = socket = relay; backup = null; usesDirect = false;
+        listen(); ws.onopen!(new Event("open"));
+      };
+      const startRelay = async () => {
+        const live = () => current(ws, attempt) && !opened;
+        racing = true;
+        try {
+          const response = await fetch(streamTicketUrl(id, { quality, relay: true }), { method: "POST", signal: attempt.signal });
+          const { ticket: relayTicket } = response.ok ? await readPhoneResponse(response, parseStreamTicket) : {};
+          if (!live()) return;
+          if (!relayTicket || document.hidden) { relayLost(); return; }
+          const relay = backup = open(false, relayTicket);
+          relay.onopen = () => { if (backup === relay && live()) relayWins(relay); };
+          relay.onerror = () => { if (backup === relay) relay.close(); };
+          relay.onclose = event => {
+            if (backup !== relay || !live()) return;
+            // The proxy says that the codespace stops (see ws.onclose below): a retry cannot work.
+            if (event?.code === 4001) { report?.("reconnect", "phone_stopped"); stop(); transition("stopped"); return; }
+            relayLost();
+          };
+        } catch { if (live()) relayLost(); }
+      };
+      if (viaDirect) relayTimer = setTimeout(() => { if (current(ws, attempt) && !opened) void startRelay(); }, RELAY_AFTER_MS);
       firstFrame = setTimeout(() => {
         if (!current(ws, attempt) || opened) return;
-        if (viaDirect) directFallback(); else stale();
+        if (viaDirect) directLost(); else stale();
       }, viaDirect ? DIRECT_OPEN_MS : CONNECT_WAIT_MS);
       watchdog = setInterval(() => {
         if (!current(ws, attempt) || !opened) return;
@@ -361,10 +418,13 @@ export function createPhoneVideoConnection(options: VideoConnectionOptions) {
         },
         error() { if (!current(ws, attempt)) return; report?.("reconnect", "decoder_failed"); decodeFailed(); },
       });
+      const listen = () => {
       ws.onopen = () => {
         if (!current(ws, attempt)) return;
         opened = true; lastMessage = lastVideo = Date.now();
-        if (viaDirect) { options.onDirect?.("ok"); void reportDirect(id, "ok"); report?.("direct_path"); }
+        // Direct won, or there was no race: a relay that is still on its way must not open a second viewer.
+        clearTimeout(relayTimer); drop(backup); backup = null;
+        if (usesDirect) { options.onDirect?.("ok"); void reportDirect(id, "ok"); report?.("direct_path"); }
         onOpen?.();
         clearTimeout(firstFrame);
         firstFrame = setTimeout(() => { if (current(ws, attempt) && !painted) stale(); }, FIRST_FRAME_WAIT_MS);
@@ -453,10 +513,12 @@ export function createPhoneVideoConnection(options: VideoConnectionOptions) {
         // GitHub answers 401 on the forwarded port while a codespace shuts down; retrying or using
         // the tunnel cannot work then, so do not schedule a retry. Do not remove this check.
         if (event?.code === 4001) { report?.("reconnect", "phone_stopped"); stop(); transition("stopped"); return; }
-        if (viaDirect && !opened) { directFallback(); return; }
+        if (usesDirect && !opened) { directLost(); return; }
         report?.("reconnect", "socket_closed"); stop();
         scheduleRetry();
       };
+      };
+      listen();
     } catch {
       if (attempt === request && !attempt.signal.aborted) { stop(); scheduleRetry(); }
     }
