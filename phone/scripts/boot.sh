@@ -116,6 +116,7 @@ if [ -f "$avd_dir/config.ini" ]; then
   set_cfg "$avd_dir/config.ini" hw.cpu.ncore 2
 fi
 
+# Larger memory pages (transparent_hugepage=always) gave no gain on 22 Dec 2026: qemu already uses them (docs/performance-tried.md).
 # 8 GB guest RAM. avdmanager writes hw.ramSize=96M, and the emulator then gives Android ~3.8 GB.
 # Measured 2026-11-15 on standardLinux32gb (16 GB host), 2560x1600, 2 cores, warm disk:
 #   default: boot 32.9 s, Android free 2000 MB, 4 app kills, qemu 4519 MB, host free 10279 MB
@@ -211,6 +212,8 @@ fi
 #   22 clean boots in a row without B has about an 8% chance, so B is very likely the cause.
 # The record boot saved 652 MB in 397 ranges. Each phone records its own map on its first cold
 # boot with this script, so a new prebuild is not needed.
+# Also no gain on 22 Dec 2026: reading in boot order, 64 reads at a time, a list made in the prebuild and read before Emuly
+# connects, and a compressed system.img. Numbers: docs/performance-tried.md.
 # Rejected: option A (read the whole image first) is too slow at 19 MB/s; option C (pre-read from
 # inside Android) is blocked by SELinux. See the plan doc.
 PRELOAD_MAP="$HOME/emuly/preload.map"

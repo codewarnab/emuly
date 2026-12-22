@@ -6,15 +6,16 @@ Branch: `codewarnab/performance-improvements-a651d1`, cut from `d2d5c68`. Nothin
 
 - **A phone wakes faster.** Android was ready after 69.5 s instead of 81.8 s (median, 6 runs each). The worst run fell from 106.1 s to 78.0 s. But one later wake took 114.2 s, and I do not know why.
 - **The direct video port had a bug.** GitHub's host in the codespace did not learn about the port, so the socket hung. The old code opened 0 of 5 sockets after a wake. The new code opened 10 of 10, in 0.4 to 0.6 s. Production very likely has this bug now: 47% of its direct tries time out.
+- **Agent calls after a pause** take about 0.35 s instead of 1.9 s, through the direct port (runner 100).
 - **Agent calls 8 s apart** take 294 ms on average instead of 553 ms (50 calls each). The median does not improve.
 - **A UI read** on a phone with a running video takes about 54 ms in the runner instead of 673 ms.
 - **Not tested: the Emuly app itself with a real phone.** It needs a GitHub sign-in with the test account, and nobody signed in. The numbers come from the server's own functions, run from a laptop against real codespaces.
-- One change gave no gain, and I reverted it.
+- Several ideas gave no gain, so they are not in the branch. The list with numbers: [performance-tried.md](../performance-tried.md).
 
 ## How I measured
 
 - **Production** (read only): `SELECT` queries on the diagnostics tables with the Turso CLI, 14 to 21 Dec 2026. The rows hold no user, phone or address. No index, migration or write was made.
-- **Real codespaces**: two new ones on the test account, `standardLinux32gb` (4 cores, 16 GB), region CentralIndia, `main` prebuild, generic 720x1440 phone. The five older phones on the account were not touched.
+- **Real codespaces**: six new ones in all on the test account, `standardLinux32gb` (4 cores, 16 GB), region CentralIndia, `main` prebuild, generic 720x1440 phone. The five older phones on the account were not touched.
 - **Cold wake**: stop, wait for `Shutdown`, start. Then the server's own functions (`openCodespacePort`, `codespaceExec`) run from a laptop in India. Time zero is the start request. The end is `sys.boot_completed`.
 - **Same conditions**: each codespace ran both flows (old then new, or new then old), so a fast or slow machine cannot decide the result.
 - Tables give the median, the worst run and the run count.
@@ -112,7 +113,7 @@ The relay starts 1.2 s after a direct socket that is still opening, not after 3 
 | 8 s between calls: worst | 1,992 ms | 1,271 ms | 50 |
 | 45 s between calls: median | 1,936 ms | 1,902 ms | 6 |
 
-`216bac9` renews the cookie in the background, so an active agent rarely waits for the token check. It costs at most one extra small request each 10 s for a phone in use. A call after a pause of more than 30 s is not faster.
+`216bac9` renews the cookie in the background, so an active agent rarely waits for the token check. It costs at most one extra small request each 10 s for a phone in use. A call after a pause of more than 30 s is not faster with this commit. The direct port (section 7) solves that.
 
 `4da383c` lets agent-device commands use the same cookie. Real calls took 61 to 210 ms (8 calls). There is no old measurement on the same phone; production shows 1 to 2 s for most of them.
 
@@ -132,19 +133,37 @@ Only 3 runs each, and on two codespaces. The 71 and 86 ms values probably come f
 
 The server asks GitHub every 2 s in the first minute, not every 5 s. The gain is calculated, not measured: codespaces were available at about 11.8 s, and production saw it at 13.2 s.
 
+### 7. Agent calls through the direct port (`bc59667`, runner 100)
+
+GitHub checks the owner's token on each new visit to the private port. The server now sends its calls to the public port 8791, with a signed ticket for exactly one request: method, path, headers and body. The ticket works once, for 15 s. Only the Emuly server holds it, so login, access removal and event records stay the same. If the direct port is closed, the call uses the private port as before.
+
+| Call | Private port | Direct port | Runs each |
+|---|---|---|---|
+| After a pause of 35 s: median | 1.9 s | 0.35 s | 6 |
+| First call of a new process: median | 2.4 s | 1.3 s | 8 |
+| Warm connection: median | 112 ms | 118 ms | 49 |
+
+On the real phone: UI read, screenshots, adb, push and pull of a 3 MB file, home key, app list, network, recording and agent-device all work. Seven kinds of bad ticket (reused, for another request, body or phone, or with a wrong key) got 404 on the live port. Unit tests cover 16 bad cases.
+
+**For your decision before a merge:** the public port now also accepts adb, screenshot and tap requests that carry a valid ticket. `/boot`, `/stop`, the laptop proxy and system settings stay private. `EMULY_DIRECT_CALLS=off` turns the new path off. It is on only where the direct stream is on.
+
+### 8. Boot of a new phone: no improvement found
+
+Android waits for the disk. A codespace disk is a network image: just after a start it gives about 6 to 35 MB/s, and one boot reads about 1.2 GB. With all files in memory, Android boots in about 31 s. Early reading, a new read order, more reads at once, larger memory pages and a compressed image gave no gain. They are not in the branch.
+
 ## Tests
 
 | Check | Result |
 |---|---|
 | `pnpm lint` | Pass, warnings only |
-| `pnpm test` | 1,028 pass, 0 fail, 10 skipped (baseline: 1,014 pass, 10 skipped) |
+| `pnpm test` | 1,037 pass, 0 fail, 10 skipped (baseline: 1,014 pass, 10 skipped) |
 | `pnpm build` | Pass |
 | `pnpm verify:push` | 23 of 23 pass |
 | `verify:ui` | 19 of 19 pass. Playwright's own browser is missing on the laptop, so I used the installed Chrome |
 | `shellcheck`, same settings as CI | Clean |
 | Real phone, final code: UI read, screenshot (full and half), adb, home key, app list, network, recording, agent-device, video | 11 of 11 pass |
 
-The lint, unit test, build, push and `shellcheck` results are from the final code. `verify:ui` and the real phone checks ran before the last change, which is only in `boot.sh`.
+All results are from the final code, except the real phone checks. Those ran on runner 100, and after that only comments changed.
 
 Failures on the way: my first emulator lock was too short (see the wake section). A unit test used a fixed cache number and needed an update. One function check failed because my request had no host name.
 
@@ -152,7 +171,7 @@ Failures on the way: my first emulator lock was too short (see the wake section)
 
 ## Database and usage
 
-- The test account has used 19.1 h of 4-core time this month (17.0 h before my tests). GitHub can add the last hours later. I deleted my two test codespaces. The five older phones remain.
+- The test account has used 21.4 h of 4-core time this month (17.0 h before my tests). GitHub can add the last hours later. I deleted my six test codespaces. The five older phones remain.
 - This month's counters show 52.7 M rows read, 2.35 M rows written and 145 MB stored. I could not read the plan limits: the CLI looked for another organization.
 - Database reads from Vercel are fast (about 6 ms), so fewer reads would save little time.
 - Leases make 52% of the row writes in the top queries (144,583 of 277,790).
@@ -172,18 +191,20 @@ Oldest first. Hashes of earlier status messages changed when I folded small fixe
 | `32299ba`, `4da383c`, `216bac9`, `b9ba5bd` | Phone link | Mean agent call 553 to 294 ms | Low | Take all four, in this order |
 | `ee4bc4e` | Direct video port | Direct video works after a wake | Low | Yes. **Best value for its size** |
 | `6d28855` | Wake | 12 s median. Worst run: 106.1 to 78.0 s, but see the 114.2 s wake | Medium: changes the boot order | Take it with `ee4bc4e` |
+| `bc59667` | Agent calls through the direct port, runner 100 | 1.9 s to 0.35 s after a pause | Medium: the public port accepts more kinds of request | No: take it after the phone link and UI read commits |
+| `cfce77d` | The list of ideas that did not help | Saves time later | None | Yes, with the last documentation commit |
 
 ## Before a deploy
 
 - **No migration is needed.**
-- `RUNNER_VERSION` goes from 98 to 99. The scheduler then updates running phones in place, as after each runner change.
+- `RUNNER_VERSION` goes from 98 to 100. The scheduler then updates running phones in place, as after each runner change.
 - The setup files change, so the first wake of each existing phone after the deploy still takes the old, slow way. The next wakes are fast.
 
 ## Ideas not built, ranked
 
-1. **Send agent calls to the direct port.** It needs no GitHub token check, so a call after a long pause can save about 1.7 s. `docs/global-streaming-plan.md` already plans it. Large.
-2. **A faster first boot of a new phone.** Create takes 156 s in the median, and Android's boot is 99 s of it. The cause is not measured.
-3. **A smaller disk map for the pre-read.** The maps on both test phones hold more than 1.1 GB; earlier tests had 400 to 760 MB. A smaller map can shorten the boot.
+1. **A faster first boot of a new phone.** Create takes 156 s in the median, and Android's boot is 99 s of it. The disk is the cause. A real test needs a GitHub prebuild with the change.
+2. **The compressed image, for storage only.** It makes each saved phone copy 3 GB smaller, but a prebuild takes about 8 min longer.
+3. **Boot data packed together in the image.** Not tested; a small gain at best.
 4. **Fewer lease writes** for stopped phones (there is a `TODO` in `sync`). It saves database writes, not time.
 5. **Diagnostics lost as `busy`.** A fix gives better numbers for the next report.
 6. **Screenshots encoded on the host.** It saves about 0.3 s on photo-like screens and nothing on simple ones. Files grow by 5 to 15%.
