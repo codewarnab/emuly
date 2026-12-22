@@ -493,7 +493,7 @@ const talkback = createTalkback({ adb, adbPath: ADB, espeakApk: join(ROOT, "runn
   keepReading: () => recorder.recording() });
 
 const routes = {
-  "GET /health": async () => ({ ok: true, version: RUNNER_VERSION, key: await runnerKey.fingerprint(), scripts: SCRIPTS_VERSION, capabilities: ["appsInventory", "apkUpload", "urlInstall", "appLaunch", "clipboard", "adbPassthrough", "adbFiles", "unicodeText", "links", "netCheck", "sharedStream", "directStream", "agentStream", "directUpload", "directChunk", "pushEvents", "frameGrid", "recordingTimeline", "screenshotScale", "fileFetch", "uiTree", "egress", "appReset", "systemWrite", "talkback"], play_store: await playStoreImage(), avd: "t", api_level: 36, booted: await booted(), ...await hostInfo.fields(), ...(bootNote ? { boot_note: bootNote } : {}),
+  "GET /health": async () => ({ ok: true, version: RUNNER_VERSION, key: await runnerKey.fingerprint(), scripts: SCRIPTS_VERSION, capabilities: ["appsInventory", "apkUpload", "urlInstall", "appLaunch", "clipboard", "adbPassthrough", "adbFiles", "unicodeText", "links", "netCheck", "sharedStream", "directStream", "agentStream", "directUpload", "directChunk", "directCall", "pushEvents", "frameGrid", "recordingTimeline", "screenshotScale", "fileFetch", "uiTree", "egress", "appReset", "systemWrite", "talkback"], play_store: await playStoreImage(), avd: "t", api_level: 36, booted: await booted(), ...await hostInfo.fields(), ...(bootNote ? { boot_note: bootNote } : {}),
     busy: { viewers: scrcpy.viewers(), links: links.count(), work: requestsInFlight + lifecycleWork + fetches.active() + (adbBusy ? 1 : 0) + (boot || stopping ? 1 : 0),
       idle_ms: Date.now() - lastRequestAt } }),
 
@@ -811,6 +811,8 @@ const direct = createDirectServer({ ws, keyFile: join(ROOT, ".direct-key"), port
   upload: (req, ticket) => adbRoute(req, ticket),
   // Browser APK chunks for one Apps installation (the chunk ticket names the operation).
   chunk: (id, bytes, offset, digest) => apps.content(id, bytes, offset, digest),
+  // One request of the Emuly server, allowed by its call ticket, goes to the private server above.
+  call: { port: () => PORT, secret: () => runnerKey.value() },
   attach: (client, quality, options) => scrcpy.attach(client, quality, options) });
 void direct.start();
 const streams = new ws.WebSocketServer({ noServer: true, maxPayload: 16_384, perMessageDeflate: false });

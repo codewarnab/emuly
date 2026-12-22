@@ -1,7 +1,7 @@
 import "server-only";
 import { isCodespaceName } from "../shared/codespace-name.ts";
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { AGENT_TICKET_TTL_MS, CHUNK_TICKET_TTL_MS, signAgentTicket, signChunkTicket, signTicket, signUploadTicket, TICKET_TTL_MS, UPLOAD_TICKET_TTL_MS } from "../../phone/runner/direct-ticket.mjs";
+import { AGENT_TICKET_TTL_MS, CALL_MAX_BYTES, CALL_TICKET_TTL_MS, callAllowed, callBodyHash, CHUNK_TICKET_TTL_MS, signAgentTicket, signCallTicket, signChunkTicket, signTicket, signUploadTicket, TICKET_TTL_MS, UPLOAD_TICKET_TTL_MS } from "../../phone/runner/direct-ticket.mjs";
 
 /**
  * The phone key for one codespace. It comes from EMULY_DIRECT_SECRET, so Emuly stores no
@@ -87,3 +87,23 @@ export function issueAgentTicket(input: AgentTicketInput, { secret, now = Date.n
     keyId: input.keyId, quality: input.quality, control: input.control, nonce: randomBytes(18).toString("base64url"), exp }) as string;
   return { ticket, exp };
 }
+
+export type CallTicketInput = { codespaceName: string; method: string; target: string; headers: Headers; body?: string | Uint8Array };
+
+/**
+ * The `X-Emuly-Call` value for one private runner request through the direct port (phone/runner/direct-ticket.mjs).
+ * Only this server uses it: never return one to a client. Undefined when the request must use the private port: no secret,
+ * a route that is private only, a large body, or headers that do not fit.
+ */
+export function issueCallTicket(input: CallTicketInput, { secret, now = Date.now() }: { secret?: string; now?: number } = {}) {
+  if (!callAllowed(input.method, input.target)) return undefined;
+  if (input.body !== undefined && Buffer.byteLength(input.body) > CALL_MAX_BYTES) return undefined;
+  const key = phoneDirectKey(input.codespaceName, secret);
+  if (!key) return undefined;
+  // The runner takes the headers from the ticket. These describe one connection, or are a lock of the private port.
+  const headers = Object.fromEntries([...input.headers].filter(([name]) => !CALL_HEADERS_LEFT_OUT.has(name)));
+  return signCallTicket(key, { codespace: input.codespaceName, method: input.method, target: input.target, headers,
+    body: callBodyHash(input.body), nonce: randomBytes(18).toString("base64url"), exp: now + CALL_TICKET_TTL_MS }) as string | undefined;
+}
+const CALL_HEADERS_LEFT_OUT = new Set(["host", "connection", "content-length", "transfer-encoding", "upgrade", "expect", "te", "trailer",
+  "keep-alive", "x-phone-secret", "x-github-token", "cookie"]);

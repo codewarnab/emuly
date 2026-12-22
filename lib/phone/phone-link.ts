@@ -4,6 +4,8 @@ import { NO_STORE } from "../http.ts";
 import { assertCodespaceName } from "../shared/codespace-name.ts";
 import { redactSecrets } from "../shared/redact.ts";
 import { PORTS, runnerHost } from "../../phone/runner/contracts.mjs";
+import { CALL_REPLY_HEADER } from "../../phone/runner/direct-ticket.mjs";
+import type { CallTicketInput } from "./direct-ticket.ts";
 import { measure } from "../diagnostics/diagnostics.ts";
 import { ADB_DOWNLOAD_MAX_BYTES } from "./phone-adb-contract.ts";
 import type { phoneObservations } from "./phone-observation.ts";
@@ -13,7 +15,8 @@ import { runnerUpdateMessage } from "./phone-response.ts";
 type Bridge = { url: string; close: () => void };
 type Owner = { userId: number; id: string; codespaceName: string };
 /** relayCookie: GitHub's port-forwarding session cookie. Memory only; never logged or stored. */
-type Connection = Bridge & { forwarded: boolean; relayCookie?: string; cookieAt?: number; renewing?: boolean };
+/** direct: the base URL of the public port when it answered a signed call. Undefined: every call uses `url`. */
+type Connection = Bridge & { forwarded: boolean; direct?: string; directAt?: number; relayCookie?: string; cookieAt?: number; renewing?: boolean };
 const RELAY_COOKIE = ".Tunnels.Relay.WebForwarding.Cookies";
 
 /** The relay cookie from a forwarded reply, as name=value. Undefined when the reply sets none. */
@@ -64,11 +67,24 @@ const COOKIE_RENEW_MS = 10_000;
 /** An agent-device command body up to this size is read before it is sent. Larger bodies are file uploads: they stream. */
 const PROXY_BUFFER_BYTES = 64_000;
 
+/**
+ * The direct port (8791) needs no GitHub token check: a signed call ticket opens it for one request. A new visit to the
+ * private port waits 1.4 to 2 s for that check, and again after each pause of 30 s. So a new connection asks the direct port
+ * first, and asks the private port too when the direct port is not there within DIRECT_HEAD_START_MS.
+ */
+const DIRECT_HEAD_START_MS = 400;
+const DIRECT_PROBE_MS = 5_000;
+/** After this pause, check the direct port with /health before a call: a stopped or moved codespace must not hold a tap. */
+const DIRECT_FRESH_MS = 60_000;
+const DIRECT_RECHECK_MS = 1_500;
+
 /** One connection per owned phone. Only a read-only probe may fall back; never replay a mutation. */
-export function createEmulyLinks({ token, tunnel, activity, observations, fetch: request = fetch, idleMs = 120_000, now = Date.now, background = () => {}, runnerKey = () => undefined }: {
+export function createEmulyLinks({ token, tunnel, activity, observations, fetch: request = fetch, idleMs = 120_000, now = Date.now, background = () => {}, runnerKey = () => undefined, callTicket = () => undefined }: {
   token: (userId: number) => Promise<string>;
   /** The runner key for a codespace, sent as `x-phone-secret` (phone/runner/runner-key.mjs). Undefined sends none. */
   runnerKey?: (codespaceName: string) => string | undefined;
+  /** One signed request for the direct port (issueCallTicket). Undefined: use the private port. */
+  callTicket?: (phone: Owner, call: Omit<CallTicketInput, "codespaceName">) => string | undefined;
   tunnel: (token: string, name: string, signal: AbortSignal) => Promise<Bridge>;
   /** Records human and agent actions, and says whether the phone had one within its idle time. */
   activity?: { mark(phone: Owner): void; recent(phone: Owner): Promise<boolean> };
@@ -98,10 +114,63 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
     if (value) { if (headers instanceof Headers) headers.set("x-phone-secret", value); else (headers as Record<string, string>)["x-phone-secret"] = value; }
     return headers;
   };
+  /**
+   * One request through the direct port. "private": this request may only use the private port. "refused": the reply is not
+   * from a call that ran. Only a call that ran has CALL_REPLY_HEADER; without it, GitHub answered (the port is closed or the
+   * codespace is off) or the runner refused the ticket. In both cases nothing ran, so the private port may run the call.
+   * A broken connection throws, as on the private port: the call may have run, so it is never sent again.
+   */
+  async function sendDirect(phone: Owner, base: string, target: string, init: { method?: string; headers?: Headers; body?: string | Uint8Array; signal?: AbortSignal | null }) {
+    const method = init.method ?? "GET";
+    const ticket = callTicket(phone, { method, target, headers: init.headers ?? new Headers(), body: init.body });
+    if (!ticket) return "private";
+    const response = await request(`${base}${target}`, { method, headers: { "x-emuly-call": ticket }, body: init.body as BodyInit | undefined,
+      redirect: "manual", cache: "no-store", signal: init.signal });
+    if (response.headers.get(CALL_REPLY_HEADER)) return response;
+    await response.body?.cancel();
+    return "refused";
+  }
+  async function directHealth(phone: Owner, base: string, signal: AbortSignal) {
+    try {
+      const response = await sendDirect(phone, base, "/health", { signal });
+      return typeof response === "object" && response.ok && (await response.json() as { ok?: unknown }).ok === true;
+    } catch { return false; }
+  }
   async function connect(phone: Owner, signal: AbortSignal): Promise<Connection> {
+    const forceTunnel = streamFallback.delete(key(phone));
+    const base = `https://${runnerHost(phone.codespaceName, PORTS.DIRECT)}`;
+    if (forceTunnel || !callTicket(phone, { method: "GET", target: "/health", headers: new Headers() })) return connectPrivate(phone, signal, forceTunnel);
+    const stop = new AbortController();
+    const both = AbortSignal.any([signal, stop.signal]);
+    // Not measured as "forwarded_probe": that step stays the time of GitHub's token check on the private port.
+    const direct = directHealth(phone, base, AbortSignal.any([both, AbortSignal.timeout(DIRECT_PROBE_MS)]));
+    let timer: NodeJS.Timeout | undefined;
+    const early = await Promise.race([direct, new Promise<undefined>(resolve => { timer = setTimeout(resolve, DIRECT_HEAD_START_MS, undefined); })]);
+    clearTimeout(timer);
+    // The private address stays known: streams, relays, large uploads and a closed direct port use it.
+    const url = `https://${runnerHost(phone.codespaceName, PORTS.RUNNER)}`;
+    const open = (): Connection => ({ url, forwarded: true, direct: base, directAt: now(), close() {} });
+    if (early) return open();
+    const other = connectPrivate(phone, both, false);
+    if (early === false) return other;
+    // Both are on their way: take the first one that works.
+    const viaDirect = async (): Promise<Connection | "direct"> => await direct ? "direct" : other;
+    const viaPrivate = async (): Promise<Connection | "direct"> => {
+      try { return await other; } catch (error) { if (await direct) return "direct"; throw error; }
+    };
+    const won = await Promise.race([viaDirect(), viaPrivate()]);
+    if (won !== "direct") {
+      // The direct port was only slow (a first visit after a boot can take some seconds). Use it for the next calls.
+      if (won.forwarded) void direct.then(ok => { if (ok) { won.direct = base; won.directAt = now(); } });
+      return won;
+    }
+    stop.abort();
+    void other.then(connection => connection.close(), () => {});
+    return open();
+  }
+  async function connectPrivate(phone: Owner, signal: AbortSignal, forceTunnel: boolean): Promise<Connection> {
     const secret = await measure("credential_lookup", () => token(phone.userId));
     const url = `https://${runnerHost(phone.codespaceName, PORTS.RUNNER)}`;
-    const forceTunnel = streamFallback.delete(key(phone));
     try {
       if (forceTunnel) throw new Error("WebSocket forwarding unavailable");
       const probe = await measure("forwarded_probe", () => request(`${url}/health`, { headers: { "X-Github-Token": secret },
@@ -155,6 +224,16 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
    * token is safe. Only for bodies that can be sent twice (string or Buffer).
    */
   async function send(connection: Connection, phone: Owner, url: string, init: RequestInit & { headers: Headers }) {
+    if (connection.direct && url.startsWith(connection.url)) {
+      const base = connection.direct;
+      if (now() - (connection.directAt ?? 0) >= DIRECT_FRESH_MS
+        && !await directHealth(phone, base, AbortSignal.any([AbortSignal.timeout(DIRECT_RECHECK_MS), ...(init.signal ? [init.signal] : [])]))) connection.direct = undefined;
+      else {
+        const response = await sendDirect(phone, base, url.slice(connection.url.length), init as Parameters<typeof sendDirect>[3]);
+        if (typeof response === "object") { connection.directAt = now(); return response; }
+        if (response === "refused") connection.direct = undefined;
+      }
+    }
     withKey(phone, init.headers);
     if (!connection.forwarded) return request(url, init);
     const cookie = connection.relayCookie, age = now() - (connection.cookieAt ?? -Infinity);

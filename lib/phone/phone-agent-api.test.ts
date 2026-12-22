@@ -651,7 +651,7 @@ test("each runner helper skips its own phone read when it gets the codespace", a
   const saved = { db: g.__emulyAsyncDb, links: g.__emulyLinks, version: g.__emulyLinksVersion, activity: g.__emulyActivity };
   g.__emulyAsyncDb = { execute: async (query: { sql: string }) => { sqls.push(query.sql); return { rows: [] }; } };
   const reply = (codespaceName: string) => { seen.push(codespaceName); return Response.json({ ready: false }); };
-  g.__emulyLinksVersion = 13;
+  g.__emulyLinksVersion = 14;
   g.__emulyLinks = { request: async (t: { codespaceName: string }) => reply(t.codespaceName),
     adb: async (t: { codespaceName: string }) => reply(t.codespaceName),
     recording: async (t: { codespaceName: string }) => reply(t.codespaceName) };
