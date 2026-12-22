@@ -89,6 +89,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
   /** Records human and agent actions, and says whether the phone had one within its idle time. */
   activity?: { mark(phone: Owner): void; recent(phone: Owner): Promise<boolean> };
   fetch?: typeof fetch;
+  /** 2 min. 15 min gave no gain (22 Dec 2026): the wait is GitHub's token check, not the connection. See docs/performance-tried.md. */
   idleMs?: number;
   now?: () => number;
   /** Keeps the process alive for work after the response (waitUntil on Vercel). */
