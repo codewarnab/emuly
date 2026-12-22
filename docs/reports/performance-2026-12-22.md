@@ -6,7 +6,7 @@ Branch: `codewarnab/performance-improvements-a651d1`, cut from `d2d5c68`. Nothin
 
 - **A phone wakes faster.** Android was ready after 69.5 s instead of 81.8 s (median, 6 runs each). The worst run fell from 106.1 s to 78.0 s. But one later wake took 114.2 s, and I do not know why.
 - **The direct video port had a bug.** GitHub's host in the codespace did not learn about the port, so the socket hung. The old code opened 0 of 5 sockets after a wake. The new code opened 10 of 10, in 0.4 to 0.6 s. Production very likely has this bug now: 47% of its direct tries time out.
-- **Agent calls after a pause** take about 0.35 s instead of 1.9 s, through the direct port (runner 100).
+- **Agent calls after a pause** take about 0.38 s instead of 1.9 s, through the direct port (runner 100).
 - **Agent calls 8 s apart** take 294 ms on average instead of 553 ms (50 calls each). The median does not improve.
 - **A UI read** on a phone with a running video takes about 54 ms in the runner instead of 673 ms.
 - **Not tested: the Emuly app itself with a real phone.** It needs a GitHub sign-in with the test account, and nobody signed in. The numbers come from the server's own functions, run from a laptop against real codespaces.
@@ -139,8 +139,8 @@ GitHub checks the owner's token on each new visit to the private port. The serve
 
 | Call | Private port | Direct port | Runs each |
 |---|---|---|---|
-| After a pause of 35 s: median | 1.9 s | 0.35 s | 6 |
-| First call of a new process: median | 2.4 s | 1.3 s | 8 |
+| After a pause of 35 s: median (worst) | 1.93 s (2.53 s) | 0.38 s (1.90 s) | 6 |
+| First call of a new process: median (worst) | 2.38 s (3.07 s) | 1.31 s (3.03 s) | 8 |
 | Warm connection: median | 112 ms | 118 ms | 49 |
 
 On the real phone: UI read, screenshots, adb, push and pull of a 3 MB file, home key, app list, network, recording and agent-device all work. Seven kinds of bad ticket (reused, for another request, body or phone, or with a wrong key) got 404 on the live port. Unit tests cover 16 bad cases.
@@ -191,7 +191,7 @@ Oldest first. Hashes of earlier status messages changed when I folded small fixe
 | `32299ba`, `4da383c`, `216bac9`, `b9ba5bd` | Phone link | Mean agent call 553 to 294 ms | Low | Take all four, in this order |
 | `ee4bc4e` | Direct video port | Direct video works after a wake | Low | Yes. **Best value for its size** |
 | `6d28855` | Wake | 12 s median. Worst run: 106.1 to 78.0 s, but see the 114.2 s wake | Medium: changes the boot order | Take it with `ee4bc4e` |
-| `bc59667` | Agent calls through the direct port, runner 100 | 1.9 s to 0.35 s after a pause | Medium: the public port accepts more kinds of request | No: take it after the phone link and UI read commits |
+| `bc59667` | Agent calls through the direct port, runner 100 | 1.9 s to 0.38 s after a pause | Medium: the public port accepts more kinds of request | No: take it after the phone link and UI read commits |
 | `cfce77d` | The list of ideas that did not help | Saves time later | None | Yes, with the last documentation commit |
 
 ## Before a deploy
