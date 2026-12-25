@@ -571,13 +571,13 @@ async function linkReady(phone, ports, route, alive, ms = 30_000) {
 }
 
 /** Route A. Resolves "stopped" on Ctrl-C, or rejects with the reason when ssh ends. */
-function runSsh(codespace, targets, onReady, stopSignal, env = process.env, locals = []) {
+function runSsh(codespace, targets, onReady, stopSignal, env = process.env, locals = [], compress = true) {
   return new Promise((resolve, reject) => {
     const args = ["codespace", "ssh", "-c", codespace, "--", "-N",
       // The codespace runs OpenSSH 8.2 (Ubuntu 20.04, no post-quantum key exchange). GitHub's tunnel adds TLS around it,
       // so the OpenSSH 10.1+ warning is only noise. IgnoreUnknown keeps older ssh clients working.
       "-o", "IgnoreUnknown=WarnWeakCrypto", "-o", "WarnWeakCrypto=no", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=30",
-      ...(locals.length ? ["-C"] : []), ...locals.flatMap(spec => ["-L", spec]),
+      ...(locals.length && compress ? ["-C"] : []), ...locals.flatMap(spec => ["-L", spec]),
       ...[...targets].flatMap(([port, target]) => ["-R", `${port}:${bracketHost(target.host)}:${target.port}`])];
     const child = spawn("gh", args, { env, stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "", running = true;
@@ -1033,7 +1033,7 @@ async function putToPhone(url, init) {
     }
   }
   const addresses = publicAddresses.get(hostname);
-  if (!addresses.length) throw new Error(`No DNS address for ${hostname}`);
+  if (!addresses.length) throw Object.assign(new Error(`No DNS address for ${hostname}`), { code: "ENOTFOUND" });
   return new Promise((resolve, reject) => {
     const request = https.request(url, { method: "PUT", headers: init.headers, signal: init.signal,
       lookup: (_host, options, done) => options.all ? done(null, addresses.map(address => ({ address, family: 4 }))) : done(null, addresses[0], 4),
@@ -1064,52 +1064,140 @@ async function askPublicDns(hostname) {
   } catch { return []; }
 }
 
-/** One APK through the Apps endpoint: 4 MiB chunks through Emuly, then poll until the install ends. */
+/** Why a direct send failed, in one word for X-Emuly-Direct-Error. It names no address. */
+function directErrorCode(error) {
+  const code = String(error?.cause?.code ?? error?.code ?? "");
+  if (DNS_FAILURES.has(code) || code === "ENODATA") return "dns";
+  if (error?.name === "TimeoutError" || /TIMEDOUT|TIMEOUT/.test(code)) return "timeout";
+  if (code === "ECONNREFUSED" || code === "ENETUNREACH" || code === "EHOSTUNREACH") return "refused";
+  if (code === "ECONNRESET" || code === "EPIPE" || code === "UND_ERR_SOCKET") return "reset";
+  return /CERT|TLS|SSL|SIGNED|ISSUER/.test(code) ? "tls" : "other";
+}
+
+/**
+ * The last way to the phone: `gh codespace ssh` carries this computer's port to the phone's upload port. The bytes go
+ * through GitHub only, so a network that blocks *.app.github.dev can still send, and Emuly's relay takes nothing.
+ * It uses the gh account that owns the phone (ghEnvFor). It never installs gh or signs in: an agent may run with no
+ * person there. Returns undefined, with the reason on stderr, when gh cannot do it.
+ */
+async function openUploadTunnel(codespace) {
+  const note = message => console.error(`emuly install: ${message}`);
+  // gh auth status fails if any account is stale. Check access to this codespace instead.
+  if (!await probe("gh", ["--version"]).then(() => true, () => false)) {
+    note("cannot send through gh: gh is not installed. Ask the user to install gh from https://cli.github.com, then run: gh auth login -s codespace");
+    return undefined;
+  }
+  const env = await ghEnvFor(codespace);
+  if (!env) { note("cannot send through gh: no gh account here can open this phone's codespace. Ask the user to run: gh auth login -s codespace, with the account that owns the phone."); return undefined; }
+  note("sending through gh codespace ssh. The first time takes longer.");
+  // The system picks the port: two installs that start together must not both find the same port free.
+  const port = await new Promise((resolve, reject) => {
+    const probe = createNetServer().once("error", reject).listen(0, "127.0.0.1", () => { const { port } = probe.address(); probe.close(() => resolve(port)); });
+  });
+  const stop = new AbortController();
+  // A signal skips `finally`, and gh would then stay open. The exit codes are the usual 128 + signal.
+  const quit = { SIGINT: () => { stop.abort(); process.exit(130); }, SIGTERM: () => { stop.abort(); process.exit(143); } };
+  for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, quit[signal]);
+  let alive = () => true, reason = "";
+  const ended = runSsh(codespace, new Map(), running => { alive = running; }, stop.signal, env, [`127.0.0.1:${port}:127.0.0.1:${PORTS.DIRECT}`], false)
+    .catch(error => { reason = (error.stderr ?? "").trim().split("\n").pop() || error.message; });
+  const close = async () => { for (const signal of ["SIGINT", "SIGTERM"]) process.off(signal, quit[signal]); stop.abort(); await ended; };
+  if (await waitPort(port, () => alive(), 60_000)) return { url: `http://127.0.0.1:${port}`, close };
+  await close();
+  note(`the gh tunnel did not open${reason ? `: ${reason}` : " in 60 s"}.`);
+  return undefined;
+}
+
+/** Transfer one APK and close any SSH tunnel before polling Android. */
+async function uploadApk(base, operation, bytes) {
+  // Chunks go straight to the phone with the direct ticket (no relay). When that fails twice, see openTunnel.
+  let direct = operation.direct;
+  /** The gh tunnel: undefined = not tried, null = unavailable. */
+  let tunnel;
+  let sentThroughGh = false;
+  let directError = direct ? undefined : "no_ticket", reported = false;
+  const relayLeft = operation.relay;
+  const codespace = direct && new URL(direct.url).hostname.replace(/-\d+\.app\.github\.dev$/, "");
+  /** After the relay limit, or when the rest is more than the relay takes today, gh goes before the relay. */
+  const openTunnel = async rest => {
+    if (tunnel !== undefined || !relayLeft || !(relayLeft.spent || relayLeft.left_bytes < rest)) return false;
+    try { tunnel = await openUploadTunnel(codespace) ?? null; }
+    catch (error) {
+      console.error(`emuly install: could not start the gh tunnel (${error.code ?? "setup failed"}). Trying Emuly.`);
+      tunnel = null;
+    }
+    return Boolean(tunnel);
+  };
+  const content = `${base}/${operation.id}/content`;
+  async function sendDirect(chunk, headers, offset) {
+    try {
+      const response = await putToPhone(`${tunnel?.url ?? direct.url}/app-installs/${operation.id}/content`, {
+        body: chunk, headers: { ...headers, authorization: `Emuly-Chunk ${direct.ticket}` }, signal: AbortSignal.timeout(60_000),
+      });
+      if (response.ok) return offset + chunk.length;
+      if (!tunnel) directError = `http_${response.status}`;
+      console.error(`emuly install: chunk refused (HTTP ${response.status}). Checking upload progress.`);
+    } catch (error) {
+      if (!tunnel) directError = directErrorCode(error);
+      console.error(`emuly install: chunk failed (${error.message}). Checking upload progress.`);
+    }
+    // A lost reply can hide a successful PUT. Check progress before changing transport.
+    const fresh = await emulyFetch(`${base}/${operation.id}?direct=1`, { method: "GET" }).catch(() => ({}));
+    direct = fresh.direct ?? direct;
+    const next = fresh.bytesReceived;
+    return Number.isSafeInteger(next) && next > offset && next <= bytes.length ? next : offset;
+  }
+  async function send() {
+    let offset = 0, refreshed = false;
+    while (offset < bytes.length) {
+      const chunk = bytes.subarray(offset, offset + APP_CHUNK);
+      const headers = { "content-type": "application/octet-stream", "x-upload-offset": String(offset), "x-chunk-sha256": createHash("sha256").update(chunk).digest("hex") };
+      if (direct) {
+        const next = await sendDirect(chunk, headers, offset);
+        if (next > offset) {
+          if (tunnel) sentThroughGh = true;
+          refreshed = false;
+          offset = next;
+          console.error(`emuly install: sent ${offset} of ${bytes.length} bytes (${tunnel ? "gh" : "direct"})`);
+          continue;
+        }
+        // Each transport gets one ticket refresh per chunk.
+        if (!refreshed) { refreshed = true; continue; }
+        if (await openTunnel(bytes.length - offset)) { refreshed = false; continue; }
+        direct = undefined;
+      }
+      await emulyFetch(content, { method: "PUT", body: chunk,
+        headers: directError && !reported ? { ...headers, "x-emuly-direct-error": directError } : headers });
+      reported = true;
+      offset += chunk.length;
+      console.error(`emuly install: sent ${offset} of ${bytes.length} bytes`);
+    }
+  }
+  const complete = () => emulyFetch(`${base}/${operation.id}/complete`, { method: "POST",
+    headers: sentThroughGh && !reported ? { "x-emuly-upload-path": "gh_ssh", "x-emuly-direct-error": directError } : {} });
+  try {
+    if (!operation.cached) await send();
+    else console.error("emuly install: the phone already has this APK. Sending no chunks.");
+    try { return await complete(); }
+    catch (error) {
+      // The kept copy was removed between create and complete: send the chunks after all.
+      if (!operation.cached || error.body?.error !== "cache_missing") throw error;
+      await send();
+      return await complete();
+    }
+  } finally { await tunnel?.close(); }
+}
+
+/**
+ * One APK through the Apps endpoint in 4 MiB chunks, then poll until the install ends. The ways, in order: the copy on
+ * the phone, straight to the phone, Emuly's relay, and gh once today's relay uploads are used.
+ */
 async function installByChunks(id, path, bytes, allowDowngrade) {
   const base = `/v1/phones/${id}/app-installs`;
   const json = body => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   let operation = await emulyFetch(`${base}?direct=1`, json({ source: "upload", key: randomUUID(), filename: basename(path), totalBytes: bytes.length, sha256, ...(allowDowngrade ? { allowDowngrade: true } : {}) }));
-  // The phone already has this APK: send no chunks (see phone/runner/apps.mjs, reuse of the last installed APK).
-  // Chunks go straight to the phone with the direct ticket (no relay). When that fails once, the rest go through Emuly.
-  let direct = operation.direct;
-  let refreshed = false;
-  const send = async () => {
-    for (let offset = 0; offset < bytes.length; offset += APP_CHUNK) {
-      const chunk = bytes.subarray(offset, offset + APP_CHUNK);
-      const headers = { "content-type": "application/octet-stream", "x-upload-offset": String(offset), "x-chunk-sha256": createHash("sha256").update(chunk).digest("hex") };
-      if (direct) {
-        try {
-          const response = await putToPhone(`${direct.url}/app-installs/${operation.id}/content`, { body: chunk,
-            headers: { ...headers, authorization: `Emuly-Chunk ${direct.ticket}` }, signal: AbortSignal.timeout(60_000) });
-          // A sent chunk allows one new link again: a long upload outlives more than one 10 min ticket.
-          if (response.ok) { refreshed = false; console.error(`emuly install: sent ${Math.min(offset + APP_CHUNK, bytes.length)} of ${bytes.length} bytes (direct)`); continue; }
-          console.error(`emuly install: the phone refused a direct chunk (${response.status}). Trying a fresh direct link once, then Emuly.`);
-        } catch (error) {
-          console.error(`emuly install: the phone's direct URL failed (${error.message}). Trying a fresh direct link once, then Emuly.`);
-        }
-        // One fresh ticket before the relay: the relay has a daily limit, the direct path has none.
-        const fresh = await emulyFetch(`${base}/${operation.id}${refreshed ? "" : "?direct=1"}`, { method: "GET" }).catch(() => ({}));
-        direct = refreshed ? undefined : fresh.direct;
-        refreshed = true;
-        // A failed request can still have reached the phone (a lost reply): go on from what the phone has.
-        if (Number.isSafeInteger(fresh.bytesReceived) && fresh.bytesReceived > offset) { offset = fresh.bytesReceived - APP_CHUNK; continue; }
-        if (direct) { offset -= APP_CHUNK; continue; }
-      }
-      // Over the daily relay limit this throws 429 relay_quota_exceeded; its message names the ways forward.
-      await emulyFetch(`${base}/${operation.id}/content`, { method: "PUT", body: chunk, headers });
-      console.error(`emuly install: sent ${Math.min(offset + APP_CHUNK, bytes.length)} of ${bytes.length} bytes`);
-    }
-  };
-  if (!operation.cached) await send();
-  else console.error("emuly install: the phone already has this APK. Sending no chunks.");
-  try { operation = await emulyFetch(`${base}/${operation.id}/complete`, { method: "POST" }); }
-  catch (error) {
-    // The kept copy was removed between create and complete: send the chunks after all.
-    if (!operation.cached || error.body?.error !== "cache_missing") throw error;
-    await send();
-    operation = await emulyFetch(`${base}/${operation.id}/complete`, { method: "POST" });
-  }
+  operation = await uploadApk(base, operation, bytes);
   const deadline = Date.now() + 10 * 60_000;
   while (!["succeeded", "failed", "cancelled", "interrupted", "expired"].includes(operation.stage)) {
     if (Date.now() > deadline) throw new Error(`The install is still ${operation.stage}. Poll GET ${base}/${operation.id}.`);

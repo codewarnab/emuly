@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "@libsql/client";
-import { addRelayBytes, relayAllowance, relayBytesToday, relayDailyLimit, relayUploads, RELAY_DAILY_BYTES } from "./relay-quota.ts";
+import { addRelayBytes, recordInstallRoute, relayAllowance, relayBytesToday, relayDailyLimit, relayUploads, RELAY_DAILY_BYTES } from "./relay-quota.ts";
 
 async function db() {
   const client = createClient({ url: ":memory:" });
@@ -60,6 +60,24 @@ test("relayUploads counts only this user's relay installs of this UTC day", asyn
   await add(1, "2026-12-12T23:59:59.999Z", '{"path":"relay"}');
   await add(2, "2026-12-13T11:00:00.000Z", '{"path":"relay"}');
   await add(1, "2026-12-13T11:00:00.000Z", '{"path":"direct","unasked_direct":true}');
-  for (const meta of ['{"path":"direct"}', '{"path":"cached"}', null, "not json"]) await add(1, "2026-12-13T11:00:00.000Z", meta);
-  assert.deepEqual(await relayUploads(client, 1, day), { used: 3, limit: 10, resetsAt: "2026-12-14T00:00:00.000Z" });
+  await add(1, "2026-12-13T11:00:00.000Z", '{"path":"direct","sent_via":"relay","unasked_direct":true}');
+  for (const meta of ['{"path":"direct"}', '{"path":"direct","sent_via":"gh_ssh"}', '{"path":"cached"}', null, "not json"]) await add(1, "2026-12-13T11:00:00.000Z", meta);
+  assert.deepEqual(await relayUploads(client, 1, day), { used: 4, limit: 10, resetsAt: "2026-12-14T00:00:00.000Z" });
+});
+
+test("an offered cache hit or direct upload counts once on the UTC day of its first relay chunk", async () => {
+  const client = await db();
+  await client.execute("CREATE TABLE events (user_id INTEGER, phone_id TEXT, kind TEXT, ts TEXT, meta TEXT)");
+  for (const path of ["cached", "direct"]) {
+    await client.execute({ sql: "INSERT INTO events VALUES (1, 'p', 'action', '2026-12-12T23:59:00.000Z', ?)",
+      args: [JSON.stringify({ path, operation_id: path })] });
+  }
+  assert.equal((await relayUploads(client, 1, day)).used, 0);
+  for (const operationId of ["cached", "direct"]) {
+    const route = { phoneId: "p", operationId, sentVia: "relay" as const, directError: "not_reported" };
+    await recordInstallRoute(client, route, day);
+    await recordInstallRoute(client, route, day + 86_400_000);
+  }
+  assert.equal((await relayUploads(client, 1, day)).used, 2);
+  assert.equal((await relayUploads(client, 1, day + 86_400_000)).used, 0);
 });

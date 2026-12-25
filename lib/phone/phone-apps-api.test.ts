@@ -226,6 +226,7 @@ const OP = "11111111-1111-4111-8111-111111111111";
 const MB = 1024 * 1024;
 function relayApi({ left, ticket = false, authKind = "agent" as "agent" | "session", uploads = 0, cached = false, bytesReceived = 0, cancelStatus = 200, released = [] as string[] }: { left: number; bytesReceived?: number; cancelStatus?: number; released?: string[]; uploads?: number; cached?: boolean; ticket?: boolean; authKind?: "agent" | "session" }) {
   const calls: string[] = []; const added: number[] = []; const logs: string[] = []; const metas: Record<string, unknown>[] = [];
+  const routes: unknown[] = [];
   const allowance = { used: 500 * MB - left, limit: 500 * MB, left, resetsAt: "2026-12-14T00:00:00.000Z" };
   const api = createPhoneAppsApi({ user: async () => ({ id: 7, authKind, agentKeyId: 1 }),
     phone: () => ({ state: "running", android_state: "ready", codespace_name: "cs" }),
@@ -238,8 +239,8 @@ function relayApi({ left, ticket = false, authKind = "agent" as "agent" | "sessi
     relay: { allowance: async () => allowance, add: async (_user, bytes) => { added.push(bytes); },
       uploads: async () => ({ used: uploads, limit: 10, resetsAt: "2026-12-14T00:00:00.000Z" }) },
     sharedAdmission: { current: async () => undefined, claim: async () => true, release: async (_user: number, _phone: string, key: string) => { released.push(key); } },
-    log: async entry => { logs.push(entry.message); metas.push(entry.meta); } });
-  return { api, calls, added, logs, metas };
+    log: async entry => { logs.push(entry.message); metas.push(entry.meta); }, logRoute: async entry => { routes.push(entry); } });
+  return { api, calls, added, logs, metas, routes };
 }
 const create = (totalBytes: number, query = "") => new Request(`https://emuly.test/v1/phones/one/app-installs${query}`, { method: "POST",
   headers: { "content-type": "application/json" }, body: JSON.stringify({ source: "upload", key: OP, filename: "app.apk", totalBytes }) });
@@ -407,6 +408,49 @@ test("after 10 relay uploads, an agent that does not ask for direct gets the exa
     body: JSON.stringify(body.fix.body) }), "one", ["app-installs"]);
   assert.equal(next.status, 202);
   assert.equal((await next.json()).direct.ticket, "t");
+});
+
+test("a browser can switch to relay mid-upload without sending a diagnostic header", async () => {
+  const { api, routes } = relayApi({ left: 400 * MB, authKind: "session" });
+  const request = chunk(10);
+  request.headers.set("origin", "https://emuly.test");
+  request.headers.set("x-upload-offset", String(4 * MB));
+  assert.equal((await api(request, "one", ["app-installs", OP, "content"])).status, 200);
+  assert.deepEqual(routes, [{ phoneId: "one", operationId: OP, sentVia: "relay", directError: "not_reported" }]);
+});
+
+test("older clients need no error header and only the first relay chunk writes a route", async () => {
+  const { api, routes } = relayApi({ left: 400 * MB });
+  const send = async (offset: string, error?: string) => {
+    const request = chunk(10);
+    request.headers.set("x-upload-offset", offset);
+    if (error) request.headers.set("x-emuly-direct-error", error);
+    assert.equal((await api(request, "one", ["app-installs", OP, "content"])).status, 200);
+  };
+  await send("10"); await send("20", "http_502"); await send("10");
+  const row = (directError: string) => ({ phoneId: "one", operationId: OP, sentVia: "relay", directError });
+  assert.deepEqual(routes, [row("not_reported")]);
+  for (const error of ["dns", "http_502", "http://10.0.0.1/"]) {
+    const fresh = relayApi({ left: 400 * MB });
+    const request = chunk(10);
+    request.headers.set("x-emuly-direct-error", error);
+    await fresh.api(request, "one", ["app-installs", OP, "content"]);
+    assert.deepEqual(fresh.routes, [row(error.includes("/") ? "other" : error)]);
+  }
+});
+
+test("an upload that the CLI sent through gh is recorded on complete", async () => {
+  const { api, routes } = relayApi({ left: 400 * MB });
+  const complete = (headers: Record<string, string>) => api(new Request(`https://emuly.test/v1/phones/one/app-installs/${OP}/complete`, { method: "POST", headers }), "one", ["app-installs", OP, "complete"]);
+  await complete({}); await complete({ "x-emuly-upload-path": "gh_ssh", "x-emuly-direct-error": "timeout" });
+  assert.deepEqual(routes, [{ phoneId: "one", operationId: OP, sentVia: "gh_ssh", directError: "timeout" }]);
+});
+
+test("a ?direct=1 create says when the relay uploads of today are used", async () => {
+  const relay = async (uploads: number) => (await (await relayApi({ left: 40 * MB, ticket: true, uploads }).api(create(5 * MB, "?direct=1"), "one", ["app-installs"])).json()).relay;
+  assert.deepEqual(await relay(9), { spent: false, uploads_today: 9, upload_limit: 10, left_bytes: 40 * MB, resets_at: "2026-12-14T00:00:00.000Z" });
+  const spent = await relay(10);
+  assert.equal(spent.spent, true); assert.match(spent.next, /emuly install/);
 });
 
 test("an old CLI over the count is told to run the command again", async () => {

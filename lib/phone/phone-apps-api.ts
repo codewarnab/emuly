@@ -9,7 +9,7 @@ import type { AppsPath, AppsRequest } from "./phone-link.ts";
 import type { sharedAppAdmission } from "./app-admission.ts";
 import { readAgentNote } from "./agent-note.ts";
 import { cleanHash } from "./clean-hash.ts";
-import { DIRECT_DEFAULT_BYTES, directRequiredBody, relayQuotaBody, type RelayAllowance, type RelayUploads } from "./relay-quota.ts";
+import { DIRECT_DEFAULT_BYTES, directErrorOf, directRequiredBody, relayFallback, relayQuotaBody, type RelayAllowance, type RelayUploads } from "./relay-quota.ts";
 import { PhoneResponseError, parseAppsResponse, parseFileFetch, parseFileFetches, parsePhoneError, parseRunnerUpdate, readPhoneResponse } from "./phone-response.ts";
 
 type Phone = { state: string; android_state: string; codespace_name?: string | null };
@@ -93,8 +93,11 @@ export type RelayQuota = { allowance: (userId: number) => Promise<RelayAllowance
 /** One row in the phone's activity log for an install start or a relay limit hit. */
 export type InstallLog = (entry: { userId: number; phoneId: string; message: string; meta: Record<string, unknown> }) => Promise<void>;
 
+/** The way the bytes of a direct install really came: written on its first relay chunk, or when the CLI used gh. */
+export type InstallRouteLog = (entry: { phoneId: string; operationId: string; sentVia: "relay" | "gh_ssh"; directError: string }) => Promise<void>;
+
 /** One authorization boundary for inventory, operations, binary upload and launch. */
-export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmission, action, direct, relay, log }: {
+export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmission, action, direct, relay, log, logRoute }: {
   user: () => Promise<{ id: number; authKind?: "session" | "agent"; agentKeyId?: number } | null>;
   /** An activity row for an agent's file fetch, with its X-Emuly-Note. Agent keys only. */
   action?: (call: { userId: number; phoneId: string; agentKeyId: number; label: string; command: string; note: string | null }) => void | Promise<void>;
@@ -109,9 +112,25 @@ export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmissi
   direct?: (input: { userId: number; phoneId: string; codespaceName: string; operationId: string; origin: string }) => Promise<DirectChunkTicket | undefined>;
   relay?: RelayQuota;
   log?: InstallLog;
+  logRoute?: InstallRouteLog;
 }) {
   /** A log write must never fail the request it describes. */
   const safeLog: InstallLog = async entry => { try { await log?.(entry); } catch (error) { console.error("[install-log] write failed", error); } };
+  // Older clients report no error header. Any offset can be the first relay chunk.
+  // This bounded set only saves writes. SQL handles concurrent requests and cold starts.
+  const relayed = new Set<string>();
+  async function routeUsed(phoneId: string, operationId: string, sentVia: "relay" | "gh_ssh", directError: string | null) {
+    const key = `${phoneId}:${operationId}`;
+    if (!logRoute || relayed.has(key)) return;
+    try {
+      await logRoute({ phoneId, operationId, sentVia, directError: directErrorOf(directError) });
+      if (sentVia === "relay") {
+        if (relayed.size >= 512) relayed.delete(relayed.values().next().value!);
+        relayed.add(key);
+      }
+    }
+    catch (error) { console.error("[install-log] route write failed", error); }
+  }
   /** The 429 for the relay limit. A refused create is logged, so abuse shows in one query. */
   async function quotaReply(userId: number, phoneId: string, allowance: RelayAllowance, directPossible: boolean, logEvent = true) {
     console.log(`[relay-quota] limit user=${userId} phone=${phoneId} used=${allowance.used} limit=${allowance.limit}`);
@@ -234,7 +253,12 @@ export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmissi
       const response = await runner(identity.id, id, `/${route}` as AppsPath, options);
       if (request.method === "PUT" && response.ok && options.bytes && relay) {
         // The counter must not fail an upload the phone already took. A lost count only lets a few MB more through.
-        try { await relay.add(identity.id, options.bytes.length); } catch (error) { console.error(`[relay-quota] add failed user=${identity.id}`, error); }
+        // The first relay chunk of an install names why direct failed. Later chunks write nothing.
+        const directError = request.headers.get("x-emuly-direct-error");
+        await Promise.all([
+          relay.add(identity.id, options.bytes.length).catch(error => console.error(`[relay-quota] add failed user=${identity.id}`, error)),
+          routeUsed(id, resource![1]!, "relay", directError),
+        ]);
       }
       if (route.startsWith("file-fetches")) {
         const fetched = response.ok
@@ -278,8 +302,8 @@ export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmissi
       // An agent that did not ask for ?direct=1 may ignore the ticket and fill the relay.
       const mayIgnoreTicket = identity.authKind === "agent" && !askedDirect;
       const [createAllowance, uploads] = creating && response.ok && relay
-        ? await Promise.all([relay.allowance(identity.id), mayIgnoreTicket ? relay.uploads?.(identity.id) : undefined]) : [];
-      const tooManyUploads = uploads !== undefined && uploads.used >= uploads.limit;
+        ? await Promise.all([relay.allowance(identity.id), identity.authKind === "agent" ? relay.uploads?.(identity.id) : undefined]) : [];
+      const tooManyUploads = mayIgnoreTicket && uploads !== undefined && uploads.used >= uploads.limit;
       const agentDirect = identity.authKind === "agent" && !request.headers.get("origin") && (askedDirect
         || totalBytes > DIRECT_DEFAULT_BYTES || (createAllowance !== undefined && totalBytes > createAllowance.left) || tooManyUploads);
       const origin = request.headers.get("origin") && !crossOrigin(request, identity.authKind) ? request.headers.get("origin")
@@ -318,7 +342,11 @@ export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmissi
         await safeLog({ userId: identity.id, phoneId: id, message: `APK install started: ${name}${totalBytes ? ` (${Math.ceil(totalBytes / 1048576)} MB)` : ""} via ${path}`,
           meta: { operation_id: String(payload.id), source: options.json?.source, path, total_bytes: totalBytes || null, ...(path === "direct" && mayIgnoreTicket ? { unasked_direct: true } : {}) } });
       }
-      return Response.json(ticket ? { ...payload, direct: ticket } : payload,
+      if (response.ok && resource?.[2] === "complete" && request.headers.get("x-emuly-upload-path") === "gh_ssh") {
+        await routeUsed(id, resource[1]!, "gh_ssh", request.headers.get("x-emuly-direct-error"));
+      }
+      const fallback = ticket && askedDirect && createAllowance && uploads ? { relay: relayFallback(createAllowance, uploads) } : {};
+      return Response.json(ticket ? { ...payload, direct: ticket, ...fallback } : payload,
         { status: response.ok && route === "app-installs" && request.method === "POST" ? 202 : response.status, headers });
     } catch (error) {
       // The claim named an operation the runner never created. Holding it would block

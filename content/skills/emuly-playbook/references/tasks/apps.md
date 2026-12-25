@@ -93,19 +93,28 @@ If the answer has `direct: {url, ticket, exp}`, send each chunk to
 and the same chunk headers as below. Send no `Origin` header. The ticket is valid for 10 min.
 An upload over 16 MiB, or over the relay bytes left today, gets `direct` even without `?direct=1`.
 If a direct chunk fails, ask for a fresh ticket once with `GET /v1/phones/<id>/app-installs/<operation-id>?direct=1`.
-If that fails too, send that chunk and the rest to the Emuly URL below. Then call `complete` on Emuly.
+Check `bytesReceived` before retrying. If the retry fails, keep the upload open and send the remaining chunks to the Emuly URL below. Optionally include
+`X-Emuly-Direct-Error: dns`, `timeout`, `refused`, `reset`, `tls` or `http_<status>` on the first one. Then call `complete` on Emuly.
 **Daily relay limit:** each account may send 500 MB of APK chunks a day through the Emuly URL (the relay).
 Direct chunks, URL installs and `emuly dev` do not count. Over the limit, the relay answers
 `429 relay_quota_exceeded` with a `fix`; a create that cannot get a direct ticket is cancelled with the same answer.
 
 **Daily relay count:** after 10 relay uploads a day, a create without `?direct=1` answers
 `429 direct_upload_required` with the direct request in `fix` and `steps`. Send it at once; do not wait for the reset.
+A direct upload that falls back to the Emuly URL counts too. After the 10, the create answers `relay.spent: true`.
+
+**Switching from curl to the CLI?** Only cancel your own open upload if you are switching. For curl alone, keep using the same operation.
+Then run `node emuly.mjs install <phone> app.apk`. It sends the APK through
+`gh codespace ssh`, with no daily limit. It needs `gh` on this computer, signed in with the `codespace` scope to the
+GitHub account that owns the phone. An explicit `GH_TOKEN` or `GITHUB_TOKEN` takes priority. Otherwise it tries saved accounts without switching the active one. If it says that
+`gh` cannot do it, ask the user to run the `gh auth login` command that it prints. Do not run that command yourself.
+Without `gh`, the Emuly URL still works up to the daily 500 MB.
 
 - **Direct HTTPS URL:** body `{"source":"url","key":"<uuid>","url":"https://..."}`. Then poll
   `GET /v1/phones/<id>/app-installs/<operation-id>`.
 - **Older version:** add `"allowDowngrade":true` to either body. It installs an older build and keeps the app data.
 - **Local file:** add `?direct=1` to the create URL. Body `{"source":"upload","key":"<uuid>","filename":"app.apk","totalBytes":N,"sha256":"<hex>"}`.
-  `sha256` (lowercase SHA-256 of the APK) is optional. If the phone already has that APK, the answer
+  `sha256` (lowercase SHA-256 of the APK) is optional. The phone keeps up to 5 recently installed APKs within 1 GiB. If it has this one, the answer
   has `"cached": true` and a `hint`: skip the chunks and call `complete` at once.
   Send the chunks only if you need a fresh upload of the file.
   Send 4 MiB chunks to the `direct` URL (above). Only when that fails, send them to
@@ -156,7 +165,8 @@ readdirect() {
   ticket=$(printf '%s' "$1" | sed -n 's/.*"ticket":"\([^"]*\)".*/\1/p')
 }
 readdirect "$op"
-doh=(); offset=0
+doh=(); offset=0; why=()
+[ -n "$direct" ] || why=(-H "x-emuly-direct-error: no_ticket")
 [ -n "$opid" ] || { printf '%s\n' "$op"; offset=-1; total=-1; }
 # The phone already has this APK: send no chunks.
 case "$op" in *'"cached":true'*) offset=$total ;; esac
@@ -169,24 +179,30 @@ while [ "$offset" -lt "$total" ]; do
   sent=""; renewed=""; tries=0
   # Straight to the phone. It is safe to send the same chunk again.
   while [ -n "$direct" ] && [ -z "$sent" ]; do
-    curl -sSf "${doh[@]}" --connect-timeout 5 --max-time 120 -o "$reply" -X PUT "$direct/app-installs/$opid/content" \
-      -H "Authorization: Emuly-Chunk $ticket" "${chunkheaders[@]}" --data-binary "@$chunk"
+    direct_http=$(curl -sSf "${doh[@]}" --connect-timeout 5 --max-time 120 -o "$reply" -w '%{http_code}' -X PUT "$direct/app-installs/$opid/content" \
+      -H "Authorization: Emuly-Chunk $ticket" "${chunkheaders[@]}" --data-binary "@$chunk")
     code=$?
-    if [ "$code" = 0 ]; then sent=direct
+    # If the relay must take this chunk, tell Emuly why the direct path failed. The word holds no address.
+    case "$code" in 6) word=dns ;; 7) word=refused ;; 22) word=http_$direct_http ;; 28) word=timeout ;; 35|51|60) word=tls ;; 52|55|56) word=reset ;; *) word=other ;; esac
+    why=(-H "x-emuly-direct-error: $word")
+    if [ "$code" = 0 ]; then sent=direct; why=()
     # 6: this network's DNS does not give the phone's address. Ask 1.1.1.1 for it.
     elif [ "$code" = 6 ] && [ "${#doh[@]}" = 0 ]; then doh=(--doh-url https://1.1.1.1/dns-query)
     elif [ -z "$renewed" ]; then
       renewed=1
       readdirect "$(curl -sS -H "$auth" -H "$skill" "$base/v1/phones/$id/app-installs/$opid?direct=1")"
-    else direct=""; fi
+    else
+      direct=""
+      case "$op" in *'"spent":true'*) echo "The relay uploads for today are used. Next time run: node emuly.mjs install $id <apk>. It can send through gh." ;; esac
+    fi
   done
   # Last choice: through Emuly. This counts toward the daily relay limit.
   while [ -z "$sent" ] && [ "$tries" -lt 3 ]; do
     [ "$tries" = 0 ] || sleep 3
     tries=$((tries + 1))
     http=$(curl -sS -o "$reply" -w '%{http_code}' -X PUT "$base/v1/phones/$id/app-installs/$opid/content" \
-      -H "$auth" -H "$skill" "${chunkheaders[@]}" --data-binary "@$chunk")
-    case "$http" in 2*) sent=relay ;; *) cat "$reply"; grep -q relay_quota_exceeded "$reply" && break ;; esac
+      -H "$auth" -H "$skill" "${why[@]}" "${chunkheaders[@]}" --data-binary "@$chunk")
+    case "$http" in 2*) sent=relay; why=() ;; *) cat "$reply"; grep -q relay_quota_exceeded "$reply" && break ;; esac
   done
   size=$(wc -c < "$chunk" | tr -d ' ')
   rm -f "$chunk" "$reply"

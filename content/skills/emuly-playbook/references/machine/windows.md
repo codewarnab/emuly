@@ -205,7 +205,8 @@ readdirect() {
   ticket=$(printf '%s' "$1" | sed -n 's/.*"ticket":"\([^"]*\)".*/\1/p')
 }
 readdirect "$op"
-doh=(); offset=0
+doh=(); offset=0; why=()
+[ -n "$direct" ] || why=(-H "x-emuly-direct-error: no_ticket")
 [ -n "$opid" ] || { printf '%s\n' "$op"; offset=-1; total=-1; }
 # The phone already has this APK: send no chunks.
 case "$op" in *'"cached":true'*) offset=$total ;; esac
@@ -218,24 +219,30 @@ while [ "$offset" -lt "$total" ]; do
   sent=""; renewed=""; tries=0
   # Straight to the phone. It is safe to send the same chunk again.
   while [ -n "$direct" ] && [ -z "$sent" ]; do
-    curl.exe -sSf "${doh[@]}" --connect-timeout 5 --max-time 120 -o "$reply" -X PUT "$direct/app-installs/$opid/content" \
-      -H "Authorization: Emuly-Chunk $ticket" "${chunkheaders[@]}" --data-binary "@$chunk"
+    direct_http=$(curl.exe -sSf "${doh[@]}" --connect-timeout 5 --max-time 120 -o "$reply" -w '%{http_code}' -X PUT "$direct/app-installs/$opid/content" \
+      -H "Authorization: Emuly-Chunk $ticket" "${chunkheaders[@]}" --data-binary "@$chunk")
     code=$?
-    if [ "$code" = 0 ]; then sent=direct
+    # If the relay must take this chunk, tell Emuly why the direct path failed. The word holds no address.
+    case "$code" in 6) word=dns ;; 7) word=refused ;; 22) word=http_$direct_http ;; 28) word=timeout ;; 35|51|60) word=tls ;; 52|55|56) word=reset ;; *) word=other ;; esac
+    why=(-H "x-emuly-direct-error: $word")
+    if [ "$code" = 0 ]; then sent=direct; why=()
     # 6: this network's DNS does not give the phone's address. Ask 1.1.1.1 for it.
     elif [ "$code" = 6 ] && [ "${#doh[@]}" = 0 ]; then doh=(--doh-url https://1.1.1.1/dns-query)
     elif [ -z "$renewed" ]; then
       renewed=1
       readdirect "$(curl.exe -sS -H "$auth" -H "$skill" "$base/v1/phones/$id/app-installs/$opid?direct=1")"
-    else direct=""; fi
+    else
+      direct=""
+      case "$op" in *'"spent":true'*) echo "The relay uploads for today are used. Next time run: node emuly.mjs install $id <apk>. It can send through gh." ;; esac
+    fi
   done
   # Last choice: through Emuly. This counts toward the daily relay limit.
   while [ -z "$sent" ] && [ "$tries" -lt 3 ]; do
     [ "$tries" = 0 ] || sleep 3
     tries=$((tries + 1))
     http=$(curl.exe -sS -o "$reply" -w '%{http_code}' -X PUT "$base/v1/phones/$id/app-installs/$opid/content" \
-      -H "$auth" -H "$skill" "${chunkheaders[@]}" --data-binary "@$chunk")
-    case "$http" in 2*) sent=relay ;; *) cat "$reply"; grep -q relay_quota_exceeded "$reply" && break ;; esac
+      -H "$auth" -H "$skill" "${why[@]}" "${chunkheaders[@]}" --data-binary "@$chunk")
+    case "$http" in 2*) sent=relay; why=() ;; *) cat "$reply"; grep -q relay_quota_exceeded "$reply" && break ;; esac
   done
   size=$(stat -c %s "$chunk")
   rm -f "$chunk" "$reply"

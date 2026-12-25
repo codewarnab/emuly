@@ -20,7 +20,7 @@ type Setup = { directStatus?: number; relayStatus?: number; create?: Record<stri
 async function upload(page: string, { directStatus = 200, relayStatus = 200, create, noDirect, failFirst, cacheMissing }: Setup = {}) {
   let ticket = 1, missing = cacheMissing;
   const directory = mkdtempSync(join(tmpdir(), "emuly-script-"));
-  const direct: string[] = [], relay: string[] = [], calls: string[] = [];
+  const reasons: (string | undefined)[] = [], direct: string[] = [], relay: string[] = [], calls: string[] = [];
   const server = createServer(async (request, response) => {
     let size = 0;
     for await (const part of request) size += (part as Buffer).length;
@@ -35,7 +35,7 @@ async function upload(page: string, { directStatus = 200, relayStatus = 200, cre
       if (failFirst && direct.length > 1 && direct.at(-2) !== chunk) return reply({}, 401);
       return reply({}, directStatus);
     }
-    if (request.method === "PUT") { relay.push(chunk); return reply(relayStatus === 200 ? {} : { error: "relay_quota_exceeded" }, relayStatus); }
+    if (request.method === "PUT") { relay.push(chunk); reasons.push(request.headers["x-emuly-direct-error"] as string | undefined); return reply(relayStatus === 200 ? {} : { error: "relay_quota_exceeded" }, relayStatus); }
     calls.push(`${request.method} ${pathname.split("/").at(-1)}${searchParams.get("direct") === "1" ? " direct" : ""}`);
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/phone`;
     if (missing && pathname.endsWith("/complete")) { missing = false; return reply({ error: "cache_missing" }, 409); }
@@ -56,7 +56,7 @@ async function upload(page: string, { directStatus = 200, relayStatus = 200, cre
     let output = "";
     child.stdout.on("data", part => { output += part; }); child.stderr.on("data", part => { output += part; });
     await new Promise(done => child.on("close", done));
-    return { direct, relay, calls, output };
+    return { direct, relay, calls, output, reasons };
   } finally { server.closeAllConnections(); server.close(); rmSync(directory, { recursive: true, force: true }); }
 }
 
@@ -69,7 +69,8 @@ for (const page of pages) {
     assert.deepEqual(calls, ["POST app-installs direct", "POST complete", `GET ${OP}`]);
   });
   test(`${page}: a failed direct chunk gets one new link, then the relay takes the rest`, { skip }, async () => {
-    const { direct, relay, calls } = await upload(page, { directStatus: 500 });
+    const { direct, relay, calls, reasons } = await upload(page, { directStatus: 500 });
+    assert.deepEqual(reasons, ["http_500", undefined], "the first relay chunk says why direct failed");
     assert.deepEqual(direct, [CHUNKS[0], CHUNKS[0]]); assert.deepEqual(relay, CHUNKS);
     assert.deepEqual(calls, ["POST app-installs direct", `GET ${OP} direct`, "POST complete", `GET ${OP}`]);
   });

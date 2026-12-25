@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import https from "node:https";
 import { EventEmitter } from "node:events";
@@ -259,6 +259,12 @@ test("A repeat install with the same sha256 reuses the kept APK; chunks still wo
     await apps.content(again.id, Buffer.from("apk"), 0, sha256);
     await apps.complete(again.id);
     assert.equal((await settled(again.id)).stage, "succeeded");
+    const missing = await upload(sha256);
+    await rm(join(directory, "operations", "cache", `${sha256}.apk`));
+    await assert.rejects(apps.complete(missing.id), /kept APK is gone/);
+    await apps.content(missing.id, Buffer.from("apk"), 0, sha256);
+    await apps.complete(missing.id);
+    assert.equal((await settled(missing.id)).stage, "succeeded");
     // No sha256: no offer. A sha256 that does not match the bytes fails.
     assert.equal((await upload()).cached, undefined);
     await apps.cancel(apps.list().operations[0].id);
@@ -266,6 +272,55 @@ test("A repeat install with the same sha256 reuses the kept APK; chunks still wo
     await apps.content(wrong.id, Buffer.from("apk"), 0, sha256);
     assert.equal((await apps.complete(wrong.id)).errorCode, "digest_mismatch");
     await assert.rejects(apps.create({ source: "upload", key: randomUUID(), filename: "fixture.apk", totalBytes: 3, sha256: "ABC" }), /sha256/);
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("The phone keeps the last 5 APKs, drops the least recently used one, and a wrong size is never offered", { timeout: 30_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), "apps-kept-"));
+  try {
+    const sdk = join(directory, "sdk"), root = join(directory, "operations");
+    await mkdir(join(sdk, "build-tools", "36.0.0"), { recursive: true });
+    let installed: Buffer | undefined;
+    const start = () => createApps({ root, sdk, run: async (command: string, args: string[]) => command === "readlink" ? "/usr/lib/jvm/java-21-openjdk/bin/java\n" : args.includes("badging") ? badging() : "",
+      adb: async (args: string[]) => {
+        if (args[0] === "install") {
+          installed = await readFile(args.at(-1)!);
+          return "Success\n";
+        }
+        return `package:com.example.fixture versionCode:${installed ? 2 : 1}\n`;
+      },
+      booted: async () => true, exclusive: async (work: () => Promise<unknown>) => work() });
+    const now = Date.now;
+    let clock = now();
+    let apps = await start();
+    /** Installs one build and says if the phone already had it. The clock moves on, past the limit of 6 installs a minute. */
+    const install = async (build: string) => {
+      clock += 61_000; Date.now = () => clock;
+      const bytes = Buffer.from(build), sha256 = createHash("sha256").update(bytes).digest("hex");
+      const operation = await apps.create({ source: "upload", key: randomUUID(), filename: "a.apk", totalBytes: bytes.length, sha256 });
+      if (!operation.cached) await apps.content(operation.id, bytes, 0, sha256);
+      await apps.complete(operation.id);
+      while (!["succeeded", "failed", "interrupted"].includes(apps.status(operation.id).stage)) await new Promise(resolve => setTimeout(resolve, 1));
+      assert.equal(apps.status(operation.id).stage, "succeeded");
+      assert.deepEqual(installed, bytes, "adb must receive the exact build requested");
+      await new Promise(resolve => setTimeout(resolve, 5));
+      return Boolean(operation.cached);
+    };
+    try {
+      assert.equal(await install("a1"), false);
+      assert.equal(await install("b1"), false, "one changed byte misses despite identical filename, size and versionCode");
+      for (const build of ["c1", "d1", "e1"]) assert.equal(await install(build), false);
+      assert.equal(await install("a1"), true, "two builds in turn send each one once");
+      assert.equal(await install("f1"), false);
+      apps = await start();
+      assert.equal(await install("a1"), true, "a1 was used after b1, and a runner restart keeps the copies");
+      assert.equal(await install("b1"), false, "b1 was the oldest");
+      const sha256 = createHash("sha256").update("a1").digest("hex");
+      clock += 61_000;
+      const wrong = await apps.create({ source: "upload", key: randomUUID(), filename: "a.apk", totalBytes: 3, sha256 });
+      assert.equal(wrong.cached, undefined);
+      assert.equal((await readdir(join(root, "cache"))).length, 5);
+    } finally { Date.now = now; }
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 

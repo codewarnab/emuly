@@ -8,7 +8,7 @@ import { asyncDb } from "../../../../../lib/data/async-db";
 import { sharedAppAdmission } from "../../../../../lib/phone/app-admission";
 import { withLease } from "../../../../../lib/data/coordination";
 import { recordPhoneAgentAction, recordPhoneInstall } from "../../../../../lib/phone/phone-activity";
-import { addRelayBytes, relayAllowance, relayDailyLimit, relayUploads } from "@/lib/phone/relay-quota";
+import { addRelayBytes, recordInstallRoute, relayAllowance, relayDailyLimit, relayUploads } from "@/lib/phone/relay-quota";
 import { appsRunnerGate } from "@/lib/phone/apps-runner-gate";
 import { withApiUsage } from "@/lib/diagnostics/api-usage-route";
 import { createRunnerCapabilities } from "@/lib/phone/runner-capabilities";
@@ -17,7 +17,7 @@ import { directChunks } from "@/lib/phone/direct-stream";
 const setup = createPhoneSetup({ token: getAccessToken });
 const capabilities = createRunnerCapabilities((userId, id) => runnerRequest(userId, id, "/health"));
 const upgrades = new Map<string, Promise<{ status: string }>>();
-const handle = createPhoneAppsApi({ user: getUser, phone: findPhone, action: recordPhoneAgentAction, log: recordPhoneInstall,
+const handle = createPhoneAppsApi({ user: getUser, phone: findPhone, action: recordPhoneAgentAction, log: recordPhoneInstall, logRoute: entry => recordInstallRoute(asyncDb(), entry),
   // Fail open: a missing relay_upload_bytes table (migration not run yet) or a database fault must not stop installs.
   relay: { allowance: userId => relayAllowance(asyncDb(), userId).catch(error => {
     console.error("[relay-quota] read failed, allowing the upload", error);

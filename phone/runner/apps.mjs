@@ -1,5 +1,5 @@
 import { randomUUID, createHash } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile, rename, open, rm, lstat, statfs, link, copyFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile, rename, open, rm, lstat, statfs, link, copyFile, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { constants, createReadStream } from "node:fs";
 import { AppError, fail, apkUrl, downloadApk } from "./apk-download.mjs";
@@ -12,20 +12,22 @@ const RESERVE = 1024 * 1024 * 1024;
 // A URL install reserves MAX_APK before it knows the size, so the quota must hold at least one
 // MAX_APK, or every URL install fails with staging_full. Two leave room for one abandoned file.
 const STAGING_QUOTA = 2 * MAX_APK;
+/** Kept APKs: at most this many, and together at most MAX_APK, so a URL install always still fits in the quota. */
+const KEPT_APKS = 5;
 const validPackage = value => typeof value === "string" && /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/.test(value) && value.length <= 255;
 const validId = value => typeof value === "string" && /^[0-9a-f-]{36}$/.test(value);
 const validSha = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 /**
- * Reuse of the last installed APK.
+ * Reuse of the last installed APKs.
  *
  * Agents often install the same build again, for example to test from a fresh start. Each chunked upload
  * passes through Emuly's server, so a repeat costs the same transfer as the first one. The runner keeps
- * the last APK that installed, named by its SHA-256, in cache/. A create request may send `sha256`. If it
- * matches the kept copy, the operation answers `cached: true` and a hint: `complete` with no chunks
+ * the last KEPT_APKS that installed, named by their SHA-256, in cache/: a test that switches between two builds
+ * then sends each one once. A create request may send `sha256`. If it matches a kept copy, the operation answers `cached: true` and a hint: `complete` with no chunks
  * installs the kept copy. The agent decides: it may still send every chunk, and then nothing changes.
  * `complete` hashes the staged file in both cases, and a declared sha256 must match it.
- * Only one APK is kept, so the cache never holds more than MAX_APK. stagingSpace counts it and drops
- * it first when a new install needs the room.
+ * The cache never holds more than MAX_APK. The least recently used copy goes first, also when a new install
+ * needs the room (stagingSpace) or the disk is low (space).
  */
 const CACHE_HINT = "This APK is already on the phone. Call complete now to install it without sending chunks. Send the chunks only if you need a fresh upload of the file.";
 
@@ -115,37 +117,56 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
     return { ...result, canCancel: ["uploading", "downloading", "validating"].includes(record.stage) };
   };
   const space = async extra => {
-    const info = await statfs(root);
-    if (info.bavail * info.bsize < RESERVE + extra) fail(507, "storage_full", "The phone needs more free disk space before installation.");
+    const low = async () => { const info = await statfs(root); return info.bavail * info.bsize < RESERVE + extra; };
+    // Free one kept APK at a time, so the one this install needs goes last.
+    while (await low()) {
+      const { length } = await keptApks();
+      if (!length) fail(507, "storage_full", "The phone needs more free disk space before installation.");
+      await trimKept(length - 1, Infinity);
+    }
   };
   const cacheDir = join(root, "cache");
   const cached = sha => join(cacheDir, `${sha}.apk`);
-  /** The kept APK, or null. */
-  const keptApk = async () => {
-    try {
-      const name = (await readdir(cacheDir)).find(item => /^[0-9a-f]{64}\.apk$/.test(item));
-      if (!name) return null;
+  /** The kept APKs, last used first. */
+  const keptApks = async () => {
+    let names;
+    try { names = await readdir(cacheDir); }
+    catch (error) { if (error.code === "ENOENT") return []; throw error; }
+    const kept = [];
+    for (const name of names) {
+      if (!/^[0-9a-f]{64}\.apk$/.test(name)) continue;
       const info = await lstat(join(cacheDir, name));
-      return info.isFile() ? { sha256: name.slice(0, 64), size: info.size } : null;
-    } catch (error) { if (error.code === "ENOENT") return null; throw error; }
+      if (info.isFile()) kept.push({ sha256: name.slice(0, 64), size: info.size, usedAt: info.mtimeMs });
+    }
+    return kept.sort((a, b) => b.usedAt - a.usedAt);
   };
-  const dropCache = () => rm(cacheDir, { recursive: true, force: true });
-  /** After a success, keep the staged APK as the one cached copy. A failure here never fails the install. */
+  /** Removes the least recently used copies until at most `count` files and `bytes` are left. Returns the bytes left. */
+  const trimKept = async (count, bytes) => {
+    const kept = await keptApks();
+    let used = kept.reduce((sum, item) => sum + item.size, 0);
+    while (kept.length && (kept.length > count || used > bytes)) {
+      const oldest = kept.pop();
+      await rm(cached(oldest.sha256), { force: true });
+      used -= oldest.size;
+    }
+    return used;
+  };
+  /** After a success, keep the staged APK. The file time is its last use. A failure here never fails the install. */
   const keep = async record => {
     if (!validSha(record.sha256)) return;
     try {
-      await dropCache();
-      await mkdir(cacheDir, { mode: 0o700 });
-      await rename(file(record.id), cached(record.sha256));
+      await mkdir(cacheDir, { recursive: true, mode: 0o700 });
+      const target = cached(record.sha256);
+      // Remove an older copy first: a cached install staged a hard link to it, and rename does nothing between two links.
+      await rm(target, { force: true });
+      await rename(file(record.id), target);
+      const now = new Date();
+      await utimes(target, now, now);
+      await trimKept(KEPT_APKS, MAX_APK);
     } catch (error) { console.error(`apk-cache-failed: ${String(error?.message ?? error).slice(0, 200)}`); }
   };
   const stagingSpace = async extra => {
-    let used = 0;
-    const kept = await keptApk();
-    if (kept) {
-      if (kept.size + extra > STAGING_QUOTA) await dropCache();
-      else used += kept.size;
-    }
+    let used = await trimKept(KEPT_APKS, STAGING_QUOTA - extra);
     for (const item of await readdir(root, { withFileTypes: true })) {
       if (!item.isDirectory() || !validId(item.name)) continue;
       try { used += (await lstat(file(item.name))).size; }
@@ -318,6 +339,9 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
       if (active) throw Object.assign(new AppError(409, "operation_active", "Another installation is active. Refresh its status first."), { active: view(active) });
       if ([...records.values()].filter(item => Date.now() - Date.parse(item.createdAt) < 60_000).length >= 6)
         fail(429, "rate_limit", "Too many installation requests. Try again in a minute.");
+      /** The kept copy of this APK. It counts as used now, so the checks below remove it last. */
+      const keptCopy = async () => (await keptApks()).some(kept => kept.sha256 === declaredSha && kept.size === input.totalBytes);
+      if (declaredSha && await keptCopy()) { const now = new Date(); await utimes(cached(declaredSha), now, now); }
       await space(input.source === "upload" ? input.totalBytes : MAX_APK);
       await stagingSpace(input.source === "upload" ? input.totalBytes : MAX_APK);
       const record = { id: randomUUID(), key: input.key, fingerprint, source: input.source,
@@ -326,8 +350,7 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
         totalBytes: input.source === "upload" ? input.totalBytes : null, chunks: [], createdAt: new Date().toISOString() };
       if (declaredSha) {
         record.declaredSha = declaredSha;
-        const kept = await keptApk();
-        if (kept?.sha256 === declaredSha && kept.size === input.totalBytes) Object.assign(record, { cached: true, hint: CACHE_HINT });
+        if (await keptCopy()) Object.assign(record, { cached: true, hint: CACHE_HINT });
       }
       await mkdir(dir(record.id), { mode: 0o700 });
       await writeFile(file(record.id), "", { mode: 0o600, flag: "wx" });
@@ -383,7 +406,13 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
         await rm(target, { force: true });
         try { await link(cached(record.declaredSha), target); }
         catch (error) {
-          if (error.code === "ENOENT") { delete record.cached; delete record.hint; await save(record); fail(409, "cache_missing", "The kept APK is gone. Send the chunks."); }
+          if (error.code === "ENOENT") {
+            // content() opens an existing file. Restore the empty staging file removed before link().
+            await writeFile(target, "", { mode: 0o600, flag: "wx" });
+            delete record.cached; delete record.hint;
+            await save(record);
+            fail(409, "cache_missing", "The kept APK is gone. Send the chunks.");
+          }
           await copyFile(cached(record.declaredSha), target);
         }
         record.bytesReceived = record.totalBytes;
