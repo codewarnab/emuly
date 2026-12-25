@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "@libsql/client";
-import { addRelayBytes, relayAllowance, relayBytesToday, relayDailyLimit, RELAY_DAILY_BYTES } from "./relay-quota.ts";
+import { addRelayBytes, relayAllowance, relayBytesToday, relayDailyLimit, relayUploads, RELAY_DAILY_BYTES } from "./relay-quota.ts";
 
 async function db() {
   const client = createClient({ url: ":memory:" });
@@ -49,4 +49,17 @@ test("allowance is 500 MB a day, shared by the user, and resets at UTC midnight"
 test("EMULY_RELAY_DAILY_MB changes the limit only when it is a positive whole number", () => {
   assert.equal(relayDailyLimit("1024"), 1024 * 1024 * 1024);
   for (const bad of [undefined, "", "0", "-5", "1.5", "abc"]) assert.equal(relayDailyLimit(bad), RELAY_DAILY_BYTES);
+});
+
+test("relayUploads counts only this user's relay installs of this UTC day", async () => {
+  const client = await db();
+  await client.execute("CREATE TABLE events (user_id INTEGER, kind TEXT, ts TEXT, meta TEXT)");
+  const add = (user: number, ts: string, meta: string | null) => client.execute({ sql: "INSERT INTO events VALUES (?, 'action', ?, ?)", args: [user, ts, meta] });
+  await add(1, "2026-12-13T00:00:00.000Z", '{"path":"relay"}');
+  await add(1, "2026-12-13T11:00:00.000Z", '{"path":"relay"}');
+  await add(1, "2026-12-12T23:59:59.999Z", '{"path":"relay"}');
+  await add(2, "2026-12-13T11:00:00.000Z", '{"path":"relay"}');
+  await add(1, "2026-12-13T11:00:00.000Z", '{"path":"direct","unasked_direct":true}');
+  for (const meta of ['{"path":"direct"}', '{"path":"cached"}', null, "not json"]) await add(1, "2026-12-13T11:00:00.000Z", meta);
+  assert.deepEqual(await relayUploads(client, 1, day), { used: 3, limit: 10, resetsAt: "2026-12-14T00:00:00.000Z" });
 });

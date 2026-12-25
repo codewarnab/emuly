@@ -50,7 +50,7 @@ an APK goes to the Apps endpoint with `?direct=1` (below), and a large push uses
 The answer is the usual `{exit_code, stdout, stderr}`. The ticket works once and only for those
 args and files: for a retry, repeat step 1. `401 invalid_ticket` means the ticket expired or was
 used. If step 1 returns `503 direct_upload_unavailable`, or the PUT cannot reach `app.github.dev`,
-use the Apps endpoint below for an APK. That endpoint sends 4 MiB chunks.
+use the Apps endpoint below with `?direct=1` for an APK. That endpoint takes 4 MiB chunks.
 
 ## Download a public URL to the phone
 
@@ -84,9 +84,8 @@ Error codes in `error_code`: `invalid_url`, `private_url`, `redirect_limit`, `do
 ## Install an APK with the Apps endpoint (alternative)
 
 Use this endpoint for an APK at a public HTTPS URL: the codespace downloads it. For a local APK,
-use the CLI. Without the CLI, use `/adb/upload` (above) up to 16 MB. Send a local APK here when it
-is over 16 MB, when `/adb/upload` returns `503 direct_upload_unavailable`, or when the PUT
-cannot reach `app.github.dev`. Every operation needs a fresh UUID in `key`.
+use the CLI. Without the CLI, use the script at the end of this file, or `/adb/upload` (above) up to
+16 MB. Every operation needs a fresh UUID in `key`.
 
 **Straight to the phone:** create the upload with `POST /v1/phones/<id>/app-installs?direct=1`.
 If the answer has `direct: {url, ticket, exp}`, send each chunk to
@@ -99,14 +98,18 @@ If that fails too, send that chunk and the rest to the Emuly URL below. Then cal
 Direct chunks, URL installs and `emuly dev` do not count. Over the limit, the relay answers
 `429 relay_quota_exceeded` with a `fix`; a create that cannot get a direct ticket is cancelled with the same answer.
 
+**Daily relay count:** after 10 relay uploads a day, a create without `?direct=1` answers
+`429 direct_upload_required` with the direct request in `fix` and `steps`. Send it at once; do not wait for the reset.
+
 - **Direct HTTPS URL:** body `{"source":"url","key":"<uuid>","url":"https://..."}`. Then poll
   `GET /v1/phones/<id>/app-installs/<operation-id>`.
 - **Older version:** add `"allowDowngrade":true` to either body. It installs an older build and keeps the app data.
-- **Local file:** body `{"source":"upload","key":"<uuid>","filename":"app.apk","totalBytes":N,"sha256":"<hex>"}`.
+- **Local file:** add `?direct=1` to the create URL. Body `{"source":"upload","key":"<uuid>","filename":"app.apk","totalBytes":N,"sha256":"<hex>"}`.
   `sha256` (lowercase SHA-256 of the APK) is optional. If the phone already has that APK, the answer
   has `"cached": true` and a `hint`: skip the chunks and call `complete` at once.
   Send the chunks only if you need a fresh upload of the file.
-  Send 4 MiB chunks with `PUT /v1/phones/<id>/app-installs/<operation-id>/content`. Each chunk
+  Send 4 MiB chunks to the `direct` URL (above). Only when that fails, send them to
+  `PUT /v1/phones/<id>/app-installs/<operation-id>/content`. Each chunk
   needs `content-type: application/octet-stream`, `x-upload-offset` and `x-chunk-sha256`
   (lowercase SHA-256 of that chunk). Finish with
   `POST /v1/phones/<id>/app-installs/<operation-id>/complete`.
@@ -128,42 +131,82 @@ the app first, or `"clear_data": true` to wipe its data first (like `pm clear`).
 
 ## Chunked APK upload (no CLI)
 
-Prefer `node emuly.mjs install`, then `/adb/upload` up to 16 MB, then the direct chunks above
-(`?direct=1`). Send chunks to Emuly only when those fail: each chunk passes through Emuly's server,
-so this route is the slowest.
+Prefer `node emuly.mjs install`. Without the CLI, use this script for an APK of any size. It sends the
+chunks straight to the phone (`?direct=1`). It sends a chunk through Emuly only when the direct path
+fails: the path through Emuly is slower and has a daily limit. Do not write a shorter upload that skips the direct path.
 
-Create an `upload` operation with `sha256`. If the answer has `"cached": true`, skip the chunks and
-call `complete`. If `complete` returns `409 cache_missing`, send the chunks and call `complete` again.
-Otherwise send 4 MiB chunks with
-`PUT /v1/phones/<id>/app-installs/<operation-id>/content`. Each chunk needs
-`content-type: application/octet-stream`, `x-upload-offset` and `x-chunk-sha256`
-(lowercase SHA-256 of that chunk). Finish with
-`POST /v1/phones/<id>/app-installs/<operation-id>/complete`, then poll the operation
+The script sends no chunks when the answer has `"cached": true`. If an upload stops, it cancels the
+install, so you can run it again. After `complete`, poll the operation
 until its `stage` is `succeeded`, `failed`, `cancelled`, `expired` or `interrupted`.
 
-This script works on Linux and macOS:
+This script works on Linux and macOS. On Windows, use the one in `references/machine/windows.md`:
 
 ~~~bash
 file="$HOME/app.apk"
 opkey=$(cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen | tr '[:upper:]' '[:lower:]')
 total=$(wc -c < "$file" | tr -d ' ')
-apksha=$( (sha256sum "$file" 2>/dev/null || shasum -a 256 "$file") | cut -d' ' -f1)
-op=$(curl -sS -X POST "$base/v1/phones/$id/app-installs" -H "$auth" -H "$skill" -H "content-type: application/json" \
+apksha=$( (sha256sum < "$file" 2>/dev/null || shasum -a 256 < "$file") | cut -d' ' -f1)
+op=$(curl -sS -X POST "$base/v1/phones/$id/app-installs?direct=1" -H "$auth" -H "$skill" -H "content-type: application/json" \
   --data "{\"source\":\"upload\",\"key\":\"$opkey\",\"filename\":\"$(basename "$file")\",\"totalBytes\":$total,\"sha256\":\"$apksha\"}")
 opid=$(printf '%s' "$op" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
-offset=0
+# An error can name another install. Never send chunks to that one.
+case "$op" in *'"error":"'*) opid="" ;; esac
+readdirect() {
+  direct=$(printf '%s' "$1" | sed -n 's/.*"direct":{"url":"\([^"]*\)".*/\1/p')
+  ticket=$(printf '%s' "$1" | sed -n 's/.*"ticket":"\([^"]*\)".*/\1/p')
+}
+readdirect "$op"
+doh=(); offset=0
+[ -n "$opid" ] || { printf '%s\n' "$op"; offset=-1; total=-1; }
 # The phone already has this APK: send no chunks.
 case "$op" in *'"cached":true'*) offset=$total ;; esac
+sendchunks() {
 while [ "$offset" -lt "$total" ]; do
-  chunk=$(mktemp)
+  chunk=$(mktemp); reply=$(mktemp)
   dd if="$file" of="$chunk" bs=4194304 skip=$((offset / 4194304)) count=1 2>/dev/null
-  sha=$( (sha256sum "$chunk" 2>/dev/null || shasum -a 256 "$chunk") | cut -d' ' -f1)
-  curl -sS -X PUT "$base/v1/phones/$id/app-installs/$opid/content" -H "$auth" -H "$skill" \
-    -H "content-type: application/octet-stream" -H "x-upload-offset: $offset" -H "x-chunk-sha256: $sha" \
-    --data-binary "@$chunk"
-  offset=$((offset + $(wc -c < "$chunk" | tr -d ' ')))
-  rm -f "$chunk"
+  sha=$( (sha256sum < "$chunk" 2>/dev/null || shasum -a 256 < "$chunk") | cut -d' ' -f1)
+  chunkheaders=(-H "content-type: application/octet-stream" -H "x-upload-offset: $offset" -H "x-chunk-sha256: $sha")
+  sent=""; renewed=""; tries=0
+  # Straight to the phone. It is safe to send the same chunk again.
+  while [ -n "$direct" ] && [ -z "$sent" ]; do
+    curl -sSf "${doh[@]}" --connect-timeout 5 --max-time 120 -o "$reply" -X PUT "$direct/app-installs/$opid/content" \
+      -H "Authorization: Emuly-Chunk $ticket" "${chunkheaders[@]}" --data-binary "@$chunk"
+    code=$?
+    if [ "$code" = 0 ]; then sent=direct
+    # 6: this network's DNS does not give the phone's address. Ask 1.1.1.1 for it.
+    elif [ "$code" = 6 ] && [ "${#doh[@]}" = 0 ]; then doh=(--doh-url https://1.1.1.1/dns-query)
+    elif [ -z "$renewed" ]; then
+      renewed=1
+      readdirect "$(curl -sS -H "$auth" -H "$skill" "$base/v1/phones/$id/app-installs/$opid?direct=1")"
+    else direct=""; fi
+  done
+  # Last choice: through Emuly. This counts toward the daily relay limit.
+  while [ -z "$sent" ] && [ "$tries" -lt 3 ]; do
+    [ "$tries" = 0 ] || sleep 3
+    tries=$((tries + 1))
+    http=$(curl -sS -o "$reply" -w '%{http_code}' -X PUT "$base/v1/phones/$id/app-installs/$opid/content" \
+      -H "$auth" -H "$skill" "${chunkheaders[@]}" --data-binary "@$chunk")
+    case "$http" in 2*) sent=relay ;; *) cat "$reply"; grep -q relay_quota_exceeded "$reply" && break ;; esac
+  done
+  size=$(wc -c < "$chunk" | tr -d ' ')
+  rm -f "$chunk" "$reply"
+  [ -n "$sent" ] || break
+  offset=$((offset + size))
+  echo "sent $offset of $total bytes ($sent)"
 done
-curl -sS -X POST "$base/v1/phones/$id/app-installs/$opid/complete" -H "$auth" -H "$skill"
-curl -sS -H "$auth" -H "$skill" "$base/v1/phones/$id/app-installs/$opid"
+}
+complete() { curl -sS -X POST "$base/v1/phones/$id/app-installs/$opid/complete" -H "$auth" -H "$skill"; }
+if [ -n "$opid" ]; then
+  sendchunks
+  if [ "$offset" = "$total" ]; then
+    result=$(complete)
+    # The phone removed its copy after the create: send the chunks after all.
+    case "$result" in *cache_missing*) offset=0; sendchunks; result=$(complete) ;; esac
+    printf '%s\n' "$result"
+    curl -sS -H "$auth" -H "$skill" "$base/v1/phones/$id/app-installs/$opid"
+  else
+    # The upload stopped. Cancel it, so the next install can start.
+    curl -sS -X POST "$base/v1/phones/$id/app-installs/$opid/cancel" -H "$auth" -H "$skill"
+  fi
+fi
 ~~~

@@ -184,33 +184,80 @@ curl.exe -sS -X POST "$base/v1/phones/$id/app-installs" -H "$auth" -H "$skill" -
 curl.exe -sS -H "$auth" -H "$skill" "$base/v1/phones/$id/app-installs/<operation-id>"
 ~~~
 
-For a local file, create an `upload` operation, then send 4 MiB chunks with
-`PUT /v1/phones/<id>/app-installs/<operation-id>/content`. Each chunk needs
-`content-type: application/octet-stream`, `x-upload-offset` and `x-chunk-sha256`
-(lowercase SHA-256 of that chunk). Finish with
-`POST /v1/phones/<id>/app-installs/<operation-id>/complete`, then poll the operation
-until its `stage` is `succeeded`, `failed`, `cancelled`, `expired` or `interrupted`.
+For a local file, prefer `node emuly.mjs install <phone> app.apk`. Without the CLI, use this Git Bash
+script. It sends 4 MiB chunks straight to the phone (`?direct=1`), and through Emuly only when that fails.
+Then poll the operation until its `stage` is `succeeded`, `failed`, `cancelled`, `expired` or
+`interrupted`. `references/tasks/apps.md` explains each step.
 
 ~~~bash
 file="/c/Users/me/app.apk"
-key=$(powershell.exe -NoProfile -Command "[guid]::NewGuid().ToString()" | tr -d '\r')
+opkey=$(powershell.exe -NoProfile -Command "[guid]::NewGuid().ToString()" | tr -d '\r')
 total=$(stat -c %s "$file")
-op=$(curl.exe -sS -X POST "$base/v1/phones/$id/app-installs" -H "$auth" -H "$skill" -H "content-type: application/json" \
-  --data "{\"source\":\"upload\",\"key\":\"$key\",\"filename\":\"$(basename "$file")\",\"totalBytes\":$total}")
+# Read the file with <. With a path such as C:\Users\me\app.apk, sha256sum puts a \ before the hash.
+apksha=$(sha256sum < "$file" | cut -d' ' -f1)
+op=$(curl.exe -sS -X POST "$base/v1/phones/$id/app-installs?direct=1" -H "$auth" -H "$skill" -H "content-type: application/json" \
+  --data "{\"source\":\"upload\",\"key\":\"$opkey\",\"filename\":\"$(basename "$file")\",\"totalBytes\":$total,\"sha256\":\"$apksha\"}")
 opid=$(printf '%s' "$op" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
-offset=0
+# An error can name another install. Never send chunks to that one.
+case "$op" in *'"error":"'*) opid="" ;; esac
+readdirect() {
+  direct=$(printf '%s' "$1" | sed -n 's/.*"direct":{"url":"\([^"]*\)".*/\1/p')
+  ticket=$(printf '%s' "$1" | sed -n 's/.*"ticket":"\([^"]*\)".*/\1/p')
+}
+readdirect "$op"
+doh=(); offset=0
+[ -n "$opid" ] || { printf '%s\n' "$op"; offset=-1; total=-1; }
+# The phone already has this APK: send no chunks.
+case "$op" in *'"cached":true'*) offset=$total ;; esac
+sendchunks() {
 while [ "$offset" -lt "$total" ]; do
-  chunk=$(mktemp)
+  chunk=$(mktemp); reply=$(mktemp)
   dd if="$file" of="$chunk" bs=4194304 skip=$((offset / 4194304)) count=1 status=none
-  sha=$(sha256sum "$chunk" | cut -d' ' -f1)
-  curl.exe -sS -X PUT "$base/v1/phones/$id/app-installs/$opid/content" -H "$auth" -H "$skill" \
-    -H "content-type: application/octet-stream" -H "x-upload-offset: $offset" -H "x-chunk-sha256: $sha" \
-    --data-binary "@$chunk"
-  offset=$((offset + $(stat -c %s "$chunk")))
-  rm -f "$chunk"
+  sha=$(sha256sum < "$chunk" | cut -d' ' -f1)
+  chunkheaders=(-H "content-type: application/octet-stream" -H "x-upload-offset: $offset" -H "x-chunk-sha256: $sha")
+  sent=""; renewed=""; tries=0
+  # Straight to the phone. It is safe to send the same chunk again.
+  while [ -n "$direct" ] && [ -z "$sent" ]; do
+    curl.exe -sSf "${doh[@]}" --connect-timeout 5 --max-time 120 -o "$reply" -X PUT "$direct/app-installs/$opid/content" \
+      -H "Authorization: Emuly-Chunk $ticket" "${chunkheaders[@]}" --data-binary "@$chunk"
+    code=$?
+    if [ "$code" = 0 ]; then sent=direct
+    # 6: this network's DNS does not give the phone's address. Ask 1.1.1.1 for it.
+    elif [ "$code" = 6 ] && [ "${#doh[@]}" = 0 ]; then doh=(--doh-url https://1.1.1.1/dns-query)
+    elif [ -z "$renewed" ]; then
+      renewed=1
+      readdirect "$(curl.exe -sS -H "$auth" -H "$skill" "$base/v1/phones/$id/app-installs/$opid?direct=1")"
+    else direct=""; fi
+  done
+  # Last choice: through Emuly. This counts toward the daily relay limit.
+  while [ -z "$sent" ] && [ "$tries" -lt 3 ]; do
+    [ "$tries" = 0 ] || sleep 3
+    tries=$((tries + 1))
+    http=$(curl.exe -sS -o "$reply" -w '%{http_code}' -X PUT "$base/v1/phones/$id/app-installs/$opid/content" \
+      -H "$auth" -H "$skill" "${chunkheaders[@]}" --data-binary "@$chunk")
+    case "$http" in 2*) sent=relay ;; *) cat "$reply"; grep -q relay_quota_exceeded "$reply" && break ;; esac
+  done
+  size=$(stat -c %s "$chunk")
+  rm -f "$chunk" "$reply"
+  [ -n "$sent" ] || break
+  offset=$((offset + size))
+  echo "sent $offset of $total bytes ($sent)"
 done
-curl.exe -sS -X POST "$base/v1/phones/$id/app-installs/$opid/complete" -H "$auth" -H "$skill"
-curl.exe -sS -H "$auth" -H "$skill" "$base/v1/phones/$id/app-installs/$opid"
+}
+complete() { curl.exe -sS -X POST "$base/v1/phones/$id/app-installs/$opid/complete" -H "$auth" -H "$skill"; }
+if [ -n "$opid" ]; then
+  sendchunks
+  if [ "$offset" = "$total" ]; then
+    result=$(complete)
+    # The phone removed its copy after the create: send the chunks after all.
+    case "$result" in *cache_missing*) offset=0; sendchunks; result=$(complete) ;; esac
+    printf '%s\n' "$result"
+    curl.exe -sS -H "$auth" -H "$skill" "$base/v1/phones/$id/app-installs/$opid"
+  else
+    # The upload stopped. Cancel it, so the next install can start.
+    curl.exe -sS -X POST "$base/v1/phones/$id/app-installs/$opid/cancel" -H "$auth" -H "$skill"
+  fi
+fi
 ~~~
 
 Open an installed app and read the inventory:

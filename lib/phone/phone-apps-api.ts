@@ -8,7 +8,8 @@ import { APK_CHUNK_BYTES, APK_MAX_BYTES, installFinished } from "./phone-apps-co
 import type { AppsPath, AppsRequest } from "./phone-link.ts";
 import type { sharedAppAdmission } from "./app-admission.ts";
 import { readAgentNote } from "./agent-note.ts";
-import { DIRECT_DEFAULT_BYTES, relayQuotaBody, type RelayAllowance } from "./relay-quota.ts";
+import { cleanHash } from "./clean-hash.ts";
+import { DIRECT_DEFAULT_BYTES, directRequiredBody, relayQuotaBody, type RelayAllowance, type RelayUploads } from "./relay-quota.ts";
 import { PhoneResponseError, parseAppsResponse, parseFileFetch, parseFileFetches, parsePhoneError, parseRunnerUpdate, readPhoneResponse } from "./phone-response.ts";
 
 type Phone = { state: string; android_state: string; codespace_name?: string | null };
@@ -33,9 +34,6 @@ function uuidKey(value: unknown): string {
   if (!/^[0-9a-f-]{36}$/.test(key)) bad(400, "key must be a UUID.", { field: "key" });
   return key;
 }
-
-/** PowerShell's Get-FileHash prints uppercase. One form here, because the runner compares hashes as text. */
-const lowerHash = (value: unknown): unknown => typeof value === "string" ? value.toLowerCase() : value;
 
 /** A body that works for one POST route. The key is new each time, so a copied example never meets an old job. */
 function exampleBody(route: string, source: unknown): Record<string, unknown> | undefined {
@@ -72,7 +70,7 @@ async function readBounded(request: Request, limit: number) {
  */
 function fileFetchInput(input: unknown): Record<string, unknown> & { host: string } {
   if (!input || typeof input !== "object" || Array.isArray(input)) bad(400, "Send JSON {key, url, dest}.");
-  const value: Record<string, unknown> = { ...input, sha256: lowerHash((input as Record<string, unknown>).sha256) };
+  const value: Record<string, unknown> = { ...input, sha256: cleanHash((input as Record<string, unknown>).sha256) };
   const key = uuidKey(value.key);
   if (typeof value.url !== "string" || value.url.length > 4096) bad(400, "Enter a direct HTTPS download URL.", { field: "url" });
   let url: URL;
@@ -89,7 +87,9 @@ function fileFetchInput(input: unknown): Record<string, unknown> & { host: strin
 }
 
 /** The daily relay limit (lib/phone/relay-quota.ts). Without it, the relay has no byte limit (tests, self-host). */
-export type RelayQuota = { allowance: (userId: number) => Promise<RelayAllowance>; add: (userId: number, bytes: number) => Promise<unknown> };
+export type RelayQuota = { allowance: (userId: number) => Promise<RelayAllowance>; add: (userId: number, bytes: number) => Promise<unknown>;
+  /** Relay installs started today. Without it, their number has no limit. */
+  uploads?: (userId: number) => Promise<RelayUploads | undefined> };
 /** One row in the phone's activity log for an install start or a relay limit hit. */
 export type InstallLog = (entry: { userId: number; phoneId: string; message: string; meta: Record<string, unknown> }) => Promise<void>;
 
@@ -162,7 +162,7 @@ export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmissi
         if ((global.__appTransfers ?? 0) >= 6) bad(429, "Uploads are busy. Retry this chunk shortly.");
         global.__appTransfers = (global.__appTransfers ?? 0) + 1; transfer = true;
         options.offset = Number(request.headers.get("x-upload-offset"));
-        options.digest = (request.headers.get("x-chunk-sha256") ?? "").toLowerCase();
+        options.digest = String(cleanHash(request.headers.get("x-chunk-sha256") ?? ""));
         if (!/^\d+$/.test(request.headers.get("x-upload-offset") ?? "") || !Number.isSafeInteger(options.offset) || !/^[a-f0-9]{64}$/.test(options.digest)) bad(400, "Invalid upload offset or digest.");
         // Only relay APK chunks count against the daily limit. Refuse before reading, so Vercel takes no more bytes.
         const allowance = await relay?.allowance(identity.id);
@@ -199,7 +199,7 @@ export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmissi
         } else {
           if (!["url", "upload"].includes(input.source)) bad(400, "source must be url or upload.", { field: "source", allowed: ["url", "upload"] });
           input.key = uuidKey(input.key);
-          input.sha256 = lowerHash(input.sha256);
+          input.sha256 = cleanHash(input.sha256);
           if (input.source === "upload" && (!Number.isSafeInteger(input.totalBytes) || input.totalBytes < 1 || input.totalBytes > APK_MAX_BYTES)) {
             bad(400, "totalBytes must be the APK size in bytes, up to 1 GiB.", { field: "totalBytes" });
           }
@@ -274,10 +274,14 @@ export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmissi
       // that never heard of the flag then skip the relay. The extra `direct` field is harmless to a client that ignores it.
       const creating = route === "app-installs" && request.method === "POST" && options.json?.source === "upload";
       const totalBytes = creating ? Number(options.json!.totalBytes) : 0;
-      const createAllowance = creating && relay ? await relay.allowance(identity.id) : undefined;
       const askedDirect = new URL(request.url).searchParams.get("direct") === "1";
+      // An agent that did not ask for ?direct=1 may ignore the ticket and fill the relay.
+      const mayIgnoreTicket = identity.authKind === "agent" && !askedDirect;
+      const [createAllowance, uploads] = creating && response.ok && relay
+        ? await Promise.all([relay.allowance(identity.id), mayIgnoreTicket ? relay.uploads?.(identity.id) : undefined]) : [];
+      const tooManyUploads = uploads !== undefined && uploads.used >= uploads.limit;
       const agentDirect = identity.authKind === "agent" && !request.headers.get("origin") && (askedDirect
-        || totalBytes > DIRECT_DEFAULT_BYTES || (createAllowance !== undefined && totalBytes > createAllowance.left));
+        || totalBytes > DIRECT_DEFAULT_BYTES || (createAllowance !== undefined && totalBytes > createAllowance.left) || tooManyUploads);
       const origin = request.headers.get("origin") && !crossOrigin(request, identity.authKind) ? request.headers.get("origin")
         : request.method === "GET" && request.headers.get("sec-fetch-site") === "same-origin" ? new URL(request.url).origin
         : agentDirect ? "" : null;
@@ -290,17 +294,29 @@ export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmissi
       if (response.ok && route === "app-installs" && request.method === "POST" && "id" in payload) {
         const cached = "cached" in payload && payload.cached === true;
         // Over the limit with no direct ticket: cancel now, so the client sends no chunk that the relay would refuse.
-        // An agent that did not ask for ?direct=1 may ignore the ticket and fill the relay, so it is refused too.
-        const mayIgnoreTicket = identity.authKind === "agent" && !askedDirect;
         if (createAllowance && (!ticket || mayIgnoreTicket) && !cached && totalBytes > createAllowance.left) {
           try { await runner(identity.id, id, `/app-installs/${String(payload.id)}/cancel`, { method: "POST", signal: request.signal }); } catch {}
           await release();
           return await quotaReply(identity.id, id, createAllowance, Boolean(direct && stored.codespace_name));
         }
+        // After RELAY_DAILY_UPLOADS, an agent must ask for direct. Only when a ticket is possible: a phone that takes no
+        // direct chunks keeps the relay. A client that asks and then fails (a blocked network) keeps the relay too.
+        // Bytes on the phone mean a repeated create of an upload that runs: let it finish. A failed cancel lets it go on
+        // too, because the direct request in the answer would only meet that open install.
+        const started = "bytesReceived" in payload && Number(payload.bytesReceived) > 0;
+        if (uploads && tooManyUploads && ticket && !cached && !started
+          && await runner(identity.id, id, `/app-installs/${String(payload.id)}/cancel`, { method: "POST", signal: request.signal }).then(reply => reply.ok, () => false)) {
+          await release();
+          await safeLog({ userId: identity.id, phoneId: id, message: "Relay upload count reached: APK upload refused, a direct upload still works",
+            meta: { uploads_today: uploads.used, upload_limit: uploads.limit } });
+          // No Retry-After: a client must not sleep until midnight when the direct upload works now.
+          return Response.json(directRequiredBody(id, uploads, { ...options.json, key: randomUUID() },
+            Boolean(request.headers.get("x-emuly-client")?.startsWith("cli"))), { status: 429, headers });
+        }
         const path = options.json?.source === "url" ? "url" : cached ? "cached" : ticket ? "direct" : "relay";
         const name = options.json?.source === "url" ? new URL(String(options.json.url)).hostname : String(options.json?.filename ?? "");
         await safeLog({ userId: identity.id, phoneId: id, message: `APK install started: ${name}${totalBytes ? ` (${Math.ceil(totalBytes / 1048576)} MB)` : ""} via ${path}`,
-          meta: { operation_id: String(payload.id), source: options.json?.source, path, total_bytes: totalBytes || null } });
+          meta: { operation_id: String(payload.id), source: options.json?.source, path, total_bytes: totalBytes || null, ...(path === "direct" && mayIgnoreTicket ? { unasked_direct: true } : {}) } });
       }
       return Response.json(ticket ? { ...payload, direct: ticket } : payload,
         { status: response.ok && route === "app-installs" && request.method === "POST" ? 202 : response.status, headers });

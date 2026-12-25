@@ -224,19 +224,22 @@ test("Apps input errors name the field the agent must fix", async () => {
 
 const OP = "11111111-1111-4111-8111-111111111111";
 const MB = 1024 * 1024;
-function relayApi({ left, ticket = false, authKind = "agent" as "agent" | "session" }: { left: number; ticket?: boolean; authKind?: "agent" | "session" }) {
-  const calls: string[] = []; const added: number[] = []; const logs: string[] = [];
+function relayApi({ left, ticket = false, authKind = "agent" as "agent" | "session", uploads = 0, cached = false, bytesReceived = 0, cancelStatus = 200, released = [] as string[] }: { left: number; bytesReceived?: number; cancelStatus?: number; released?: string[]; uploads?: number; cached?: boolean; ticket?: boolean; authKind?: "agent" | "session" }) {
+  const calls: string[] = []; const added: number[] = []; const logs: string[] = []; const metas: Record<string, unknown>[] = [];
   const allowance = { used: 500 * MB - left, limit: 500 * MB, left, resetsAt: "2026-12-14T00:00:00.000Z" };
   const api = createPhoneAppsApi({ user: async () => ({ id: 7, authKind, agentKeyId: 1 }),
     phone: () => ({ state: "running", android_state: "ready", codespace_name: "cs" }),
     runner: async (_user, _id, path, options) => {
       calls.push(`${options.method} ${path}`);
-      return Response.json({ id: OP, source: "upload", filename: "app.apk", stage: "uploading", bytesReceived: 0, totalBytes: 100 * MB, canCancel: true });
+      if (path.endsWith("/cancel") && cancelStatus !== 200) return Response.json({ error: "x", errorCode: "unavailable" }, { status: cancelStatus });
+      return Response.json({ id: OP, source: "upload", filename: "app.apk", stage: "uploading", bytesReceived, totalBytes: 100 * MB, canCancel: true, ...(cached ? { cached } : {}) });
     },
     direct: async () => ticket ? { url: "https://cs-8000.app.github.dev", ticket: "t", exp: Date.now() + 600_000 } : undefined,
-    relay: { allowance: async () => allowance, add: async (_user, bytes) => { added.push(bytes); } },
-    log: async entry => { logs.push(entry.message); } });
-  return { api, calls, added, logs };
+    relay: { allowance: async () => allowance, add: async (_user, bytes) => { added.push(bytes); },
+      uploads: async () => ({ used: uploads, limit: 10, resetsAt: "2026-12-14T00:00:00.000Z" }) },
+    sharedAdmission: { current: async () => undefined, claim: async () => true, release: async (_user: number, _phone: string, key: string) => { released.push(key); } },
+    log: async entry => { logs.push(entry.message); metas.push(entry.meta); } });
+  return { api, calls, added, logs, metas };
 }
 const create = (totalBytes: number, query = "") => new Request(`https://emuly.test/v1/phones/one/app-installs${query}`, { method: "POST",
   headers: { "content-type": "application/json" }, body: JSON.stringify({ source: "upload", key: OP, filename: "app.apk", totalBytes }) });
@@ -263,6 +266,17 @@ test("uppercase SHA-256 values (Get-FileHash in PowerShell) reach the runner in 
   await api(new Request("https://emuly.test/upload", { method: "PUT", body: "abc", headers: { origin: "https://emuly.test", "content-type": "application/octet-stream",
     "x-upload-offset": "0", "x-chunk-sha256": sha256 } }), "one", ["app-installs", key, "content"]);
   assert.deepEqual(seen, Array(3).fill(sha256.toLowerCase()));
+});
+
+test("a hash with the backslash that sha256sum adds for a Windows path is accepted", async () => {
+  const seen: unknown[] = [];
+  const api = createPhoneAppsApi({ user: async () => ({ id: 76 }), phone: () => ({ state: "running", android_state: "ready" }),
+    runner: async (_user, _id, _path, options) => { seen.push(options.json?.sha256 ?? options.digest); return Response.json({ error: "x", errorCode: "not_found" }, { status: 404 }); } });
+  const key = "11111111-1111-4111-8111-111111111111", sha256 = "ab".repeat(32);
+  await api(request("POST", JSON.stringify({ source: "upload", key, filename: "a.apk", totalBytes: 3, sha256: `\\${sha256}` })), "one", ["app-installs"]);
+  await api(new Request("https://emuly.test/upload", { method: "PUT", body: "abc", headers: { origin: "https://emuly.test", "content-type": "application/octet-stream",
+    "x-upload-offset": "0", "x-chunk-sha256": `\\${sha256}` } }), "one", ["app-installs", key, "content"]);
+  assert.deepEqual(seen, [sha256, sha256]);
 });
 
 test("a refused or lost create never frees the slot of the install that runs on the phone", async () => {
@@ -375,4 +389,54 @@ test("a browser over the bytes left with a direct ticket keeps its upload", asyn
   request.headers.set("origin", "https://emuly.test");
   const response = await api(request, "one", ["app-installs"]);
   assert.equal(response.status, 202);
+});
+
+test("after 10 relay uploads, an agent that does not ask for direct gets the exact direct request, and that request works", async () => {
+  const { api, calls, logs } = relayApi({ left: 400 * MB, ticket: true, uploads: 10 });
+  const response = await api(create(5 * MB), "one", ["app-installs"]);
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("retry-after"), null);
+  const body = await response.json();
+  assert.equal(body.error, "direct_upload_required");
+  assert.equal(body.resets_at, "2026-12-14T00:00:00.000Z");
+  assert.deepEqual(calls, ["POST /app-installs", `POST /app-installs/${OP}/cancel`]);
+  assert.doesNotMatch(logs[0]!, /via/);
+  // The old key names the cancelled install, so the fix must bring a new one.
+  assert.notEqual(body.fix.body.key, OP);
+  const next = await api(new Request(`https://emuly.test${body.fix.path}`, { method: body.fix.method, headers: { "content-type": "application/json" },
+    body: JSON.stringify(body.fix.body) }), "one", ["app-installs"]);
+  assert.equal(next.status, 202);
+  assert.equal((await next.json()).direct.ticket, "t");
+});
+
+test("an old CLI over the count is told to run the command again", async () => {
+  const request = create(5 * MB);
+  request.headers.set("x-emuly-client", "cli/abc1234");
+  const response = await relayApi({ left: 400 * MB, ticket: true, uploads: 10 }).api(request, "one", ["app-installs"]);
+  assert.match((await response.json()).message, /run the same command again/);
+});
+
+test("the relay count does not stop the 10th upload, a phone with no direct path, a cached APK, a browser or ?direct=1", async () => {
+  const status = async (options: Partial<Parameters<typeof relayApi>[0]>, query = "", origin?: string) => {
+    const request = create(5 * MB, query);
+    if (origin) request.headers.set("origin", origin);
+    return (await relayApi({ left: 400 * MB, ticket: true, uploads: 10, ...options }).api(request, "one", ["app-installs"])).status;
+  };
+  assert.equal(await status({ uploads: 9 }), 202);
+  assert.equal(await status({ bytesReceived: 4 * MB }), 202, "a repeated create does not cancel the upload that runs");
+  assert.equal(await status({ cancelStatus: 503 }), 202, "a failed cancel lets the install go on");
+  assert.equal(await status({ ticket: false }), 202);
+  assert.equal(await status({ cached: true }), 202);
+  assert.equal(await status({ authKind: "session" }, "", "https://emuly.test"), 202);
+  assert.equal(await status({}, "?direct=1"), 202);
+});
+
+test("the relay count refusal frees the install slot, and a direct link nobody asked for is marked in the log", async () => {
+  const released: string[] = [];
+  assert.equal((await relayApi({ left: 400 * MB, ticket: true, uploads: 10, released }).api(create(5 * MB), "one", ["app-installs"])).status, 429);
+  assert.deepEqual(released, [OP]);
+  const { api, metas } = relayApi({ left: 400 * MB, ticket: true });
+  await api(create(100 * MB), "one", ["app-installs"]);
+  await api(create(100 * MB, "?direct=1"), "one", ["app-installs"]);
+  assert.deepEqual(metas.map(meta => meta.unasked_direct), [true, undefined]);
 });

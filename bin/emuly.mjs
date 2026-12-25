@@ -1082,7 +1082,8 @@ async function installByChunks(id, path, bytes, allowDowngrade) {
         try {
           const response = await putToPhone(`${direct.url}/app-installs/${operation.id}/content`, { body: chunk,
             headers: { ...headers, authorization: `Emuly-Chunk ${direct.ticket}` }, signal: AbortSignal.timeout(60_000) });
-          if (response.ok) { console.error(`emuly install: sent ${Math.min(offset + APP_CHUNK, bytes.length)} of ${bytes.length} bytes (direct)`); continue; }
+          // A sent chunk allows one new link again: a long upload outlives more than one 10 min ticket.
+          if (response.ok) { refreshed = false; console.error(`emuly install: sent ${Math.min(offset + APP_CHUNK, bytes.length)} of ${bytes.length} bytes (direct)`); continue; }
           console.error(`emuly install: the phone refused a direct chunk (${response.status}). Trying a fresh direct link once, then Emuly.`);
         } catch (error) {
           console.error(`emuly install: the phone's direct URL failed (${error.message}). Trying a fresh direct link once, then Emuly.`);

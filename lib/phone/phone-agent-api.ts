@@ -4,6 +4,7 @@ import "server-only";
 import { bootNoteView } from "./boot-finish.ts";
 import { visibleStorageState } from "./storage-state.ts";
 import { NO_STORE, InputError, bad, errorResponse, inputReply, json, withField } from "../http.ts";
+import { cleanHash } from "./clean-hash.ts";
 import { INLINE_MAX, TALKBACK_ACTIONS, TALKBACK_RATE, talkbackRatePercent } from "../../phone/runner/contracts.mjs";
 import { idleStopAt } from "./idle-stop.ts";
 import { crossOrigin } from "../auth/origin.ts";
@@ -789,11 +790,11 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
           const item = file as Record<string, unknown> | null;
           if (!item || typeof item !== "object" || typeof item.name !== "string" || !item.name || item.name.length > 255
             || !Number.isSafeInteger(item.size) || (item.size as number) < 0
-            || typeof item.sha256 !== "string" || !/^[0-9a-f]{64}$/i.test(item.sha256)) {
+            || typeof item.sha256 !== "string" || !/^\\?[0-9a-f]{64}$/i.test(item.sha256)) {
             bad(400, `files[${index}] needs name, size in bytes, and sha256 as 64 hex characters.`, { field: `files[${index}]` });
           }
           total += item.size as number;
-          return { name: item.name, size: item.size as number, sha256: item.sha256.toLowerCase() };
+          return { name: item.name, size: item.size as number, sha256: String(cleanHash(item.sha256)) };
         });
         if (total > ADB_UPLOAD_MAX_BYTES) {
           return json({ error: "upload_too_large", limit_bytes: ADB_UPLOAD_MAX_BYTES,
@@ -819,7 +820,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
         const issued = await uploadTicket?.(identity.id, id, { args, timeout_s, files });
         if (!issued) {
           return json({ error: "direct_upload_unavailable", limit_bytes: ADB_INLINE_MAX_BYTES,
-            message: `Direct upload is not available for this phone. Send files of at most ${ADB_INLINE_MAX_BYTES / (1024 * 1024)} MB to POST /v1/phones/${id}/adb, or install an APK with POST /v1/phones/${id}/app-installs.` }, 503);
+            message: `Direct upload is not available for this phone. Send files of at most ${ADB_INLINE_MAX_BYTES / (1024 * 1024)} MB to POST /v1/phones/${id}/adb, or install an APK with POST /v1/phones/${id}/app-installs?direct=1.` }, 503);
         }
         // The audit log gets the command when Emuly signs it. The phone runs only these args.
         await record(identity, id, args, 0, note);

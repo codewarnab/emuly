@@ -246,6 +246,10 @@ test("PUT /app-installs/<id>/content stores a browser chunk only with a chunk ti
     assert.equal((await rawRequest(server.port, "PUT", path, headers(expired), Buffer.from("x"))).status, 401);
     assert.equal((await rawRequest(server.port, "PUT", path, { ...headers(good), authorization: "" }, Buffer.from("x"))).status, 401);
 
+    // Windows forms of the same hash: a backslash from Git Bash's sha256sum, uppercase from Get-FileHash.
+    assert.equal((await rawRequest(server.port, "PUT", path, { ...headers(good), "x-chunk-sha256": `\\${digest.toUpperCase()}` }, Buffer.from("x"))).status, 200);
+    assert.equal(seen.pop()!.digest, digest);
+
     // Bad input with a good ticket is refused before the chunk is stored.
     assert.equal((await rawRequest(server.port, "PUT", path, { ...headers(good), "x-chunk-sha256": "nope" }, Buffer.from("x"))).status, 400);
     // An oversize chunk is refused from Content-Length. The socket closes, so the client may see a reset instead of the 413.

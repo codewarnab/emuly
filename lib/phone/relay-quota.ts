@@ -57,6 +57,48 @@ export type RelayAllowance = Awaited<ReturnType<typeof relayAllowance>>;
 export const DIRECT_DEFAULT_BYTES = 16 * 1024 * 1024;
 
 /**
+ * Relay APK installs one user may start each UTC day without asking for a direct link. A few small uploads stay easy;
+ * after this many, an agent must ask for ?direct=1. One user sent the same 7 MB app 69 times in one day (477 MB).
+ */
+export const RELAY_DAILY_UPLOADS = 10;
+export type RelayUploads = { used: number; limit: number; resetsAt: string };
+
+/**
+ * Installs this user started through the relay today, from the activity log (recordPhoneInstall writes `path`).
+ * `unasked_direct` marks a direct link that the agent did not ask for: it may ignore the link and use the relay, so it counts.
+ */
+export async function relayUploads(database: Client, userId: number, now = Date.now()): Promise<RelayUploads> {
+  const row = (await database.execute({ sql: `SELECT count(*) AS n FROM events WHERE user_id = ? AND kind = 'action' AND ts >= ?
+    AND CASE WHEN json_valid(meta) THEN json_extract(meta, '$.path') = 'relay' OR json_extract(meta, '$.unasked_direct') = 1 END`, args: [userId, `${relayDay(now)}T00:00:00.000Z`] })).rows[0];
+  return { used: Number(row?.n ?? 0), limit: RELAY_DAILY_UPLOADS, resetsAt: `${relayDay(now + 86_400_000)}T00:00:00.000Z` };
+}
+
+/**
+ * Pure: the 429 body after RELAY_DAILY_UPLOADS. Each client must understand it with no other page: `message` says what
+ * to do (the CLI prints it), `fix` is the exact next request, and `steps` holds the rest of the direct upload.
+ * The refused install is cancelled, so `fix.body` has a new key: the old key would return the cancelled install.
+ */
+export function directRequiredBody(phoneId: string, uploads: RelayUploads, body: Record<string, unknown>, isCli: boolean) {
+  const path = `/v1/phones/${phoneId}/app-installs`;
+  return {
+    error: "direct_upload_required",
+    message: `You started ${uploads.used} APK uploads through the Emuly relay today. The limit is ${uploads.limit} a day, and it resets at ${uploads.resetsAt}. `
+      + "Do not wait: uploads straight to the phone still work now. "
+      + (isCli ? "This emuly.mjs is old. It updates itself, so run the same command again. If the error comes back, download emuly.mjs again from /v1/cli."
+        : `Send fix (POST ${path}?direct=1), then follow steps. Or run emuly install <phone> app.apk, which does all of this.`),
+    uploads_today: uploads.used, upload_limit: uploads.limit, resets_at: uploads.resetsAt,
+    fix: { method: "POST", path: `${path}?direct=1`, body },
+    steps: [
+      "Send fix. The answer has id and direct: {url, ticket}. If it has cached: true, skip to the last step.",
+      "PUT each 4 MiB chunk to <direct.url>/app-installs/<id>/content with the headers Authorization: Emuly-Chunk <direct.ticket>, "
+        + "Content-Type: application/octet-stream, X-Upload-Offset and X-Chunk-Sha256. Do not send your Emuly key there.",
+      `If a direct chunk fails, GET ${path}/<id>?direct=1 once for a new ticket. If it fails again, PUT the chunks to ${path}/<id>/content.`,
+      `POST ${path}/<id>/complete, then poll GET ${path}/<id>.`,
+    ],
+  };
+}
+
+/**
  * Pure: the 429 body when an upload would pass the daily relay limit. It names the ways that cost the relay
  * nothing, so the agent or the user keeps working: direct chunks, emuly install, emuly dev with local adb, a URL.
  * Only the relay path for APKs stops. adb, screenshots and every other route keep working.

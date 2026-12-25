@@ -65,8 +65,13 @@ The file at `dest` exists. Choose another `dest`, or send `"overwrite": true` on
 ## digest_mismatch
 An upload chunk failed its integrity check. Send the same chunk again.
 
+## direct_upload_required
+The account started 10 APK uploads through the Emuly relay today. Until `resets_at` (00:00 UTC), an upload must ask
+for the direct path. Do not wait, and do not repeat the same request. Send `fix` as it is (it has a new `key`), then
+follow `steps`. The CLI and the script in `references/tasks/apps.md` do this for you.
+
 ## direct_upload_unavailable
-The direct upload route is off for this phone. Use `POST /v1/phones/<id>/app-installs`, or the CLI.
+The direct upload route is off for this phone. Use `POST /v1/phones/<id>/app-installs?direct=1`, or the CLI.
 
 ## download_failed
 The download server gave an error or the download broke. Check that the link is a direct HTTPS file link, then try again once.

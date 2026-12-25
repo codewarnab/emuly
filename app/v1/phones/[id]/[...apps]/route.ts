@@ -8,7 +8,7 @@ import { asyncDb } from "../../../../../lib/data/async-db";
 import { sharedAppAdmission } from "../../../../../lib/phone/app-admission";
 import { withLease } from "../../../../../lib/data/coordination";
 import { recordPhoneAgentAction, recordPhoneInstall } from "../../../../../lib/phone/phone-activity";
-import { addRelayBytes, relayAllowance, relayDailyLimit } from "@/lib/phone/relay-quota";
+import { addRelayBytes, relayAllowance, relayDailyLimit, relayUploads } from "@/lib/phone/relay-quota";
 import { appsRunnerGate } from "@/lib/phone/apps-runner-gate";
 import { withApiUsage } from "@/lib/diagnostics/api-usage-route";
 import { createRunnerCapabilities } from "@/lib/phone/runner-capabilities";
@@ -22,7 +22,11 @@ const handle = createPhoneAppsApi({ user: getUser, phone: findPhone, action: rec
   relay: { allowance: userId => relayAllowance(asyncDb(), userId).catch(error => {
     console.error("[relay-quota] read failed, allowing the upload", error);
     return { used: 0, limit: relayDailyLimit(), left: relayDailyLimit(), resetsAt: new Date(Date.now() + 86_400_000).toISOString() };
-  }), add: (userId, bytes) => addRelayBytes(asyncDb(), userId, bytes) },
+  }), add: (userId, bytes) => addRelayBytes(asyncDb(), userId, bytes),
+  uploads: userId => relayUploads(asyncDb(), userId).catch(error => {
+    console.error("[relay-quota] upload count failed, allowing the upload", error);
+    return undefined;
+  }) },
   // Old runners have no CORS on the direct port, so only a runner with `directChunk` gets a ticket.
   direct: async input => (await capabilities.get(input.userId, input.phoneId)).includes("directChunk") ? directChunks(input) : undefined,
   sharedAdmission: {
