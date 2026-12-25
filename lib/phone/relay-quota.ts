@@ -58,7 +58,7 @@ export const DIRECT_DEFAULT_BYTES = 16 * 1024 * 1024;
 
 /**
  * Relay APK installs one user may start each UTC day without asking for a direct link. A few small uploads stay easy;
- * after this many, an agent must ask for ?direct=1. One user sent the same 7 MB app 69 times in one day (477 MB).
+ * after this many, an agent must ask for ?direct=1.
  */
 export const RELAY_DAILY_UPLOADS = 10;
 export type RelayUploads = { used: number; limit: number; resetsAt: string };
