@@ -347,6 +347,38 @@ test("an unconfirmed creation with no Codespace on GitHub expires and stops bloc
   } finally { await f.close(); }
 });
 
+test("each kind of stop keeps its own reason in the phone and in the diagnostics", async () => {
+  const before = process.env.EMULY_DIAGNOSTICS;
+  process.env.EMULY_DIAGNOSTICS = "1";
+  try {
+    for (const [stop, reason, initiator] of [["stop", "user", "owner"], ["autoStop", "hours_budget", "hours_budget"], ["idleStop", "idle", "idle"]] as const) {
+      const current = space("automatic-owned", "Available");
+      const f = fixture(async url => {
+        const path = new URL(String(url)).pathname;
+        if (path.endsWith("/stop")) { current.state = "ShuttingDown"; return new Response(null, { status: 202 }); }
+        return path === "/user/codespaces" ? Response.json({ codespaces: [current] }) : Response.json(current);
+      });
+      try {
+        f.add("phone-aaaa", 1, current.name);
+        f.database.prepare("UPDATE phones SET state = 'running'").run();
+        await f.service[stop](1, "phone-aaaa");
+        assert.equal(f.database.prepare("SELECT stop_reason FROM phones").get()?.stop_reason, reason);
+        current.state = "Shutdown";
+        await f.service.sync(1);
+        assert.equal(f.database.prepare("SELECT state FROM phones").get()?.state, "stopped");
+        // Diagnostics are written in the background.
+        const reasons = () => f.database.prepare("SELECT to_state, reason FROM diagnostic_states ORDER BY to_state").all().map(row => [row.to_state, row.reason]);
+        const intents = () => f.database.prepare("SELECT record FROM diagnostic_steps WHERE code = 'stop_intent'").all().map(row => JSON.parse(String(row.record)).initiator);
+        for (let i = 0; i < 100 && (reasons().length < 2 || !intents().length); i++) await background(10);
+        assert.deepEqual(reasons(), [["stopped", reason], ["stopping", reason]]);
+        assert.deepEqual(intents(), [initiator]);
+      } finally { await f.close(); }
+    }
+  } finally {
+    if (before === undefined) delete process.env.EMULY_DIAGNOSTICS; else process.env.EMULY_DIAGNOSTICS = before;
+  }
+});
+
 test("a phone deleted while its stop runs stays deleted", async () => {
   const current = space("automatic-owned", "Available");
   let f: ReturnType<typeof fixture>;

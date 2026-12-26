@@ -43,7 +43,8 @@ The current delete UI remains unavailable. Reconciliation emits `phone.deleted`
 when GitHub reports deletion; M4 does not add destructive phone controls.
 GitHub does not distinguish an external manual stop from idle timeout in the
 fields currently read. Those stops use `reason: "github"`. Stops requested through
-Emuly preserve `user`, `hours_budget`, or `retention` until shutdown confirms.
+Emuly preserve `user`, `hours_budget`, `idle` (nobody used the phone for its idle
+time), or `retention` until shutdown confirms.
 
 No real GitHub calls are required for M4 tests. The localhost receiver verifies
 actual raw HTTP signatures and proves that redirects are not followed. Other

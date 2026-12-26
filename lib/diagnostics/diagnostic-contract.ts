@@ -38,7 +38,7 @@ export type Step = {
   count?: number; scheduledAt?: string; visible?: boolean; recentInput?: boolean;
   cause?: "application_stop" | "provider_idle_timeout" | "provider_other" | "unknown";
   confidence?: "confirmed" | "suspected" | "unknown";
-  initiator?: "owner" | "stop_all" | "hours_budget" | "retention";
+  initiator?: "owner" | "stop_all" | "hours_budget" | "idle" | "retention";
   providerState?: "ShuttingDown" | "Shutdown" | "Deleted" | "Failed";
   idleTimeoutMin?: number; evidenceSource?: "configured" | "provider" | "unavailable";
   bytes?: number; consecutiveFailures?: number; sinceSuccessMs?: number; providerActivityAt?: string; presenceLeaseMs?: number;
@@ -47,7 +47,7 @@ const optionalEnums = {
   route: ["forwarded", "tunnel"], disposition: ["installed", "already_present", "unknown"],
   bootMethod: ["confirmed_snapshot", "confirmed_cold", "cli_unspecified", "raw_fallback", "unknown"],
   cause: ["application_stop", "provider_idle_timeout", "provider_other", "unknown"], confidence: ["confirmed", "suspected", "unknown"],
-  initiator: ["owner", "stop_all", "hours_budget", "retention"], providerState: ["ShuttingDown", "Shutdown", "Deleted", "Failed"],
+  initiator: ["owner", "stop_all", "hours_budget", "idle", "retention"], providerState: ["ShuttingDown", "Shutdown", "Deleted", "Failed"],
   evidenceSource: ["configured", "provider", "unavailable"],
 };
 const numericBounds = { sequence: [1, 100000], attempt: [1, 10000], durationMs: [0, 86400000], httpStatus: [100, 599],

@@ -490,7 +490,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
     if (previous.state !== state) {
       // Diagnostics (anonymous): poller.ts and reconcile.ts change state only through apply(), so this counts their changes too.
       const reason: StateReason = state === "error" ? "error" : isKeeping ? "retention"
-        : ["user", "hours_budget", "retention"].includes(previous.stop_reason ?? "") ? previous.stop_reason as StateReason
+        : ["user", "hours_budget", "idle", "retention"].includes(previous.stop_reason ?? "") ? previous.stop_reason as StateReason
         : source === "reconciled" ? (state === "stopped" || state === "stopping" ? "idle" : "provider") : "user";
       states.record({ from: previous.state, to: state, reason, error: state === "error" ? stateErrorOf(detail) : "none", region: codespace.location,
         since: ["booting", "running"].includes(previous.state) ? previous.last_started_at : previous.last_stopped_at });
@@ -558,6 +558,8 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
   }
 
   type Automatic = false | "auto-stop" | "idle stop";
+  /** The saved reason of an automatic stop: nobody used the phone, or the hours budget is nearly gone. */
+  const automaticReason = (automatic: Exclude<Automatic, false>) => automatic === "idle stop" ? "idle" : "hours_budget";
   /** What a start or stop body needs from the shared guard. */
   type ChangeContext = { stored: StoredPhone; operationId: { value: string | undefined }; lock: HeldLease; handOff: () => void };
 
@@ -657,7 +659,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
   function stopWith(userId: number, id: string, bulk: boolean, automatic: Automatic, detach: boolean) {
     return guardedChange(userId, id, "stop", bulk, automatic, async ({ stored, operationId, lock, handOff }) => {
       operationId.value = await diagnostics.operation(userId, id, "stop");
-      diagnostics.mark(operationId.value, "stop_intent", { initiator: automatic ? "hours_budget" : bulk ? "stop_all" : "owner" });
+      diagnostics.mark(operationId.value, "stop_intent", { initiator: automatic ? automaticReason(automatic) : bulk ? "stop_all" : "owner" });
       const current = await github.getCodespace(userId, id);
       if (["Shutdown", "ShuttingDown"].includes(current.state)) {
         await apply(userId, id, current);
@@ -704,7 +706,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
   const STOPPABLE = "('running', 'booting', 'error')";
 
   /** Save Android through the runner, then ask GitHub to stop the codespace. */
-  async function finishStop(userId: number, id: string, stored: StoredPhone, automatic: false | "auto-stop" | "idle stop", diagnosticOperation: string | undefined, lock: HeldLease) {
+  async function finishStop(userId: number, id: string, stored: StoredPhone, automatic: Automatic, diagnosticOperation: string | undefined, lock: HeldLease) {
         if (runner) {
           try {
             // The runner answers within 80 s; while the emulator still shuts down it says pending.
@@ -726,12 +728,13 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
         await diagnostics.scope(diagnosticOperation, () => measure("github_stop", () => github.stopCodespace(userId, id)));
         void diagnostics.finish(diagnosticOperation, "succeeded");
         void diagnostics.cancel(userId, id, true);
+        const reason = automatic ? automaticReason(automatic) : "user";
         await transaction(database, async queries => {
         await queries.execute({ sql: "DELETE FROM phone_setup_attempts WHERE phone_id = ?", args: [id] });
         // A delete or sync can change the phone while Android saves. Touch only a phone that still runs.
-        await queries.execute({ sql: `UPDATE phones SET stop_reason = ? WHERE id = ? AND state IN ${STOPPABLE}`, args: [automatic ? "hours_budget" : "user", id] });
-        // Diagnostics (anonymous): a requested stop, by the owner or by the hours budget.
-        states.record({ from: stored.state, to: "stopping", reason: automatic ? "hours_budget" : "user", since: stored.last_started_at });
+        await queries.execute({ sql: `UPDATE phones SET stop_reason = ? WHERE id = ? AND state IN ${STOPPABLE}`, args: [reason, id] });
+        // Diagnostics (anonymous): a requested stop, by the owner, by the idle stop or by the hours budget.
+        states.record({ from: stored.state, to: "stopping", reason, since: stored.last_started_at });
         await queries.execute({ sql: `UPDATE phones SET state = 'stopping', state_detail = ? WHERE user_id = ? AND id = ? AND state IN ${STOPPABLE}`, args: [runner ? "Android stopped. GitHub is stopping the codespace." : "GitHub is stopping the codespace. Runner snapshot saving is not connected yet.", userId, id] });
         });
         disconnect?.(userId, id, stored.codespace_name);
