@@ -31,11 +31,12 @@ test("screen routes enforce session, ownership, readiness, origin, and input bou
 });
 
 test("screens return only PNG bytes with private no-store headers, and hide upstream errors", async () => {
-  let invalid = false;
+  let failure: "none" | "throw" | "json" = "none";
   const bytes = Buffer.from("89504e470d0a1a0a00000000", "hex");
   const api = createPhoneScreenApi({ user: async () => ({ id: 1 }),
     phone: () => ({ state: "running", android_state: "ready" }), runner: async () => {
-      if (invalid) throw new Error("synthetic-private-token");
+      if (failure === "throw") throw new Error("synthetic-private-token");
+      if (failure === "json") return Response.json({ error: "synthetic-private-token", reason: "untrusted_reason" }, { status: 502 });
       return new Response(bytes, { headers: { "Content-Type": "image/png", "X-Github-Token": "synthetic-private-token" } });
     } });
   const request = new Request("https://emuly.test/screen.png");
@@ -44,10 +45,14 @@ test("screens return only PNG bytes with private no-store headers, and hide upst
   assert.equal(response.headers.get("Cache-Control"), "private, no-store");
   assert.equal(response.headers.get("X-Github-Token"), null);
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
-  invalid = true;
-  const failure = await api(request, "phone-aaaa");
-  assert.equal(failure.status, 502);
-  assert.doesNotMatch(await failure.text(), /synthetic-private-token/);
+  failure = "throw";
+  const thrown = await api(request, "phone-aaaa");
+  assert.equal(thrown.status, 502);
+  assert.doesNotMatch(await thrown.text(), /synthetic-private-token/);
+  failure = "json";
+  const jsonFailure = await api(request, "phone-aaaa");
+  assert.equal(jsonFailure.status, 502);
+  assert.doesNotMatch(await jsonFailure.text(), /synthetic-private-token/);
 });
 
 test("the preview card asks the runner for a quarter-scale PNG; other values get the full PNG", async () => {

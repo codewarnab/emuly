@@ -215,6 +215,22 @@ test("a slow screenshot does not close the connection that a video stream uses",
   } finally { links.close(phone); }
 });
 
+test("a screenshot JSON error reaches the API without its connection being discarded", async () => {
+  let closes = 0;
+  const links = createEmulyLinks({ token: async () => "synthetic",
+    fetch: async url => {
+      if (String(url).startsWith("https://")) return new Response(null, { status: 403 });
+      return Response.json({ error: "Screenshot timed out. Retry.", errorCode: "runner_error", reason: "timeout" }, { status: 504 });
+    },
+    tunnel: async () => ({ url: "http://127.0.0.1:10002", close: () => { closes++; } }) });
+  try {
+    const response = await links.request(phone, "/screenshot");
+    assert.equal(response.status, 504);
+    assert.deepEqual(await response.json(), { error: "Screenshot timed out. Retry.", errorCode: "runner_error", reason: "timeout" });
+    assert.equal(closes, 0);
+  } finally { links.close(phone); }
+});
+
 test("a stream holds its lease until release and closes when the phone closes", async () => {
   let closes = 0;
   const links = createEmulyLinks({ token: async () => "synthetic", idleMs: 15,

@@ -37,6 +37,8 @@ export const apiPatterns = ["poll_after_wait", "retry_same_route", "screenshot_b
   "events_open", "events_seconds", "events_idle_close", "events_check", "events_check_changed",
   // Why GET /ui gave ui_unavailable (phone/runner/ui-tree.mjs uiFailureReason).
   "ui_unavailable_adb_dump", "ui_unavailable_null_root", "ui_unavailable_busy", "ui_unavailable_timeout", "ui_unavailable_no_tree", "ui_unavailable_keyboard",
+  // Why GET /screenshot failed (phone/runner/screenshot-error.mjs).
+  "screenshot_failed_timeout", "screenshot_failed_no_device", "screenshot_failed_empty_image", "screenshot_failed_scale_failed", "screenshot_failed_unknown",
   // TalkBack use (POST /talkback on), and the Piper voice install on the first on of a phone.
   "talkback_on", "talkback_piper_installed", "talkback_piper_failed", "talkback_piper_slow"] as const;
 export type ApiPattern = typeof apiPatterns[number];

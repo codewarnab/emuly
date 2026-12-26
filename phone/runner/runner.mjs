@@ -30,6 +30,7 @@ import { createDirectServer } from "./direct-server.mjs";
 import { createRunnerKey } from "./runner-key.mjs";
 import { createSystemWrite } from "./system-write.mjs";
 import { createHostInfo } from "./host-info.mjs";
+import { screenshotFailure, screenshotProbeState, screenshotScaleFailure } from "./screenshot-error.mjs";
 import { RELAY_MAX_PAYLOAD } from "./links-protocol.mjs";
 import { EMULATOR_SERIAL, PORTS, RUNNER_VERSION } from "./contracts.mjs";
 import { createServer } from "node:http";
@@ -100,9 +101,12 @@ function adbCapture(args, { timeout, binary }) {
   });
 }
 
+async function bootState(timeout = 5_000) {
+  try { return (await adb(["shell", "getprop", "sys.boot_completed"], { timeout })).trim() === "1" ? "ready" : "not_ready"; }
+  catch (error) { return screenshotProbeState(error); }
+}
 async function booted() {
-  try { return (await adb(["shell", "getprop", "sys.boot_completed"], { timeout: 5000 })).trim() === "1"; }
-  catch { return false; }
+  return (await bootState()) === "ready";
 }
 
 function int(value) {
@@ -464,6 +468,8 @@ function pushBoot(ok) {
 }
 
 const SCREENSHOT_REUSE_MS = 1_000;
+// The server link times out after 20 s. The 15 s capture gets a short, post-failure probe only.
+const SCREENSHOT_BOOT_PROBE_MS = 2_500;
 let shot; // { epoch, at, png } or { epoch, pending }
 // Raised after each input: runner POST routes, /agent-device/ calls and browser input on scrcpy. A
 // capture from an older epoch may show the screen from before that input, so it is never shared after it.
@@ -473,7 +479,13 @@ function screenshot() {
   if (shot?.epoch !== screenEpoch) shot = undefined;
   if (shot?.pending) return shot.pending;
   if (shot && Date.now() - shot.at < SCREENSHOT_REUSE_MS) return Promise.resolve(shot.png);
-  const pending = adb(["exec-out", "screencap", "-p"], { binary: true, timeout: 15_000 });
+  const pending = adb(["exec-out", "screencap", "-p"], { binary: true, timeout: 15_000 }).then(png => {
+    if (!Buffer.isBuffer(png) || png.length === 0) throw Object.assign(new Error("empty screenshot"), { code: "SCREENSHOT_EMPTY_IMAGE" });
+    return png;
+  }).catch(async error => {
+    const failure = screenshotFailure(error, await bootState(SCREENSHOT_BOOT_PROBE_MS));
+    throw Object.assign(new HttpError(failure.status, failure.message, false), failure);
+  });
   const epoch = screenEpoch;
   shot = { epoch, pending };
   pending.then(png => { if (shot?.pending === pending) shot = { epoch, at: Date.now(), png }; },
@@ -741,7 +753,12 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && path === "/screenshot" && url.searchParams.has("scale")) {
       const scale = screenshotScale(url.searchParams);
       const full = await screenshot();
-      const png = scale ? await scalePng(full, scale) : full;
+      let png;
+      try { png = scale ? await scalePng(full, scale) : full; }
+      catch {
+        const failure = screenshotScaleFailure();
+        throw Object.assign(new HttpError(failure.status, failure.message, false), failure);
+      }
       res.writeHead(200, { "content-type": "image/png", "cache-control": "no-store", "x-screenshot-scale": String(scale ?? 1) });
       return res.end(png);
     }

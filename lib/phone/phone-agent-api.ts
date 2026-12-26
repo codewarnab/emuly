@@ -1,4 +1,5 @@
 import { uiAdvice, uiRead, uiTimings, waitUi, type UiRead } from "./ui-read.ts";
+import { isScreenshotReason } from "../../phone/runner/screenshot-error.mjs";
 import { parsePhoneError } from "./phone-response.ts";
 import "server-only";
 import { bootNoteView } from "./boot-finish.ts";
@@ -82,6 +83,13 @@ type AgentCall = { userId: number; phoneId: string; agentKeyId: number; label: s
 type AdbCall = { userId: number; phoneId: string; args: string[]; agentKeyId?: number; exitCode: number; note?: string | null };
 
 const WAIT_STATES = new Set(["stopped", "running", "ready"]);
+function screenshotAdvice(reason: string) {
+  return reason === "no_device"
+    ? "Start the phone, wait for Android to be ready, then retry the screenshot."
+    : reason === "scale_failed"
+      ? "Retry the screenshot without scale."
+      : "Retry the screenshot once.";
+}
 
 /** The runner's error in the API shape, or undefined when the body is not an error. */
 function runnerFailure(value: unknown) {
@@ -541,6 +549,15 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
         }
         const response = await screenshot(identity.id, id, scale, stored.codespace_name);
         const bytes = await response.arrayBuffer();
+        if (!response.ok) {
+          let value: Record<string, unknown> = {};
+          try { value = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>; } catch {}
+          const failure = runnerFailure(value);
+          const reason = typeof value.reason === "string" && isScreenshotReason(value.reason) ? value.reason : undefined;
+          // An old runner has no fixed reason. Keep the current general error for it.
+          if (!failure || !reason) throw new Error("Invalid screenshot");
+          return json({ error: failure.error, reason, message: failure.message, next_action: screenshotAdvice(reason) }, response.status);
+        }
         if (!response.headers.get("content-type")?.startsWith("image/png")) throw new Error("Invalid screenshot");
         await act(identity, id, "Took a screenshot", `GET screenshot${scale === undefined ? "" : `?scale=${scale}`}`, request);
         // An older runner ignores scale and sends the full PNG: the header says which one came.

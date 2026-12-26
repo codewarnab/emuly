@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createClient } from "../data/async-database.ts";
 import { migrateHosted } from "../data/hosted-migrations.ts";
-import { apiUsageReport, createApiUsage, serverCliHash } from "./api-usage.ts";
+import { apiPatterns, apiUsageReport, createApiUsage, serverCliHash, type ApiPattern } from "./api-usage.ts";
 import { skillVersion } from "../agent-runbook.ts";
 
 const PHONE = "phone-private-otter", KEY = "Bearer emk_private_secret";
@@ -77,6 +77,12 @@ test("patterns: retry after failure, poll after a waiting call, screenshot burst
     const found = Object.fromEntries((await database.execute("SELECT pattern, samples FROM diagnostic_api_patterns")).rows.map(r => [r.pattern, r.samples]));
     assert.deepEqual(found, { retry_same_route: 1, poll_after_wait: 1, screenshot_burst: 1, unknown_route: 1 });
   } finally { database.close(); }
+});
+
+test("screenshot failure reasons have fixed anonymous pattern names", () => {
+  const patterns: readonly ApiPattern[] = ["screenshot_failed_timeout", "screenshot_failed_no_device", "screenshot_failed_empty_image",
+    "screenshot_failed_scale_failed", "screenshot_failed_unknown"];
+  for (const pattern of patterns) assert.ok(apiPatterns.includes(pattern));
 });
 
 test("time to update: first old call, then first newest call, per caller hash", async () => {
