@@ -155,6 +155,9 @@ export function createTalkback({ adb, adbPath, espeakApk, piperApk, screenChange
   }
 
   async function turnOn() {
+    // Google's Android 11 image has no TalkBack. Without this check, "on" would answer on: true and say nothing.
+    const missing = await adb(["shell", `pm path ${TALKBACK_PACKAGE} >/dev/null 2>&1 || echo talkback=missing`], { timeout: 5000 });
+    if (missing.includes("talkback=missing")) throw new HttpError(501, "This phone has no TalkBack. Its Android version does not include it.", false);
     const start = Date.now();
     // Leave the on script its time; the voice steps get the rest of the budget.
     const left = () => start + ON_BUDGET_MS - ON_SCRIPT_MS - Date.now();

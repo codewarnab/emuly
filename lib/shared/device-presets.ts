@@ -1,10 +1,10 @@
 /**
- * Screen presets for a new phone. Every preset uses the same Android 16 image; only the
- * screen changes. phone/scripts/boot.sh writes these values into the AVD config.ini before boot.
+ * Screen presets for a new phone. A preset changes only the
+ * screen, not the Android image. phone/scripts/boot.sh writes these values into the AVD config.ini before boot.
  * Every preset sets a size. avdmanager makes a 320x640 160 dpi AVD, too small to use, and a
  * phone moved from another preset back to "generic" must not keep that preset's screen.
  */
-import { phoneImage } from "./phone-images.ts";
+import { DEFAULT_ANDROID_VERSION, phoneImage } from "./phone-images.ts";
 
 export type DevicePreset = {
   id: string;
@@ -36,12 +36,12 @@ export function devicePreset(id: unknown): DevicePreset | undefined {
 }
 
 /** Shell lines for $HOME/emuly/device.env. Values come only from the fixed list above. */
-export function deviceEnv(id: string, playStore = false): string {
+export function deviceEnv(id: string, playStore = false, version = DEFAULT_ANDROID_VERSION): string {
   const preset = devicePreset(id) ?? devicePreset(DEFAULT_DEVICE_PRESET)!;
   return [
     // setup.sh picks the system image from this line. Quoted: boot.sh sources this file,
     // and the image name has semicolons.
-    `EMULY_IMAGE='${phoneImage(playStore).image}'`,
+    `EMULY_IMAGE='${phoneImage(playStore, version).image}'`,
     `EMULY_PRESET=${preset.id}`,
     `EMULY_DEVICE=${preset.device ?? ""}`,
     `EMULY_LCD_WIDTH=${preset.width ?? ""}`,

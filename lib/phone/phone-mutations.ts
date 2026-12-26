@@ -6,6 +6,7 @@ import { waitUntil } from "@vercel/functions";
 import { holdLease, leaseHeld, withLease, independentWork, CoordinationBusyError, type HeldLease } from "../data/coordination.ts";
 import type { SetupResult } from "./phone-setup.ts";
 import { DEFAULT_DEVICE_PRESET, devicePreset } from "../shared/device-presets.ts";
+import { androidVersion, DEFAULT_ANDROID_VERSION } from "../shared/phone-images.ts";
 import { PROVIDER_IDLE_MIN, validIdle } from "../shared/idle.ts";
 import { randomBytes } from "node:crypto";
 import { transaction, type DatabaseQueries } from "../data/async-database.ts";
@@ -25,7 +26,7 @@ type GitHub = ReturnType<typeof createGitHubClient>;
 type StoredPhone = {
   id: string; codespace_name: string; state: string; state_detail: string | null;
   retention_min: number; last_started_at: string | null; last_stopped_at: string | null;
-  cores: number | null; machine: string; idle_timeout_min: number; provider_idle_min?: number | null; device_preset?: string; play_store?: number;
+  cores: number | null; machine: string; idle_timeout_min: number; provider_idle_min?: number | null; device_preset?: string; play_store?: number; android_version?: number;
   retention_at: string | null;
   stop_reason: string | null; location: string | null;
   android_state: string; android_error: string | null;
@@ -66,7 +67,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
   userLockWaitMs?: number;
   /** Installs the emulator and runner in an Available codespace. Without it, phones stay booting. */
   /** Starts or checks phone setup. "working" means: ask again later. */
-  setup?: ((userId: number, codespaceName: string, preset?: string, playStore?: boolean) => Promise<"ready" | "working" | SetupResult>) & {
+  setup?: ((userId: number, codespaceName: string, preset?: string, playStore?: boolean, androidVersion?: number) => Promise<"ready" | "working" | SetupResult>) & {
     /** True when the runner already answers with current scripts, so setup over SSH can be skipped. */
     quickCheck?: (userId: number, codespaceName: string, waitMs?: number) => Promise<boolean>;
   };
@@ -248,12 +249,14 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
       let wake = false;
       let preset = DEFAULT_DEVICE_PRESET;
       let playStore = false;
+      let version = DEFAULT_ANDROID_VERSION;
       const attempt = await transaction(database, async queries => {
         const current = await phone(userId, id, queries);
         if (current.state !== "booting" || current.codespace_name !== codespaceName) return;
         wake = current.last_stopped_at !== null;
         preset = current.device_preset ?? DEFAULT_DEVICE_PRESET;
         playStore = current.play_store === 1;
+        version = current.android_version ?? DEFAULT_ANDROID_VERSION;
         const saved = (await queries.execute({ sql: "SELECT attempt, retry_at, failed FROM phone_setup_attempts WHERE phone_id = ?", args: [id] })).rows[0];
         if (!chained && Number(saved?.retry_at ?? 0) > clock()) return;
         const next = Number(saved?.attempt ?? 0) + 1;
@@ -273,7 +276,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
         status = await diagnostics.scope(operationId, () => measure("setup_check", async () => {
           // A runner that autostart.sh started answers without SSH; skip the SSH connect.
           if (await setup.quickCheck?.(userId, codespaceName, wake ? WAKE_CHECK_MS : 0)) return "ready";
-          const result = await setup(userId, codespaceName, preset, playStore);
+          const result = await setup(userId, codespaceName, preset, playStore, version);
           const state = typeof result === "string" ? result : result.state;
           if (state === "failed") throw new Error("Phone setup failed.");
           return state;
@@ -943,8 +946,11 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
     remove,
     autoKeep: (userId: number, id: string) => keep(userId, id, true),
     machines: (userId: number, repository: string) => github.machines(userId, repository),
-    async create(userId: number, input: { repository: string; repositoryId: number; machine?: string; idleTimeoutMin: number; devcontainerPath?: string; ref?: string; devicePreset?: string; playStore?: boolean; clientIp?: string; homeRepair?: boolean }) {
+    async create(userId: number, input: { repository: string; repositoryId: number; machine?: string; idleTimeoutMin: number; devcontainerPath?: string; ref?: string; devicePreset?: string; playStore?: boolean; androidVersion?: number; clientIp?: string; homeRepair?: boolean }) {
       if (input.devicePreset !== undefined && !devicePreset(input.devicePreset)) throw new PhoneInputError("Choose a valid phone type.");
+      const version = androidVersion(input.androidVersion ?? DEFAULT_ANDROID_VERSION);
+      if (!version) throw new PhoneInputError("Choose a valid Android version.");
+      if (input.playStore && !version.playStore) throw new PhoneInputError(`Google Play is not available on Android ${version.version}.`);
       if (!/^[\w.-]+\/[\w.-]+$/.test(input.repository) || !Number.isSafeInteger(input.repositoryId)
         || input.repositoryId <= 0 || !validIdle(input.idleTimeoutMin)
         || (input.devcontainerPath !== undefined && !/^\.?[\w./-]+\.json$/.test(input.devcontainerPath))
@@ -970,7 +976,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
           if (count >= maxPhones) throw new PhoneStateError("limit_reached", `You can have up to ${maxPhones} ${maxPhones === 1 ? "phone" : "phones"} here. Delete a phone to make another.`);
         }
         await queries.execute({ sql: `INSERT INTO phones (id, user_id, codespace_name, repo_full_name, machine, state,
-          created_at, idle_timeout_min, provider_idle_min, retention_min, device_preset, play_store, home_repair) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, 43200, ?, ?, ?)`, args: [id, userId, `pending:${id}`, input.repository, input.machine ?? "Choosing machine", iso(), input.idleTimeoutMin, PROVIDER_IDLE_MIN, input.devicePreset ?? DEFAULT_DEVICE_PRESET, input.playStore ? 1 : 0, input.homeRepair ? 1 : 0] });
+          created_at, idle_timeout_min, provider_idle_min, retention_min, device_preset, play_store, android_version, home_repair) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, 43200, ?, ?, ?, ?)`, args: [id, userId, `pending:${id}`, input.repository, input.machine ?? "Choosing machine", iso(), input.idleTimeoutMin, PROVIDER_IDLE_MIN, input.devicePreset ?? DEFAULT_DEVICE_PRESET, input.playStore ? 1 : 0, version.version, input.homeRepair ? 1 : 0] });
         await queries.execute({ sql: `INSERT INTO phone_creations (phone_id, display_name, outcome, requested_at)
           VALUES (?, ?, 'unconfirmed', ?)`, args: [id, id, iso()] });
       });

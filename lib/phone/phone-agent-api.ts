@@ -26,11 +26,12 @@ import { browserUrl, openPhone, tellUser } from "./open-phone.ts";
 import { checkScreenFirst } from "../agent-help.ts";
 import { noteAdbArgs } from "../agent-hints.ts";
 import { phoneNotReady } from "./phone-not-ready.ts";
+import { DEFAULT_ANDROID_VERSION } from "../shared/phone-images.ts";
 import { writableSystemView } from "./phone-system-api.ts";
 import { NOT_HEADING_TO_READY, phoneStage, type PhoneFacts, type PhoneStage } from "./phone-stage.ts";
 
 type Identity = { id: number; login?: string; authKind?: "session" | "agent"; agentKeyId?: number };
-type PhoneView = Pick<Phone, "id" | "name" | "state" | "android_state" | "idle_timeout_min"> & Partial<Pick<Phone, "codespace_name" | "last_activity_at" | "android_started_at" | "last_started_at" | "keeping" | "state_detail" | "setup_failed" | "created_at" | "android_ready_at" | "boot_note">> & { device_preset?: string; play_store?: number; location?: string | null; writable_system?: number; writable_system_at?: string | null; image_version?: number | null; disk_free_mb?: number | null; disk_total_mb?: number | null; disk_checked_at?: string | null };
+type PhoneView = Pick<Phone, "id" | "name" | "state" | "android_state" | "idle_timeout_min"> & Partial<Pick<Phone, "codespace_name" | "last_activity_at" | "android_started_at" | "last_started_at" | "keeping" | "state_detail" | "setup_failed" | "created_at" | "android_ready_at" | "boot_note">> & { device_preset?: string; play_store?: number; android_version?: number; location?: string | null; writable_system?: number; writable_system_at?: string | null; image_version?: number | null; disk_free_mb?: number | null; disk_total_mb?: number | null; disk_checked_at?: string | null };
 const RECORDING_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const recordingGet = (phone: string, suffix: string) => ({ method: "GET", path: `/v1/phones/${encodeURIComponent(phone)}/recording/${suffix}` });
 
@@ -285,7 +286,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
   const view = (stored: PhoneView) => ({
     id: stored.id, name: stored.name, state: stored.state, android_state: stored.android_state,
     idle_timeout_min: stored.idle_timeout_min, idle_stop_at: idleStopAt(stored), device_preset: stored.device_preset ?? "generic",
-    play_store: stored.play_store === 1,
+    play_store: stored.play_store === 1, android_version: stored.android_version ?? DEFAULT_ANDROID_VERSION,
     location: stored.location ?? null, boot: bootProgress(stored, Date.now()),
     browser_url: browserUrl(baseUrl(), stored.id),
     // Only while -writable-system is on: the flag and its warnings. Absent when off.
@@ -646,6 +647,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
           // The runner sends {error: <message>, errorCode} (phone/runner/talkback-route.mjs).
           const failure = runnerFailure(value);
           if (response.status === 400 && failure) return json({ error: "invalid_input", message: failure.message }, 400);
+          if (response.status === 501) return json({ error: "talkback_unavailable", message: "This phone has no TalkBack. Its Android version does not include it. Use an Android 16 phone." }, 409);
           if (response.status === 409) return json({ error: "talkback_off", message: "TalkBack is off. Turn it on first.", fix: { method: "POST", path: `/v1/phones/${id}/talkback`, body: { action: "on" } } }, 409);
           return json({ error: "talkback_failed", message: failure?.message ?? "The TalkBack step failed. Retry." }, response.status === 503 ? 503 : 502);
         }

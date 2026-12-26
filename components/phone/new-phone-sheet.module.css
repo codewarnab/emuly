@@ -1,0 +1,11 @@
+/* The New phone dialog: a dialog on wide screens, a bottom drawer on phones (like components/marketing/skill-install.module.css). */
+@media (max-width: 680px) {
+  dialog.sheet { width: 100%; max-width: 100%; max-height: 92dvh; margin: auto 0 0; padding-bottom: env(safe-area-inset-bottom); border-width: 1px 0 0; border-radius: 20px 20px 0 0; touch-action: pan-y; animation: sheetUp .32s cubic-bezier(.32, .72, 0, 1); }
+  dialog.sheet::before { content: ""; display: block; width: 40px; height: 5px; margin: 8px auto 0; border-radius: 5px; background: var(--line); }
+  dialog.sheet header { touch-action: none; user-select: none; }
+  /* The main button takes the full width, in reach of the thumb. */
+  .sheet form > div:has(> button:last-child) { flex-direction: column; align-items: stretch; gap: 12px; }
+  .sheet form > div > button:last-child { justify-content: center; justify-self: stretch; width: 100%; min-height: 48px; }
+}
+@keyframes sheetUp { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { dialog.sheet { animation: none; } }

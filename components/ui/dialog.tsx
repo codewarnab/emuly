@@ -15,7 +15,7 @@ export function Dialog({ title, close, children, className, drawer }: { title: s
   const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
   const onPointerDown = (event: React.PointerEvent<HTMLDialogElement>) => {
     const dialog = ref.current!;
-    if (!drawer || !matchMedia("(max-width: 680px)").matches || (event.target as HTMLElement).closest("button, a, input")) return;
+    if (!drawer || !matchMedia("(max-width: 680px)").matches || (event.target as HTMLElement).closest("button, a, input, [role=listbox]")) return;
     if (event.clientY - dialog.getBoundingClientRect().top > 72) return;
     drag.current = { y: event.clientY, t: performance.now(), dy: 0 };
     dialog.setPointerCapture(event.pointerId);

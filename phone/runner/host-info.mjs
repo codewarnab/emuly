@@ -22,6 +22,16 @@ export function parseImageVersion(fileText, osRelease) {
   return null;
 }
 
+/**
+ * The Android image of the phone, from its AVD config.ini, for example
+ * `image.sysdir.1=system-images/android-30/google_apis/x86_64/`. With no such line: Android 16, no Google Play.
+ * @param {string} config
+ */
+export function phoneImageOf(config) {
+  const [, level, kind] = config.match(/^image\.sysdir\.1\s*=.*android-(\d+)[^/\\]*[/\\](\w+)/m) ?? [];
+  return { apiLevel: Number(level ?? 36), playStore: kind === "google_apis_playstore" };
+}
+
 /** Megabytes from a statfs result, or nulls when it is not a sane number. */
 export function diskMb(stats) {
   const free = Number(stats?.bavail) * Number(stats?.bsize);

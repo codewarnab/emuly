@@ -461,7 +461,6 @@
 .settingToggle > span { display: grid; gap: 2px; }
 .settingToggle b { font-weight: 500; }
 .settingToggle small { color: var(--dim); font-size: 13px; }
-.tag { margin-left: 8px; padding: 1px 7px; border: 1px solid var(--line2); border-radius: 999px; color: var(--dim); font-size: 11px; font-weight: 500; line-height: 16px; }
 
 /* Segmented control for idle presets */
 .idleChoices { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--panel2); border-radius: 10px; width: max-content; max-width: 100%; }
@@ -625,22 +624,28 @@
 .createFoot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line2); }
 .createFoot .createHint { margin: 0; text-align: left; }
 @media (max-width: 480px) { .dialog .idleChoices { grid-template-columns: repeat(3, 1fr); } }
-.presetHint { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; animation: presetIn 180ms ease-out; color: var(--dim); font-variant-numeric: tabular-nums; }
-@keyframes presetIn { from { opacity: 0; transform: translateY(2px); } }
-@media (prefers-reduced-motion: reduce) { .presetHint { animation: none; } }
-.presetHint i { flex: none; display: block; border: 1.5px solid currentColor; border-radius: 2px; opacity: .8; }
 .emptyActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 .emptyOr { color: var(--dim); font-size: 13px; }
 .emptyActions > button:last-child, .emptyActions > :last-child button { background: transparent; color: var(--text); border: 1px solid var(--line); }
 .emptyActions > button:last-child:hover, .emptyActions > :last-child button:hover { background: var(--panel2); color: var(--text); }
+/* Phones: two buttons of one width, with the text as a divider between them. */
+@media (max-width: 680px) {
+  .emptyPhones { padding: 40px 20px 24px; }
+  .emptyActions { flex-direction: column; align-items: stretch; gap: 14px; }
+  .emptyActions > button, .emptyActions > :last-child button { justify-content: center; width: 100%; min-height: 48px; }
+  .emptyOr { display: flex; align-items: center; gap: 12px; }
+  .emptyOr::before, .emptyOr::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+}
 /* Info tip */
 .infoTip { position: relative; display: inline-flex; vertical-align: middle; margin-left: 4px; }
 .infoTip > button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--dim); cursor: help; }
 .infoTip > button:hover, .infoTip[data-open] > button { color: var(--accent); background: var(--panel2); }
 .infoTip > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.infoTipBody { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 30; width: 280px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); box-shadow: 0 12px 32px rgb(0 0 0 / .18); font-size: 13px; font-weight: 400; line-height: 1.5; text-align: left; opacity: 0; visibility: hidden; transform: translate(calc(-50% + var(--tip-shift, 0px)), 4px); transition: opacity 140ms, transform 140ms, visibility 140ms; pointer-events: none; }
-.infoTip:hover .infoTipBody, .infoTip:focus-within .infoTipBody, .infoTip[data-open] .infoTipBody { opacity: 1; visibility: visible; transform: translate(calc(-50% + var(--tip-shift, 0px)), 0); pointer-events: auto; }
-@media (max-width: 680px) { .infoTipBody { left: 0; transform: translateX(var(--tip-shift, 0px)); width: min(280px, 80vw); } .infoTip:hover .infoTipBody, .infoTip[data-open] .infoTipBody { transform: translateX(var(--tip-shift, 0px)); } }
+/* display: none while closed: a hidden box would still widen the page, and phones then draw drawers wider than the screen. */
+.infoTipBody { display: none; position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 30; width: 280px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); box-shadow: 0 12px 32px rgb(0 0 0 / .18); font-size: 13px; font-weight: 400; line-height: 1.5; text-align: left; transform: translate(calc(-50% + var(--tip-shift, 0px)), 0); transition: opacity 140ms; }
+.infoTip:hover .infoTipBody, .infoTip:focus-within .infoTipBody, .infoTip[data-open] .infoTipBody { display: block; }
+@starting-style { .infoTip:hover .infoTipBody, .infoTip:focus-within .infoTipBody, .infoTip[data-open] .infoTipBody { opacity: 0; } }
+@media (max-width: 680px) { .infoTipBody { left: 0; transform: translateX(var(--tip-shift, 0px)); width: min(280px, 80vw); } }
 @media (prefers-reduced-motion: reduce) { .infoTipBody { transition: none; } }
 .settingToggle b { display: inline-flex; align-items: center; }
 

@@ -13,16 +13,20 @@ export function InfoTip({ label, children }: { label: string; children: React.Re
   const place = () => {
     const tip = body.current, anchor = root.current;
     if (!tip || !anchor) return;
-    let box = { left: 0, right: window.innerWidth };
+    let box = { left: 0, right: document.documentElement.clientWidth };
     for (let el = anchor.parentElement; el; el = el.parentElement) {
       if (getComputedStyle(el).overflowX !== "visible") { const r = el.getBoundingClientRect(); box = { left: Math.max(box.left, r.left), right: Math.min(box.right, r.right) }; break; }
     }
-    // Measure with no shift. Without the transition off, the rect would be mid-animation.
-    tip.style.transition = "none";
-    tip.style.setProperty("--tip-shift", "0px");
-    const r = tip.getBoundingClientRect(), pad = 8;
-    tip.style.transition = "";
-    const shift = r.left < box.left + pad ? box.left + pad - r.left : r.right > box.right - pad ? box.right - pad - r.right : 0;
+    // A closed tip is display: none, and a tap can come before :hover applies, so show it to measure it.
+    // Fixed at the left edge for that moment: laid out at its unshifted place, it could widen the page on a phone.
+    Object.assign(tip.style, { display: "block", position: "fixed", left: "0px" });
+    const width = tip.offsetWidth, pad = 8;
+    Object.assign(tip.style, { display: "", position: "", left: "" });
+    // Where the CSS puts it with no shift: from the button on phones, centred on it elsewhere (.infoTipBody).
+    const from = anchor.getBoundingClientRect();
+    const left = matchMedia("(max-width: 680px)").matches ? from.left : from.left + (from.width - width) / 2;
+    const right = left + width;
+    const shift = left < box.left + pad ? box.left + pad - left : right > box.right - pad ? box.right - pad - right : 0;
     tip.style.setProperty("--tip-shift", `${Math.round(shift)}px`);
   };
   useEffect(() => {

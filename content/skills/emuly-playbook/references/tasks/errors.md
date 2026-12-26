@@ -322,6 +322,9 @@ A TalkBack step failed on the phone. Send the same step again. If it fails twice
 ## talkback_off
 TalkBack is off. Send `{"action":"on"}` to the same route (the reply's `fix`), then repeat the step.
 
+## talkback_unavailable
+The Android version of this phone has no TalkBack (Android 11 and 12). Do not retry. Test with TalkBack on an Android 16 phone; ask the user before you make one.
+
 ## timeout
 The phone did not answer in time, often just after boot. Wait `retry_after`, then send the same request.
 

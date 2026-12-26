@@ -329,10 +329,10 @@ test("The APK check reads package, version, min SDK and testOnly from aapt2, and
   try {
     const sdk = join(directory, "sdk");
     for (const version of ["9.0.0", "36.0.0"]) await mkdir(join(sdk, "build-tools", version), { recursive: true });
-    const check = async (name: string, output: string | Error, { signed = true, sdkPath = sdk } = {}) => {
+    const check = async (name: string, output: string | Error, { signed = true, sdkPath = sdk, apiLevel = 36 } = {}) => {
       const tools: string[] = [];
       let installArgs: string[] | undefined;
-      const apps = await createApps({ root: join(directory, name.replaceAll(" ", "-")), sdk: sdkPath,
+      const apps = await createApps({ root: join(directory, name.replaceAll(" ", "-")), sdk: sdkPath, apiLevel: async () => apiLevel,
         run: async (command: string, args: string[]) => {
           if (command === "readlink") return "/usr/lib/jvm/java-21-openjdk/bin/java\n";
           const tool = args.find(arg => arg.startsWith("/sdk/"));
@@ -364,6 +364,7 @@ test("The APK check reads package, version, min SDK and testOnly from aapt2, and
 
     const code = async (...args: Parameters<typeof check>) => { const { stage, errorCode, testFlag } = await check(...args); assert.equal(stage, "failed"); assert.equal(testFlag, undefined, "adb install never ran"); return errorCode; };
     assert.equal(await code("too new", badging({ sdk: "minSdkVersion:'37'\n" })), "unsupported_sdk");
+    assert.equal(await code("too new for Android 11", badging({ sdk: "minSdkVersion:'31'\n" }), { apiLevel: 30 }), "unsupported_sdk");
     assert.equal(await code("preview sdk", badging({ sdk: "minSdkVersion:'CinnamonBun'\n" })), "unsupported_sdk");
     assert.equal(await code("not an apk", new Error("error: failed opening zip: Invalid file.")), "invalid_apk");
     assert.equal(await code("not signed", badging(), { signed: false }), "invalid_apk");
