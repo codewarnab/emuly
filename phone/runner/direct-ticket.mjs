@@ -1,11 +1,13 @@
 // Signed tickets for the direct (public) stream port. Emuly signs; the runner checks.
 // The same file runs on the server (lib/phone/direct-ticket.ts) and in the codespace.
 // Format: base64url(JSON payload) "." base64url(HMAC-SHA256(ticketKey, payload part)).
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 export const TICKET_TTL_MS = 30_000;
 const KEY_LABEL = "emuly-direct-ticket-v1";
 const MAX_TICKET_LENGTH = 2048;
+/** A call ticket holds the request path and headers. */
+const MAX_CALL_TICKET_LENGTH = 12_288;
 
 /** The ticket key comes from the phone key, so a leaked ticket key does not give the phone key. */
 export function ticketKey(phoneKey) { return labelKey(phoneKey, KEY_LABEL); }
@@ -180,6 +182,76 @@ export function verifyAgentTicket(phoneKey, ticket, { codespace, nonces, now = D
   if (!Number.isSafeInteger(payload.userId) || !Number.isSafeInteger(payload.keyId) || typeof payload.control !== "boolean"
     || typeof payload.quality !== "string") return { ok: false, reason: "format" };
   if (typeof payload.nonce !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(payload.nonce) || !nonces.claim(payload.nonce, payload.exp, now)) {
+    return { ok: false, reason: "replay" };
+  }
+  return { ok: true, payload };
+}
+
+// Call tickets: the Emuly server runs one private runner request (a tap, a screenshot, an adb command) through the
+// direct port, because GitHub checks the owner's token on each new visit to the private port and that takes 1.4 to 2 s.
+// Only the Emuly server makes and holds a call ticket: no browser, agent or CLI ever gets one, so each call still passes
+// Emuly's own checks (key, user, phone, access removed). A separate key label, so no other ticket opens this door.
+// One ticket allows exactly one request: it holds the method, the path with its query, the request headers and the hash of
+// the body. The runner takes the headers from the ticket, never from the request. It works once and for a few seconds.
+export const CALL_TICKET_TTL_MS = 15_000;
+/** The runner's clock and Vercel's clock can differ a little. */
+const CALL_SKEW_MS = 10_000;
+/** The largest body of a call. A larger one uses the private port. */
+export const CALL_MAX_BYTES = 5 * 1024 * 1024;
+/** The direct port sets this on each reply of a call. Without it, the reply came from GitHub and the runner ran nothing. */
+export const CALL_REPLY_HEADER = "x-emuly-direct";
+/**
+ * The private routes that a call may use. Not here, so only on the private port: /boot, /stop, /direct/revoke, the
+ * sockets (/stream, /links/relay), and the laptop proxy and system settings.
+ */
+const CALL_PATHS = /^\/(?:health|screenshot|ui|tap|key|talkback|agent-device-info|adb|apps(?:\/open)?|recording(?:\/[a-z0-9/]+)?|app-installs(?:\/[0-9a-f-]{36}(?:\/(?:content|complete|cancel))?)?|file-fetches(?:\/[0-9a-f-]{36}(?:\/cancel)?)?|agent-device\/[\w./~%-]*)$/;
+const CALL_METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
+const CALL_KEY_LABEL = "emuly-call-ticket-v1";
+const callKey = phoneKey => labelKey(phoneKey, CALL_KEY_LABEL);
+
+/** True when a call may use this path (with its query). A dot segment is refused: a proxy could resolve it to another route. */
+export function callAllowed(method, target) {
+  if (!CALL_METHODS.has(method) || typeof target !== "string" || target.length > 4096 || /[^\x21-\x7e]|#|\\/.test(target)) return false;
+  const path = target.split("?", 1)[0];
+  return CALL_PATHS.test(path) && !/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)|%2f|%5c/i.test(path);
+}
+
+/** Headers with a meaning for the connection or the runner's own lock. A ticket that names one is refused. */
+const CALL_HEADER_BLOCKED = new Set(["host", "connection", "content-length", "transfer-encoding", "upgrade", "expect", "te", "trailer",
+  "keep-alive", "x-phone-secret", "x-github-token", "cookie", "x-emuly-call"]);
+/** @param {unknown} headers */
+function callHeadersAllowed(headers) {
+  if (!headers || typeof headers !== "object" || Array.isArray(headers)) return false;
+  return Object.entries(headers).every(([name, value]) => /^[a-z0-9-]{1,64}$/.test(name) && !CALL_HEADER_BLOCKED.has(name)
+    && typeof value === "string" && !/[^\t\x20-\x7e]/.test(value));
+}
+
+/** @param {string | Uint8Array | undefined} body */
+export const callBodyHash = body => createHash("sha256").update(body ?? "").digest("base64url");
+
+/** payload: { codespace, method, target, headers, body, nonce, exp }. `body` is callBodyHash of the body. */
+export function signCallTicket(phoneKey, payload) {
+  const part = Buffer.from(JSON.stringify({ ...payload, kind: "call" })).toString("base64url");
+  const ticket = `${part}.${mac(callKey(phoneKey), part).toString("base64url")}`;
+  // Node refuses request headers over 16 KB in all. The caller then uses the private port.
+  return ticket.length <= MAX_CALL_TICKET_LENGTH ? ticket : undefined;
+}
+
+/**
+ * Checks signature, kind, expiry, codespace, the exact request, then nonce. The caller must still compare the body
+ * with `payload.body` before it runs anything. Returns { ok: true, payload } or { ok: false, reason }.
+ */
+export function verifyCallTicket(phoneKey, ticket, { codespace, method, target, nonces, now = Date.now() }) {
+  const read = readSigned(callKey(phoneKey), ticket, MAX_CALL_TICKET_LENGTH);
+  if (!read.ok) return read;
+  const { payload } = read;
+  if (payload.kind !== "call") return { ok: false, reason: "format" };
+  if (!Number.isSafeInteger(payload.exp) || payload.exp <= now - CALL_SKEW_MS || payload.exp > now + CALL_TICKET_TTL_MS + CALL_SKEW_MS) return { ok: false, reason: "expired" };
+  if (payload.codespace !== codespace) return { ok: false, reason: "phone" };
+  if (payload.method !== method || payload.target !== target || !callHeadersAllowed(payload.headers) || typeof payload.body !== "string"
+    || !callAllowed(method, target)) return { ok: false, reason: "request" };
+  // The nonce stays claimed until the ticket can no longer pass the expiry check above.
+  if (typeof payload.nonce !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(payload.nonce) || !nonces.claim(payload.nonce, payload.exp + CALL_SKEW_MS, now)) {
     return { ok: false, reason: "replay" };
   }
   return { ok: true, payload };

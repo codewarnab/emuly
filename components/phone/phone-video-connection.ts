@@ -19,7 +19,7 @@ const CONNECT_WAIT_MS = 20_000;
 // The direct path (browser -> codespace port 8791) must open in this time, or the browser starts the
 // Vercel video. Do not raise it: the user sees no picture during this wait. A slow direct socket is not
 // closed at this point; it keeps trying behind the Vercel video (see "The move to direct" below).
-const DIRECT_OPEN_MS = 3_000;
+const DIRECT_OPEN_MS = 1_200;
 // The move to direct: the limits. createPhoneVideoConnection explains them and has the measurements.
 // 30 s from the start of the attempt: the direct ticket lives 30 s (TICKET_TTL_MS in
 // phone/runner/direct-ticket.mjs), so the runner refuses a socket that arrives later.
@@ -158,7 +158,7 @@ type Slot = { session?: ReturnType<typeof createSession>; state: VideoConnection
  * -----------------------------------------
  * Before: a direct socket that did not open in 3 s was closed, and the video stayed on Vercel until a
  * later reconnect, often for almost 5 minutes. All that video used Vercel traffic, also when direct
- * needed only 1 or 2 s more. Now: at 3 s the Vercel video starts, exactly as before. The direct socket
+ * needed only 1 or 2 s more. Now: at 1.2 s the Vercel video starts. The direct socket
  * stays open behind it (`waiting`). When its video is smooth, the canvas changes to it and the Vercel
  * socket closes. Why not a longer wait: on a network that blocks direct, each user would wait longer
  * for the first picture.
@@ -445,7 +445,7 @@ function createSession(options: SessionOptions) {
   function dispose() {
     if (state === "disposed") return;
     // The server keeps only the first direct_path report of an attempt. So a waiting socket reports its
-    // timeout here, at the end, and not at 3 s: a socket that opens later must count as "ok".
+    // timeout here, at the end, when we dispose of the session: a socket that opens later must count as "ok".
     if (directPending) report?.("direct_path", "timeout");
     transition("disposed"); clearTimeout(hiddenTimer); stop();
     report = undefined; flushPhoneTiming();

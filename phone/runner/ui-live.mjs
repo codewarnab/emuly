@@ -16,7 +16,11 @@
 import { createHash } from "node:crypto";
 import { UiError, hasWeb, parseUi, uiLost, uiRemaining, wakeWeb, webAsleep, webEmpty } from "./ui-tree.mjs";
 
-const IDLE_CLOSE_MS = 15_000;
+/**
+ * An agent often thinks longer than 15 s between two reads, and a new reader costs about 0.4 s. An idle reader does
+ * not block other tools: it leaves UiAutomation after 0.3 s, and hold() and pause() still close it at once.
+ */
+const IDLE_CLOSE_MS = 60_000;
 const PAUSE_MS = 15_000;
 /** Another tool often holds UiAutomation for less than 1 s. Try again for this long before the pause. */
 const BUSY_MS = 1_000;
@@ -316,6 +320,11 @@ export function createLiveUi({ adb, open, dump, videoAt = () => undefined, input
     await available();
     let last, version, same = 0, tries = 0, failing = 0;
     const answer = () => ({ ...last, tries, ms: now() - started });
+    // UiAutomation can briefly return no window root when it reconnects on an idle launcher.
+    // That also happens while an app opens. Only skip the settling wait if the very first
+    // attempt succeeds and the video stays quiet through that read.
+    const picture = videoAt();
+    const quiet = picture !== undefined && started - picture >= SNAP_STILL_MS && started - inputAt() >= SNAP_INPUT_MS;
     if (started >= failedUntil) {
       clearTimeout(idle); idle = undefined;
       checkedAt = 0;
@@ -339,7 +348,8 @@ export function createLiveUi({ adb, open, dump, videoAt = () => undefined, input
             const next = versionOf(tree);
             if (next !== version) { version = next; same = time; }
             last = tree;
-            const still = tree.count && time - same >= SNAP_STILL_MS && time - inputAt() >= SNAP_INPUT_MS;
+            const settled = time - same >= SNAP_STILL_MS || (quiet && tries === 1 && videoAt() === picture);
+            const still = tree.count && settled && time - inputAt() >= SNAP_INPUT_MS;
             if (!webRepairing() && (still || time - started >= SNAP_MOVING_MS)) return answer();
           }
           await sleep(restarting() ? SLOW_MS : FAST_MS);
@@ -443,7 +453,7 @@ export function createLiveUi({ adb, open, dump, videoAt = () => undefined, input
     } catch (error) {
       if (error?.start) failed(); // Each start pushes the jar and opens a process: not again at once.
       throw error;
-    } finally { if (!foreground) closeLater(); } // Each sample moves the time, else the reader restarts every 15 s.
+    } finally { if (!foreground) closeLater(); } // Each sample moves the time, otherwise the idle timer closes the reader.
   }
 
   return { read: priority(read), snapshot: priority(snapshot), sample, sampleDone, hold, close,

@@ -343,6 +343,57 @@ test("forwarded calls reuse GitHub's relay cookie, and a refused cookie falls ba
   } finally { links.close(phone); }
 });
 
+test("a cookie renews in the background while calls continue, and an expired one is never sent", async () => {
+  let time = 1000, issued = 0;
+  const seen: { path: string; token: boolean; cookie: string | null }[] = [], tasks: Promise<unknown>[] = [];
+  const links = createEmulyLinks({ token: async () => "synthetic-token", now: () => time, background: task => { tasks.push(task); },
+    tunnel: async () => { throw new Error("No fallback after a successful probe"); },
+    fetch: async (url, init) => {
+      const headers = new Headers(init?.headers), token = headers.has("x-github-token");
+      seen.push({ path: new URL(String(url)).pathname, token, cookie: headers.get("cookie")?.split("=")[1] ?? null });
+      return Response.json({ ok: true }, { headers: token ? { "set-cookie": `.Tunnels.Relay.WebForwarding.Cookies=c${++issued}; path=/` } : {} });
+    } });
+  const call = async () => { seen.length = 0; await links.request(phone, "/ui"); await Promise.all(tasks.splice(0)); return seen.map(item => [item.path, item.token, item.cookie]); };
+  try {
+    assert.deepEqual(await call(), [["/health", true, null], ["/ui", false, "c1"]]);
+    time += 9_000;
+    assert.deepEqual(await call(), [["/ui", false, "c1"]]);
+    time += 6_000;
+    assert.deepEqual(await call(), [["/ui", false, "c1"], ["/health", true, null]], "the call does not wait for the renewal");
+    time += 20_000;
+    assert.deepEqual((await call())[0], ["/ui", false, "c2"], "the first cookie would be too old here");
+    time += 60_000;
+    assert.deepEqual(await call(), [["/ui", true, null]], "no refused trip with an expired cookie");
+  } finally { links.close(phone); }
+});
+
+test("agent-device commands reuse the relay cookie, and large uploads stream with the token", async () => {
+  const seen: { path: string; token: string | null; cookie: string | null; body: string }[] = [];
+  let refuse = false;
+  const links = createEmulyLinks({ token: async () => "synthetic-token",
+    tunnel: async () => { throw new Error("No fallback after a successful probe"); },
+    fetch: async (url, init) => {
+      const headers = new Headers(init?.headers), cookie = headers.get("cookie");
+      seen.push({ path: new URL(String(url)).pathname, token: headers.get("x-github-token"), cookie,
+        body: init?.body ? await new Response(init.body).text() : "" });
+      if (cookie && refuse) return new Response(null, { status: 302 });
+      return Response.json({ ok: true }, { headers: headers.get("x-github-token") ? { "set-cookie": ".Tunnels.Relay.WebForwarding.Cookies=relay; path=/" } : {} });
+    } });
+  const send = (body: string, length = String(body.length)) => links.proxy(phone, "/agent-device/rpc", { method: "POST",
+    headers: new Headers({ "content-type": "application/json", "content-length": length }), body: new Response(body).body }).then(response => response.text());
+  try {
+    await send("tap");
+    assert.deepEqual(seen.map(call => [call.path, call.token !== null, call.cookie !== null, call.body]),
+      [["/health", true, false, ""], ["/agent-device/rpc", false, true, "tap"]]);
+    refuse = true; seen.length = 0;
+    await send("tap 2");
+    assert.deepEqual(seen.map(call => [call.token !== null, call.body]), [[false, "tap 2"], [true, "tap 2"]], "a refused cookie retries once with the same body");
+    refuse = false; seen.length = 0;
+    await send("big", "64001");
+    assert.deepEqual(seen.map(call => [call.token !== null, call.cookie]), [[true, null]], "a large upload streams with the token");
+  } finally { links.close(phone); }
+});
+
 test("every runner call carries x-phone-secret when a runner key is set, and none otherwise", async () => {
   for (const forwarded of [true, false]) for (const runnerKey of ["k".repeat(64), undefined]) {
     const seen: Record<string, string | null> = {};

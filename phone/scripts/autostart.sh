@@ -9,10 +9,14 @@ EMULY="$HOME/emuly"
 [ -f "$EMULY/.setup-done" ] && [ -f "$EMULY/run.sh" ] || exit 0
 builtin cd "$EMULY" || exit 0
 # Another start (the server's SSH setup) may already run.
-if [ -f .pid ] && kill -0 "$(cat .pid)" 2>/dev/null; then exit 0; fi
+# Read the command too: process numbers start again from low values after a stop, so the number in an
+# old .pid often belongs to another program now.
+if [ -f .pid ] && tr '\0' ' ' < "/proc/$(cat .pid)/cmdline" 2>/dev/null | grep -q "run\.sh"; then exit 0; fi
 export PATH="/usr/local/share/nvm/current/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 source scripts/node-path.sh
 rm -f .failed
+# The files and tools are the ones of the finished setup: run.sh may start the runner before it checks them.
+export EMULY_WAKE=1
 # run.sh keeps the diagnostic operation of the setup that wrote it; the server ignores
 # records for an operation that is no longer current.
 source scripts/launch-setup.sh

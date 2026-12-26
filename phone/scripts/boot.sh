@@ -36,10 +36,18 @@ hide_anr_dialogs() {
 # KVM access re-fix (resets on every codespace stop/start)
 kvm_fix || exit 1
 
+# One boot.sh at a time from here until qemu runs. On a wake the runner is up a few seconds after this
+# script starts, and its POST /boot runs a second boot.sh before the first has started qemu. Without the lock, the
+# second one would see no qemu, delete the first one's locks and start a second emulator on the same disk.
+# flock -u frees it for every process that inherited the descriptor, so a daemon cannot keep it.
+exec 7>/tmp/emuly-boot.lock
+flock -w 180 7 || { echo "FATAL: another boot.sh did not start the emulator in 180 s"; exit 1; }
+
 # Refuse to double-start (bracket trick so pkill via ssh can't kill itself).
 # issue #15 P3: a wake can reach here while setup's early boot still runs, so join
 # that boot instead of returning before Android is ready for POST /boot.
 if qemu_running; then
+  flock -u 7; exec 7>&-
   echo "ALREADY RUNNING. Attach with: adb connect localhost:$PORT"
   adb start-server >/dev/null 2>&1 || true
   joined=0
@@ -108,6 +116,7 @@ if [ -f "$avd_dir/config.ini" ]; then
   set_cfg "$avd_dir/config.ini" hw.cpu.ncore 2
 fi
 
+# Larger memory pages (transparent_hugepage=always) gave no gain on 22 Dec 2026: qemu already uses them (docs/performance-tried.md).
 # 8 GB guest RAM. avdmanager writes hw.ramSize=96M, and the emulator then gives Android ~3.8 GB.
 # Measured 2026-11-15 on standardLinux32gb (16 GB host), 2560x1600, 2 cores, warm disk:
 #   default: boot 32.9 s, Android free 2000 MB, 4 app kills, qemu 4519 MB, host free 10279 MB
@@ -203,6 +212,8 @@ fi
 #   22 clean boots in a row without B has about an 8% chance, so B is very likely the cause.
 # The record boot saved 652 MB in 397 ranges. Each phone records its own map on its first cold
 # boot with this script, so a new prebuild is not needed.
+# Also no gain on 22 Dec 2026: reading in boot order, 64 reads at a time, a list made in the prebuild and read before Emuly
+# connects, and a compressed system.img. Numbers: docs/performance-tried.md.
 # Rejected: option A (read the whole image first) is too slow at 19 MB/s; option C (pre-read from
 # inside Android) is blocked by SELinux. See the plan doc.
 PRELOAD_MAP="$HOME/emuly/preload.map"
@@ -218,6 +229,10 @@ setsid "$SDK_DIR/emulator/emulator" -avd "$AVD_NAME" "${flags[@]}" \
   > >(exec >/dev/null 2>&1; exec nohup setsid python3 "$(dirname "$0")/bounded-log.py" "$LOG") 2>&1 </dev/null &
 EMU_PID=$!
 ph_end
+# The emulator program becomes qemu after a moment, and on a cold disk that took more than 10 s (22 Dec 2026). Keep the
+# lock until then: with a 10 s limit, a waiting boot.sh saw no qemu and started a second emulator on the same disk.
+for _ in $(seq 1 1500); do qemu_running && break; kill -0 "$EMU_PID" 2>/dev/null || break; sleep 0.1; done
+flock -u 7; exec 7>&-
 echo "emulator started pid=$EMU_PID avd=$AVD_NAME mode=cold port=$PORT"
 
 booted=0

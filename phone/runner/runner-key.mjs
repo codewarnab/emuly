@@ -39,6 +39,11 @@ export function createRunnerKey({ file, pollMs = 5_000, retryMs = 1_000, read = 
   const matches = given => typeof given === "string" && !!key && timingSafeEqual(digest(given), digest(key));
   return {
     load,
+    /** The key for a request that this process sends to its own private port (direct-server.mjs handleCall). Never log it. */
+    async value() {
+      if (now() - readAt >= pollMs) await load();
+      return key || undefined;
+    },
     /** 8 hex characters of sha256(key), or null with no key. Emuly compares it to run setup again after a key change. */
     async fingerprint() {
       if (now() - readAt >= pollMs) await load();

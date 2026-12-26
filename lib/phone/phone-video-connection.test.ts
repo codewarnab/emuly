@@ -581,14 +581,14 @@ test("direct: a direct ticket opens the codespace port, and the quality goes to 
   plain.dispose();
 });
 
-test("direct: a direct socket that does not open in 3 s falls back to Vercel at once, and tries direct again after a minute", async t => {
+test("direct: a direct socket that does not open in 1.2 s falls back to Vercel at once, and tries direct again after a minute", async t => {
   const b = browser(t); const items = storage(t);
   b.ticket(async () => ({ ticket: "vercel", attemptId: "attempt", direct: DIRECT }));
   const session = b.start(); await setImmediate();
-  t.mock.timers.tick(2999); await setImmediate();
+  t.mock.timers.tick(1199); await setImmediate();
   assert.equal(b.sockets.length, 1);
   t.mock.timers.tick(1); await setImmediate();
-  assert.equal(b.sockets.length, 2, "the fallback starts within 3.5 s");
+  assert.equal(b.sockets.length, 2, "the fallback starts at 1.2 s");
   assert.equal(b.sockets[1].url.host, "phone.invalid");
   assert.equal(b.sockets[1].url.searchParams.get("ticket"), "vercel");
   assert.match(items.get("emuly-direct-failed:phone/a") ?? "", /^slow:\d+$/);
@@ -722,15 +722,15 @@ test("direct: after a direct socket opens, a later restart may reopen the port a
   assert.ok(!b.direct.includes("blocked"), "the second restart's reopen is honoured too");
 });
 
-// The move from Vercel to a direct socket that opens after 3 s. The rules and the measurements are in
+// The move from Vercel to a direct socket that opens after 1.2 s. The rules and the measurements are in
 // the comment of createPhoneVideoConnection.
 async function slowDirect(t: TestContext) {
   const b = browser(t), items = storage(t);
   b.ticket(async () => ({ ticket: "vercel", attemptId: "attempt", direct: DIRECT }));
   const session = b.start(); await setImmediate();
-  t.mock.timers.tick(3000); await setImmediate();
+  t.mock.timers.tick(1200); await setImmediate();
   const [direct, vercel] = b.sockets as [typeof b.sockets[0], typeof b.sockets[0]];
-  assert.equal(vercel.url.host, "phone.invalid", "Vercel starts at 3 s");
+  assert.equal(vercel.url.host, "phone.invalid", "Vercel starts at 1.2 s");
   assert.equal(direct.readyState, 1, "the direct socket stays open");
   vercel.onopen?.(); b.packet(vercel, 2); b.packet(vercel, 1, 1_000_000);
   /** Sends `count` frames, 16 ms apart, on the given sockets. Returns the pts of the last one. */
@@ -811,7 +811,7 @@ test("move: it waits while a finger is down and for 500 ms after the last input"
 
 test("move: a direct socket that never opens closes at 30 s, and Vercel goes on", async t => {
   const { b, direct } = await slowDirect(t);
-  t.mock.timers.tick(26_999); assert.equal(direct.readyState, 1);
+  t.mock.timers.tick(28_799); assert.equal(direct.readyState, 1);
   t.mock.timers.tick(1); assert.equal(direct.readyState, 3);
   // The mock Vercel socket sends no pong, so the watchdog may close it. Its picture arrived before that.
   assert.equal(b.states.includes("disposed"), false);

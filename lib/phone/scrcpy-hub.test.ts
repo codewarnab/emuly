@@ -366,7 +366,16 @@ test("lastChangeAt skips the repeats of a still screen, and sees a new picture",
   const { hub, sessions } = setup();
   assert.equal(hub.lastChangeAt(), undefined);
   hub.attach(new FakeSocket(), "auto"); await flush();
-  const frame = (bytes: number, wait: number) => { t.mock.timers.tick(wait); sessions[0]!.emit("packet", Buffer.alloc(bytes)); };
+  assert.equal(hub.lastChangeAt(), undefined, "opening a socket alone cannot establish a still screen");
+  let pts = 0;
+  const frame = (bytes: number, wait: number, step = 100_000, flags = DELTA) => {
+    t.mock.timers.tick(wait);
+    const data = Buffer.alloc(bytes);
+    data[0] = flags;
+    pts += step;
+    data.writeBigUInt64BE(BigInt(pts), 1);
+    sessions[0]!.emit("packet", data);
+  };
   frame(1037, 500);
   const changed = Date.now();
   assert.equal(hub.lastChangeAt(), changed);
@@ -376,5 +385,34 @@ test("lastChangeAt skips the repeats of a still screen, and sees a new picture",
   assert.equal(hub.lastChangeAt(), last);
   frame(900, 4000);
   assert.equal(hub.lastChangeAt(), Date.now());
+
+  // The idle Android 16 launcher alternates sizes. Packets can arrive in a burst.
+  frame(5634, 100); frame(5641, 100);
+  const alternating = Date.now();
+  frame(5634, 190); frame(5641, 10); frame(5634, 100);
+  assert.equal(hub.lastChangeAt(), alternating);
+  frame(5641, 100, 37_047);
+  assert.equal(hub.lastChangeAt(), Date.now(), "same sizes at a different cadence");
+  frame(5641, 100, 100_000, KEY);
+  assert.equal(hub.lastChangeAt(), Date.now(), "a keyframe always counts");
+  frame(5647, 100);
+  assert.equal(hub.lastChangeAt(), Date.now());
+  hub.closeAll();
+});
+
+test("each video quality needs its own picture before the screen can be considered still", async t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1_000_000 });
+  const { hub, sessions } = setup();
+  hub.attach(new FakeSocket(), "auto"); await flush();
+  sessions[0]!.video(KEY, 1);
+  assert.equal(hub.lastChangeAt(), Date.now());
+  hub.attach(new FakeSocket(), "saver"); await flush();
+  sessions[1]!.video(CONFIG, 2);
+  assert.equal(hub.lastChangeAt(), undefined);
+  t.mock.timers.tick(100);
+  sessions[1]!.video(KEY, 3);
+  assert.equal(hub.lastChangeAt(), Date.now());
+  sessions[0]!.video(CONFIG, 4);
+  assert.equal(hub.lastChangeAt(), undefined, "a new config invalidates the previous picture");
   hub.closeAll();
 });

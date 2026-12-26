@@ -1,5 +1,6 @@
 import { type UiRead } from "./ui-read.ts";
 import "server-only";
+import { waitUntil } from "@vercel/functions";
 import { asyncDb } from "../data/async-db.ts";
 import { viewerSource } from "../auth/viewer-store.ts";
 import { getAccessToken } from "../github/github-token.ts";
@@ -8,14 +9,18 @@ import { createEmulyLinks, type RunnerPath, type AppsPath, type LinksPath, type 
 import { agentDeviceInfo, agentDeviceTokenHash, agentDeviceTokenMatches } from "./agent-device.ts";
 import { phoneObservations } from "./phone-observation.ts";
 import { createActivity, androidIdleMs, ANDROID_IDLE_COMMAND } from "./last-activity.ts";
-import { runnerSecret } from "./direct-ticket.ts";
+import { issueCallTicket, runnerSecret } from "./direct-ticket.ts";
+import { directStreamEnabled } from "./direct-stream.ts";
 
 const global = globalThis as unknown as { __emulyLinks?: ReturnType<typeof createEmulyLinks>; __emulyLinksVersion?: number; __emulyActivity?: ReturnType<typeof createActivity> };
 const activity = () => global.__emulyActivity ??= createActivity(asyncDb());
+/** Server calls to the runner through the direct port. On with the direct stream; EMULY_DIRECT_CALLS=off turns only these off. */
+const directCallsEnabled = (userId: number) => process.env.EMULY_DIRECT_CALLS !== "off" && directStreamEnabled(userId);
 const links = () => {
-  if (global.__emulyLinksVersion !== 12) { global.__emulyLinks = undefined; global.__emulyLinksVersion = 12; }
+  if (global.__emulyLinksVersion !== 14) { global.__emulyLinks = undefined; global.__emulyLinksVersion = 14; }
   return global.__emulyLinks ??= createEmulyLinks({ token: getAccessToken, tunnel: openCodespacePort, runnerKey: name => runnerSecret(name),
-  observations: phoneObservations(asyncDb()), activity: activity() });
+  callTicket: (phone, call) => directCallsEnabled(phone.userId) ? issueCallTicket({ ...call, codespaceName: phone.codespaceName }) : undefined,
+  observations: phoneObservations(asyncDb()), activity: activity(), background: task => { if (process.env.VERCEL) waitUntil(task); } });
   // Keep-awake is not here: the VM scheduler sends it (lib/phone/keep-awake.ts). The relay closes every 280 s, so a timer here could not last.
 };
 type CodespaceNeed = "active" | "running" | "ready";

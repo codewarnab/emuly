@@ -69,13 +69,24 @@ test("the quick check skips SSH only for a runner with this server's scripts", (
   const result = execFileSync(process.execPath, ["--conditions=react-server", ...transform,
     "--input-type=module", "--eval", `
       const { createPhoneSetup, scriptsVersion, RUNNER_VERSION } = await import(process.argv[1]);
-      const setup = createPhoneSetup({ token: async () => "token" });
+      const seen = { opened: 0, closed: 0 };
+      const setup = createPhoneSetup({ token: async () => "token", openPort: async (secret, name) => {
+        if (secret !== "token" || name !== "space-a") throw new Error("bad open");
+        if (++seen.opened === 1) throw new Error("no tunnel yet");
+        return { url: "http://127.0.0.1:9", close: () => { seen.closed++; } };
+      } });
       const reply = body => async (url, init) => {
         if (url !== "https://space-a-8790.app.github.dev/health" || init.headers["X-Github-Token"] !== "token") throw new Error("bad request");
         return Response.json(body);
       };
       const current = { ok: true, version: RUNNER_VERSION, scripts: scriptsVersion() };
-      const late = body => { let asks = 0; return async (url, init) => ++asks < 3 ? new Response("", { status: 502 }) : reply(body)(url, init); };
+      // A wake asks through the private bridge, so no GitHub token leaves with the request.
+      const bridge = body => async (url, init) => {
+        if (url !== "http://127.0.0.1:9/health" || init.headers["X-Github-Token"]) throw new Error("bad bridge request");
+        return Response.json(body);
+      };
+      let asks = 0;
+      const late = body => { asks = 0; return async (url, init) => { if (++asks < 3) throw new Error("ECONNREFUSED"); return bridge(body)(url, init); }; };
       const check = (name, wait, fetcher, pause) => { globalThis.fetch = fetcher; return setup.quickCheck(1, name, wait, pause); };
       process.stdout.write(JSON.stringify([
         await check("space-a", 0, reply(current)),
@@ -85,10 +96,13 @@ test("the quick check skips SSH only for a runner with this server's scripts", (
         await check("bad name/..", 0, reply(current)),
         // A wake asks again until the autostarted runner answers; a create asks once.
         await check("space-a", 20_000, late(current), async () => {}),
-        await check("space-a", 0, late(current), async () => {}),
+        await check("space-a", 0, async () => new Response("", { status: 404 }), async () => {}),
+        // An old runner sends the wake to SSH at the first answer, with no more asks.
+        await check("space-a", 20_000, late({ ...current, scripts: "0000000000000000" }), async () => {}),
+        asks, seen.closed,
       ]));
     `, pathToFileURL(resolve("lib/phone/phone-setup.ts")).href], { encoding: "utf8", timeout: 10_000 });
-  assert.deepEqual(JSON.parse(result), [true, false, false, false, false, true, false]);
+  assert.deepEqual(JSON.parse(result), [true, false, false, false, false, true, false, false, 3, 2]);
 });
 
 function scriptWithRunnerKey(runnerKey?: string) {

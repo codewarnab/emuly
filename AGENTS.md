@@ -39,7 +39,7 @@ Judge every change by these rules, in this order:
 | `bin/emuly.mjs` | The `emuly` CLI. `bin/server.mjs` is the Node server entry |
 | `content/skills/emuly-playbook/` | The skill that agents install to drive phones |
 | `deploy/selfhost/` | Docker self-host |
-| `docs/` | Guides and plans |
+| `docs/` | Guides and plans. Read `docs/performance-tried.md` before speed work: it lists the ideas that did not help, with numbers. Add new ones there |
 
 ## Commands
 

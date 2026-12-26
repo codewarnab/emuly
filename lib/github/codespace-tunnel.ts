@@ -288,6 +288,20 @@ type LoadedTunnel = Awaited<ReturnType<typeof loadCodespaceTunnel>>;
 const publicPortsAllowed = ({ body }: LoadedTunnel) => body.runtime_constraints?.allowed_port_privacy_settings?.includes("public") ?? true;
 const setDirectPortPublic = ({ tp, accessTokens, manager }: LoadedTunnel) => manager.createOrUpdateTunnelPort({ ...tp, accessTokens } as Tunnel,
   { portNumber: PORTS.DIRECT, protocol: "http", labels: ["UserForwardedPort"], accessControl: DIRECT_PORT_ACCESS }, {});
+/**
+ * Makes the codespace read its port list again. The publish above changes only GitHub's record. The tunnel host in the
+ * codespace does not see a new port until a relay client asks for a refresh, and every request to the port hangs until then.
+ * Measured 22 Dec 2026: 5 of 5 direct sockets hung for 25 s after a publish; after one refresh, 6 of 6 opened in 0.3 to 0.4 s.
+ */
+async function refreshHostPorts({ lookup }: LoadedTunnel, signal?: AbortSignal) {
+  const client = new TunnelRelayTunnelClient();
+  client.acceptLocalConnectionsForForwardedPorts = false;
+  try {
+    await client.connect(await lookup());
+    signal?.throwIfAborted();
+    await client.refreshPorts();
+  } finally { await client.dispose().catch(() => {}); }
+}
 
 /**
  * Makes port 8791 (the runner's ticket-only stream port) public, as `gh codespace ports visibility`
@@ -299,6 +313,7 @@ export async function makeDirectPortPublic(token: string, codespaceName: string,
   const loaded = await loadCodespaceTunnel(token, codespaceName, signal);
   if (!publicPortsAllowed(loaded)) return false;
   await setDirectPortPublic(loaded);
+  await refreshHostPorts(loaded, signal);
   return true;
 }
 
@@ -315,5 +330,6 @@ export async function reopenDirectPort(token: string, codespaceName: string, sig
   const anonymous = port?.accessControl?.entries?.some(entry => entry.type === TunnelAccessControlEntryType.Anonymous && !entry.isDeny && entry.scopes.includes("connect"));
   if (anonymous) return "public";
   await setDirectPortPublic(loaded);
+  await refreshHostPorts(loaded, signal);
   return "reopened";
 }

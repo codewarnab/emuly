@@ -36,8 +36,14 @@ export { PhoneInputError, PhoneStateError };
 
 /** After this time with no matching Codespace on GitHub, an unconfirmed creation is treated as failed. */
 export const UNCONFIRMED_CREATION_EXPIRY_MS = 30 * 60_000;
-/** How often a pending start asks GitHub for the codespace state. */
+/**
+ * How often a pending start asks GitHub for the codespace state. A wake is Available about 10 s after the start
+ * (measured 22 Dec 2026), but with a 5 s step Emuly saw it at 13.2 s (median of 679 wakes). So ask each 2 s in the
+ * first minute, then each 5 s. One wake costs about 6 GitHub calls of the user's 5,000 each hour.
+ */
 export const START_WATCH_MS = 5_000;
+export const START_WATCH_FAST_MS = 2_000;
+const START_WATCH_FAST_FOR_MS = 60_000;
 /** A pending start stops watching after this long; the poller continues as before. */
 export const START_WATCH_DEADLINE_MS = 15 * 60_000;
 /** How often a stop asks GitHub for the codespace state, until Shutdown. */
@@ -353,11 +359,11 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
     } catch { /* A busy lease or database failure is not fatal; the poller still reconciles. */ }
   });
   async function pollStart(userId: number, id: string) {
-    const deadline = clock() + START_WATCH_DEADLINE_MS;
+    const from = clock(), deadline = from + START_WATCH_DEADLINE_MS;
     let errors = 0;
     let seen = "";
     while (clock() < deadline) {
-      await sleep(START_WATCH_MS);
+      await sleep(clock() - from < START_WATCH_FAST_FOR_MS ? START_WATCH_FAST_MS : START_WATCH_MS);
       if (clock() >= deadline) return;
       if (await busy.held(id)) continue;
       let stored: StoredPhone;

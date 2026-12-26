@@ -14,6 +14,8 @@ export function pngConnection(id: string, signal: AbortSignal) {
   signal.addEventListener("abort", close, { once: true });
   async function connect() {
     if (!directFailed(id)) throw new Error("No relay while the direct port works");
+    // TODO: When the video relay is already connecting, measure whether briefly delaying this
+    // second ticket saves Turso writes without delaying the first visible frame on slow networks.
     const response = await fetch(streamTicketUrl(id, { relay: true }), {
       method: "POST", signal, cache: "no-store",
     });

@@ -46,6 +46,29 @@ const ptsOf = packet => packet.length >= 9 ? Number(packet.readBigUInt64BE(1)) :
 const CONFIG = 2, KEY = 1, AUDIO = 4;
 const OPEN = 1;
 
+// Android 16 repeats a still picture every 100 ms of encoder time. Arrival times jitter,
+// and even on an idle launcher the sizes alternate (5634, 5641, 5634, ...). Compare
+// within one encoder only. A new cadence, keyframe or size jump always restarts the wait.
+function observePicture(entry, packet, now) {
+  if (packet[0] & CONFIG) {
+    entry.picture = undefined;
+    return;
+  }
+  const pts = ptsOf(packet);
+  const picture = entry.picture;
+  if (!picture) {
+    entry.picture = { pts, bytes: packet.length, previousBytes: 0, changedAt: now() };
+    return;
+  }
+  const delta = Math.abs(packet.length - picture.bytes);
+  const repeat = packet[0] === 0 && pts - picture.pts === 100_000 &&
+    (delta <= 3 || (delta <= 7 && packet.length === picture.previousBytes));
+  if (!repeat) picture.changedAt = now();
+  picture.previousBytes = picture.bytes;
+  picture.bytes = packet.length;
+  picture.pts = pts;
+}
+
 /** The picture size in a config packet, or null. */
 function sizeOf(packet) {
   try { return spsSize(nalUnits(packet.subarray(17)).find(unit => (unit[0] & 31) === 7)); } catch { return null; }
@@ -66,7 +89,7 @@ const endTouch = (input, size) => size && (input.width !== size.width || input.h
 export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLingerMs = SWITCH_LINGER_MS,
   now = Date.now, capabilities = ["clipboard", "hover", "audioSwitch"], onInput = () => {} }) {
   const entries = new Map();
-  let serial = 0, changedAt = 0, frameAt = 0, frameBytes = 0;
+  let serial = 0;
 
   function end(entry) {
     if (entry.ended) return;
@@ -81,7 +104,7 @@ export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLing
     const key = share ? quality : `${quality}#${++serial}`;
     const live = entries.get(key);
     if (live && !live.ended) return live;
-    const entry = { key, quality, viewers: new Set(), session: null, config: null, size: null, audioConfig: null, replay: [], replayBytes: 0, ended: false,
+    const entry = { key, quality, picture: undefined, viewers: new Set(), session: null, config: null, size: null, audioConfig: null, replay: [], replayBytes: 0, ended: false,
       linger: undefined, resetAt: -Infinity, clipboard: null };
     entries.set(key, entry);
     entry.ready = open(quality).then(session => {
@@ -110,10 +133,7 @@ export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLing
       for (const viewer of [...entry.viewers]) viewer.audio(packet);
       return;
     }
-    // When the screen stops, the encoder repeats the last picture about 10 times, one each 100 ms, in
-    // frames of almost the same size (measured on Android 16: 772, 773, 772, ...). Those are no change.
-    if (now() - frameAt < 60 || Math.abs(packet.length - frameBytes) > 3) changedAt = now();
-    frameAt = now(); frameBytes = packet.length;
+    observePicture(entry, packet, now);
     if (flags & CONFIG) { entry.config = packet; entry.size = sizeOf(packet); entry.replay = []; entry.replayBytes = 0; }
     else if (flags & KEY) { entry.replay = [packet]; entry.replayBytes = packet.length; }
     else if (entry.replay.length) {
@@ -295,8 +315,15 @@ export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLing
   }
 
   return { attach, closeAll, sessions: () => entries.size,
-    /** The time of the last video frame with a new picture, or undefined when no session runs. */
-    lastChangeAt: () => entries.size ? changedAt : undefined,
+    /** An opening stream has no evidence yet that the screen is still. */
+    lastChangeAt() {
+      let latest;
+      for (const { picture } of entries.values()) {
+        if (!picture) return undefined;
+        latest = Math.max(latest ?? 0, picture.changedAt);
+      }
+      return latest;
+    },
     /** Viewers of all sessions. A running recording counts as one viewer. */
     viewers: () => [...entries.values()].reduce((sum, entry) => sum + entry.viewers.size, 0) };
 }
