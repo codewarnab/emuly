@@ -165,12 +165,14 @@ size and density change. `GET /v1/phones` shows `device_preset`.
 
 ## Android version
 
-`POST /v1/phones` takes an optional `android_version`: `16` (default), `12` or `11`. The choice is fixed: a phone cannot
+`POST /v1/phones` takes an optional `android_version`: `16` (default), `13`, `12` or `11`. The choice is fixed: a phone cannot
 change it later. `GET /v1/phones` shows `android_version`.
 
 - Send an older version only when the user asks for it, or must test an app on an older Android.
 - Google Play phones are Android 16 only. `play_store: true` with an older version answers **400**.
+- Android 13 cannot run apps that have only ARM code. Use an APK with x86_64 code, or another Android version.
 - Android 11 and 12 have no TalkBack. `talkback` answers **409** `talkback_unavailable`.
+- On Android 13 `spoken` can be null after the first TalkBack `on` of a new phone. Stop and start the phone, then try again.
 - On Android 11 the sound can be missing when the video starts just after the Home key, or while the phone is
   very busy. Close the video for a minute, then open it again.
 

@@ -14,6 +14,10 @@ export const PHONE_IMAGES = {
     image: "system-images;android-36;google_apis_playstore;x86_64",
     devcontainerPath: ".devcontainer/phone-playstore/devcontainer.json",
   },
+  android13: {
+    image: "system-images;android-33;google_apis;x86_64",
+    devcontainerPath: ".devcontainer/phone-android-13/devcontainer.json",
+  },
   android12: {
     image: "system-images;android-31;google_apis;x86_64",
     devcontainerPath: ".devcontainer/phone-android-12/devcontainer.json",
@@ -29,6 +33,7 @@ type PhoneImage = (typeof PHONE_IMAGES)[keyof typeof PHONE_IMAGES];
 /** The Android versions of a new phone, newest first. playStore: null when there is no Google Play image for it. */
 export const ANDROID_VERSIONS: readonly { version: number; standard: PhoneImage; playStore: PhoneImage | null }[] = [
   { version: 16, standard: PHONE_IMAGES.standard, playStore: PHONE_IMAGES.playStore },
+  { version: 13, standard: PHONE_IMAGES.android13, playStore: null },
   { version: 12, standard: PHONE_IMAGES.android12, playStore: null },
   { version: 11, standard: PHONE_IMAGES.android11, playStore: null },
 ];
