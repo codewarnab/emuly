@@ -102,7 +102,7 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
     body: [{ name: "idle_timeout_min", type: "integer", note: "Stop after this many idle minutes." },
       { name: "device_preset", type: "string", values: ["generic", "pixel_9", "pixel_9_pro", "small_phone", "galaxy_size", "pixel_tablet"], note: "Default generic." },
       { name: "play_store", type: "boolean", note: "true: a Google Play phone with the Play Store and no root. Default false. Android 16 only. Fixed at create." },
-      { name: "android_version", type: "integer", values: ["16", "11"], note: "Default 16. Fixed at create." }],
+      { name: "android_version", type: "integer", values: ["16", "12", "11"], note: "Default 16. Fixed at create." }],
     example: { idle_timeout_min: 30, device_preset: "generic" }, errors: ["invalid_input", "github_refused", "limit_reached"], docs: PHONES },
   { method: "GET", path: "/v1/phones/{id}", auth: "key", summary: "One phone. With wait_for, the server holds the call until that state or timeout_s.",
     query: [{ name: "wait_for", type: "string", values: ["stopped", "running", "ready"] },
