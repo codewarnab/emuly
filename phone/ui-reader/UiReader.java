@@ -5,6 +5,7 @@ import android.app.UiAutomation;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.Region;
+import android.os.Build;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -158,10 +159,16 @@ public final class UiReader {
     }
   }
 
+  /** UiAutomation.clearCache() is new in Android 14. Before that, setServiceInfo() clears the same cache. */
+  private static void clearCache(UiAutomation automation) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) automation.clearCache();
+    else automation.setServiceInfo(automation.getServiceInfo());
+  }
+
   private boolean again() { return lost && SystemClock.uptimeMillis() < retryUntil; }
 
   private String dump(UiAutomation automation, int rotation) {
-    automation.clearCache(); // Else a node can be older than the screen.
+    clearCache(automation); // Else a node can be older than the screen.
     AccessibilityNodeInfo root = automation.getRootInActiveWindow();
     if (root == null) throw new IllegalStateException();
     StringBuilder xml = new StringBuilder(64 * 1024).append("<hierarchy rotation=\"").append(rotation).append("\">");

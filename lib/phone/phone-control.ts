@@ -12,7 +12,7 @@ import { SELF_HOST } from "../selfhost.ts";
 import { after } from "next/server";
 import { createSyncGate } from "./sync-gate.ts";
 import { warmDirectPort } from "./direct-stream.ts";
-import { phoneImage } from "../shared/phone-images.ts";
+import { DEFAULT_ANDROID_VERSION, phoneImage } from "../shared/phone-images.ts";
 
 // Share mutation guards across requests and development hot reloads.
 // Hot reload keeps globalThis but runs this module again, so a service built by older code
@@ -80,17 +80,18 @@ const PHONE_TEMPLATE = {
 //   EMULY_TEMPLATE_REPO=owner/name  EMULY_TEMPLATE_REPOSITORY_ID=<id>  EMULY_TEMPLATE_REF=<branch>
 //   EMULY_DEVCONTAINER_PATH=.devcontainer/phone/devcontainer.json
 //   (Google Play phones: EMULY_PLAYSTORE_DEVCONTAINER_PATH=.devcontainer/phone-playstore/devcontainer.json)
+// These two paths are for Android 16. An older Android always uses its path in lib/shared/phone-images.ts.
 // A prebuild matches only one branch and one devcontainer path. Without the path the create call
 // sends none, GitHub skips the prebuild (the codespace shows prebuild=false) and every phone
 // installs Android from the start. Found on 8 Dec 2026 while testing a fork.
-/** The repository and devcontainer for a new phone. Google Play phones use their own devcontainer and prebuild. */
-export function templateRepository(playStore = false) {
+/** The repository and devcontainer for a new phone. Google Play phones and older Android versions use their own devcontainer and prebuild. */
+export function templateRepository(playStore = false, version = DEFAULT_ANDROID_VERSION) {
   const custom = Boolean(process.env.EMULY_TEMPLATE_REPO);
   const repository = custom ? process.env.EMULY_TEMPLATE_REPO! : PHONE_TEMPLATE.repository;
   const repositoryId = custom ? Number(process.env.EMULY_TEMPLATE_REPOSITORY_ID) : PHONE_TEMPLATE.repositoryId;
-  const devcontainerPath = custom
+  const devcontainerPath = custom && version === DEFAULT_ANDROID_VERSION
     ? (playStore ? process.env.EMULY_PLAYSTORE_DEVCONTAINER_PATH : process.env.EMULY_DEVCONTAINER_PATH) || undefined
-    : phoneImage(playStore).devcontainerPath;
+    : phoneImage(playStore, version).devcontainerPath;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !Number.isSafeInteger(repositoryId) || repositoryId <= 0) {
     throw new PhoneInputError("EMULY_TEMPLATE_REPO needs a matching EMULY_TEMPLATE_REPOSITORY_ID. Unset both to use codewarnab/emuly.");
   }

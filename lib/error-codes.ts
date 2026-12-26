@@ -15,7 +15,7 @@ export const ERROR_CODES = [
   "operation_active", "output_too_large", "phone_check_failed", "phone_conflict", "phone_not_ready", "private_url",
   "push_failed", "pushing", "rate_limited", "recording_busy", "recording_changed", "recording_failed", "recording_uncertain",
   "timeline_unavailable", "event_out_of_range", "frame_out_of_range", "frame_busy", "frame_timeout", "frame_unavailable", "redirect_limit", "relay_quota_exceeded", "request_failed",
-  "runner_update_required", "signature_mismatch", "slow_down", "split_apk", "staging_full", "storage_full", "talkback_failed", "talkback_off", "timeout",
+  "runner_update_required", "signature_mismatch", "slow_down", "split_apk", "staging_full", "storage_full", "talkback_failed", "talkback_off", "talkback_unavailable", "timeout",
   "too_large", "too_many_notes", "tools_unavailable", "transfer_timeout", "ui_failed", "ui_unavailable", "unauthorized",
   "unavailable", "uncertain_outcome", "unsupported_abi", "unsupported_sdk", "upload_failed", "upload_too_large",
   "verification_failed", "version_downgrade", "web_page",

@@ -29,7 +29,7 @@ import { pasteText } from "./paste-text.mjs";
 import { createDirectServer } from "./direct-server.mjs";
 import { createRunnerKey } from "./runner-key.mjs";
 import { createSystemWrite } from "./system-write.mjs";
-import { createHostInfo } from "./host-info.mjs";
+import { createHostInfo, phoneImageOf } from "./host-info.mjs";
 import { RELAY_MAX_PAYLOAD } from "./links-protocol.mjs";
 import { EMULATOR_SERIAL, PORTS, RUNNER_VERSION } from "./contracts.mjs";
 import { createServer } from "node:http";
@@ -343,7 +343,19 @@ const events = createEvents({ file: join(ROOT, ".events"), log: message => conso
 const notifier = createInstallNotifier({
   send: (view, isStale) => events.send("install.state", { seq: view.seq, operation: view }, { stale: isStale }),
 });
-const apps = await createApps({ root: join(ROOT, "data", "app-installs"), sdk: SDK, run, adb, exclusive, booted, onChange: view => notifier.notify(view) });
+// A Google Play phone (docs/play-store-plan.md) runs a production image: no su and no adb root.
+// setup.sh writes the image into the AVD config.ini, so this needs no adb and works before boot.
+// Only a successful read is cached: a missing config.ini (AVD not made yet) must not fix the answer at false.
+let imageCache;
+async function phoneImage() {
+  imageCache ??= readFile(`${process.env.HOME}/.android/avd/t.avd/config.ini`, "utf8").then(phoneImageOf);
+  return imageCache.catch(() => { imageCache = undefined; return phoneImageOf(""); });
+}
+const playStoreImage = async () => (await phoneImage()).playStore;
+/** The Android API level, for example 36 for Android 16. */
+const apiLevel = async () => (await phoneImage()).apiLevel;
+
+const apps = await createApps({ root: join(ROOT, "data", "app-installs"), sdk: SDK, run, adb, exclusive, booted, apiLevel, onChange: view => notifier.notify(view) });
 
 /** Waits up to 60 s for the agent's adb slot, then holds it, so a fetch push and an agent adb call never overlap. */
 async function withAdbSlot(work) {
@@ -436,15 +448,6 @@ void linksNotifier.check();
 void links.sweep().catch(() => {});
 
 let bootAttempt;
-// A Google Play phone (docs/play-store-plan.md) runs a production image: no su and no adb root.
-// setup.sh writes the image into the AVD config.ini, so this needs no adb and works before boot.
-// Only a successful read is cached: a missing config.ini (AVD not made yet) must not fix the answer at false.
-let playStoreCache;
-async function playStoreImage() {
-  playStoreCache ??= readFile(`${process.env.HOME}/.android/avd/t.avd/config.ini`, "utf8")
-    .then(text => /^image\.sysdir\.1\s*=.*google_apis_playstore/m.test(text));
-  return playStoreCache.catch(() => { playStoreCache = undefined; return false; });
-}
 async function requireRoot(feature) {
   if (await playStoreImage()) throw new HttpError(409, `${feature} needs root. This is a Google Play phone, which has no root. Use a phone without Google Play.`);
 }
@@ -494,7 +497,7 @@ const talkback = createTalkback({ adb, adbPath: ADB, espeakApk: join(ROOT, "runn
   keepReading: () => recorder.recording() });
 
 const routes = {
-  "GET /health": async () => ({ ok: true, version: RUNNER_VERSION, key: await runnerKey.fingerprint(), scripts: SCRIPTS_VERSION, capabilities: ["appsInventory", "apkUpload", "urlInstall", "appLaunch", "clipboard", "adbPassthrough", "adbFiles", "unicodeText", "links", "netCheck", "sharedStream", "directStream", "agentStream", "directUpload", "directChunk", "directCall", "pushEvents", "frameGrid", "recordingTimeline", "screenshotScale", "fileFetch", "uiTree", "egress", "appReset", "systemWrite", "talkback"], play_store: await playStoreImage(), avd: "t", api_level: 36, booted: await booted(), ...await hostInfo.fields(), ...(bootNote ? { boot_note: bootNote } : {}),
+  "GET /health": async () => ({ ok: true, version: RUNNER_VERSION, key: await runnerKey.fingerprint(), scripts: SCRIPTS_VERSION, capabilities: ["appsInventory", "apkUpload", "urlInstall", "appLaunch", "clipboard", "adbPassthrough", "adbFiles", "unicodeText", "links", "netCheck", "sharedStream", "directStream", "agentStream", "directUpload", "directChunk", "directCall", "pushEvents", "frameGrid", "recordingTimeline", "screenshotScale", "fileFetch", "uiTree", "egress", "appReset", "systemWrite", "talkback"], play_store: await playStoreImage(), avd: "t", api_level: await apiLevel(), booted: await booted(), ...await hostInfo.fields(), ...(bootNote ? { boot_note: bootNote } : {}),
     busy: { viewers: scrcpy.viewers(), links: links.count(), work: requestsInFlight + lifecycleWork + fetches.active() + (adbBusy ? 1 : 0) + (boot || stopping ? 1 : 0),
       idle_ms: Date.now() - lastRequestAt } }),
 
@@ -792,7 +795,7 @@ const server = createServer(async (req, res) => {
 }).listen(PORT, "127.0.0.1", () => console.log(`runner listening on 127.0.0.1:${PORT}`));
 
 // One shared scrcpy session per quality (scrcpy-hub.mjs). EMULY_SHARED_STREAM=0 gives each viewer its own.
-const scrcpy = createHub({ open: quality => openScrcpy({ adb, ADB, SERIAL, ROOT, quality }),
+const scrcpy = createHub({ open: async quality => openScrcpy({ adb, ADB, SERIAL, ROOT, quality, apiLevel: await apiLevel() }),
   share: process.env.EMULY_SHARED_STREAM !== "0", onInput: input => { screenChanged(); touchedAt = Date.now(); recorder.control(input); } });
 // Recordings live next to the runner, not in /tmp, so a file survives a runner restart.
 const recorder = createRecorder({ attach: (socket, quality) => scrcpy.attach(socket, quality, { audio: true }), qualities,

@@ -15,14 +15,15 @@ ph_begin kvm
 # The system image (docs/play-store-plan.md). First ~/.emuly-image, which the Play Store devcontainer's
 # onCreateCommand wrote: the codespace's own record wins, so a server that sends a wrong device.env
 # (an old server, a bug) never puts a second 4 GB image on the disk. Then device.env from the server,
-# then the standard image. Only the two known names count.
+# then the standard image. Only the known names count.
 IMAGE_STANDARD="system-images;android-36;google_apis;x86_64"     # Android 16, with root
 IMAGE_PLAYSTORE="system-images;android-36;google_apis_playstore;x86_64"  # Android 16, Google Play, no root
+IMAGE_ANDROID_11="system-images;android-30;google_apis;x86_64"   # Android 11, with root
 pick_image() {
   local want=""
   if [ -f "$HOME/.emuly-image" ]; then want=$(head -1 "$HOME/.emuly-image"); fi
   if [ -z "$want" ] && [ -f "$HOME/emuly/device.env" ]; then want=$(sed -n 's/^EMULY_IMAGE=//p' "$HOME/emuly/device.env" | tail -1 | tr -d "'\""); fi
-  case "$want" in "$IMAGE_STANDARD"|"$IMAGE_PLAYSTORE") echo "$want" ;; *) echo "$IMAGE_STANDARD" ;; esac
+  case "$want" in "$IMAGE_STANDARD"|"$IMAGE_PLAYSTORE"|"$IMAGE_ANDROID_11") echo "$want" ;; *) echo "$IMAGE_STANDARD" ;; esac
 }
 IMAGE="$(pick_image)"
 IMAGE_DIR="$(printf '%s' "$IMAGE" | tr ';' '/')"

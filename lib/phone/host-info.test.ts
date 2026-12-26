@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHostInfo, diskMb, parseImageVersion } from "../../phone/runner/host-info.mjs";
+import { createHostInfo, diskMb, parseImageVersion, phoneImageOf } from "../../phone/runner/host-info.mjs";
 
 test("image version: the prebuild file first, then the exact OS release, else null", () => {
   const cases: [unknown, unknown, number | null][] = [
@@ -33,4 +33,11 @@ test("/health fields never throw: failed reads give null, logged once; disk is c
   now = 61_000; await info.fields();
   assert.equal(stats, 2);
   assert.deepEqual(logs.sort(), ["host info: no disk size", "host info: no image version"]);
+});
+
+test("the Android image comes from the AVD config, and a missing line is Android 16", () => {
+  const image = (path: string) => phoneImageOf(`hw.lcd.width=720\nimage.sysdir.1=${path}\ntag.id=x\n`);
+  assert.deepEqual(image("system-images/android-30/google_apis/x86_64/"), { apiLevel: 30, playStore: false });
+  assert.deepEqual(image("system-images/android-36/google_apis_playstore/x86_64/"), { apiLevel: 36, playStore: true });
+  assert.deepEqual(phoneImageOf(""), { apiLevel: 36, playStore: false });
 });

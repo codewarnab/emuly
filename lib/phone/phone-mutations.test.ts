@@ -649,6 +649,18 @@ test("phone HTTP API authenticates, rejects cross-site creation, passes defaults
     const playId = (await play.json()).id;
     assert.equal(f.database.prepare("SELECT play_store FROM phones WHERE id = ?").get(playId)?.play_store, 1);
     assert.equal(f.database.prepare("SELECT play_store FROM phones WHERE id = ?").get(id)?.play_store, 0);
+    assert.equal(f.database.prepare("SELECT android_version FROM phones WHERE id = ?").get(id)?.android_version, 16);
+    const before = posts;
+    for (const [body, field] of [[{ android_version: 4 }, "android_version"], [{ android_version: "11" }, "android_version"], [{ android_version: 11, play_store: true }, "play_store"]] as const) {
+      const refusedVersion = await api.create(request(undefined, JSON.stringify(body)));
+      assert.equal(refusedVersion.status, 400);
+      assert.equal((await refusedVersion.json()).field, field);
+    }
+    assert.equal(posts, before);
+    f.advance(60_000);
+    const old = await api.create(request(undefined, JSON.stringify({ android_version: 11 })));
+    assert.equal(old.status, 201);
+    assert.equal(f.database.prepare("SELECT android_version FROM phones WHERE id = ?").get((await old.json()).id)?.android_version, 11);
   } finally { await f.close(); }
 });
 

@@ -306,9 +306,14 @@ app_layer_state() {
     /^  Layer \[/ { if (h && !v) ok=1; h=0; v=0
       if ($0 !~ /InputSink/ && $0 ~ /#/ && (pkg != "" ? index($0, "] " pkg "/") : $0 ~ /[Ll]auncher.*(Activity|Launcher)#/)) h=1 }
     h && /invisible reason/ { v=1 }
+    # Android 13 and older: "+ BufferQueueLayer (<package>/<activity>#<id>)", then "Region VisibleRegion (this=0 count=N)".
+    # A layer that no one can see has count=0.
+    /^\+ [A-Za-z]*Layer \(/ { o=0
+      if ($0 !~ /InputSink/ && $0 ~ /#/ && (pkg != "" ? index($0, "(" pkg "/") : $0 ~ /[Ll]auncher.*(Activity|Launcher)#/)) o=1 }
+    o && /Region VisibleRegion .*count=[1-9]/ { ok=1 }
     END { if (h && !v) ok=1; exit !ok }'; then
     echo ok
-  elif [ "$(printf '%s\n' "$list" | grep -c '^  Layer \[')" -ge 10 ]; then echo missing
+  elif [ "$(printf '%s\n' "$list" | grep -cE '^  Layer \[|^\+ [A-Za-z]*Layer \(')" -ge 10 ]; then echo missing
   else echo unknown; fi
 }
 app_layer_ok() { [ "$(app_layer_state)" = ok ]; }

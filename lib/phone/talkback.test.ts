@@ -145,3 +145,12 @@ test("a failed Piper install is tried once per runner; the next on goes straight
   await talkback.run({ action: "on" });
   assert.deepEqual(installs, [PIPER, ESPEAK, ESPEAK], "Piper is not installed again; eSpeak is (the fake never reports it installed)");
 });
+
+test("a phone without TalkBack says so, and installs no voice", async () => {
+  const { createTalkback } = await import("../../phone/runner/talkback-route.mjs");
+  const calls: string[][] = [];
+  const adb = async (args: string[]) => { calls.push(args); return "talkback=missing\n"; };
+  const talkback = createTalkback({ adb, adbPath: "adb", espeakApk: "e.apk", piperApk: "p.apk", screenChanged: () => {} });
+  await assert.rejects(talkback.run({ action: "on" }), (error: { status?: number; message: string }) => error.status === 501 && /no TalkBack/.test(error.message));
+  assert.equal(calls.length, 1);
+});
