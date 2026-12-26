@@ -12,6 +12,7 @@ import { NewPhoneFields } from "@/components/phone/new-phone-fields";
 import { usePhoneAction } from "@/components/phone/use-phone-action";
 import type { Usage } from "@/lib/data/usage";
 import s from "@/components/console.module.css";
+import sheet from "./new-phone-sheet.module.css";
 
 export function PhoneMutation({ id, state, prominent }: { id: string; state: string; prominent?: boolean }) {
   const [, action, pending] = usePhoneAction();
@@ -66,7 +67,7 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
   }, [result, router]);
   return <>
     <Button onClick={() => { void show(); }}>New phone</Button>
-    {open && <Dialog title="New phone" close={() => { if (!pending) setOpen(false); }}>
+    {open && <Dialog title="New phone" className={sheet.sheet} drawer close={() => { if (!pending) setOpen(false); }}>
       {!options ? <NewPhoneSkeleton />
       : options.message ? <div className={s.createForm}>
         <p className={s.createError} role="alert">{options.message}</p>

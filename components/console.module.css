@@ -633,9 +633,11 @@
 .infoTip > button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--dim); cursor: help; }
 .infoTip > button:hover, .infoTip[data-open] > button { color: var(--accent); background: var(--panel2); }
 .infoTip > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.infoTipBody { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 30; width: 280px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); box-shadow: 0 12px 32px rgb(0 0 0 / .18); font-size: 13px; font-weight: 400; line-height: 1.5; text-align: left; opacity: 0; visibility: hidden; transform: translate(calc(-50% + var(--tip-shift, 0px)), 4px); transition: opacity 140ms, transform 140ms, visibility 140ms; pointer-events: none; }
-.infoTip:hover .infoTipBody, .infoTip:focus-within .infoTipBody, .infoTip[data-open] .infoTipBody { opacity: 1; visibility: visible; transform: translate(calc(-50% + var(--tip-shift, 0px)), 0); pointer-events: auto; }
-@media (max-width: 680px) { .infoTipBody { left: 0; transform: translateX(var(--tip-shift, 0px)); width: min(280px, 80vw); } .infoTip:hover .infoTipBody, .infoTip[data-open] .infoTipBody { transform: translateX(var(--tip-shift, 0px)); } }
+/* display: none while closed: a hidden box would still widen the page, and phones then draw drawers wider than the screen. */
+.infoTipBody { display: none; position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 30; width: 280px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); box-shadow: 0 12px 32px rgb(0 0 0 / .18); font-size: 13px; font-weight: 400; line-height: 1.5; text-align: left; transform: translate(calc(-50% + var(--tip-shift, 0px)), 0); transition: opacity 140ms; }
+.infoTip:hover .infoTipBody, .infoTip:focus-within .infoTipBody, .infoTip[data-open] .infoTipBody { display: block; }
+@starting-style { .infoTip:hover .infoTipBody, .infoTip:focus-within .infoTipBody, .infoTip[data-open] .infoTipBody { opacity: 0; } }
+@media (max-width: 680px) { .infoTipBody { left: 0; transform: translateX(var(--tip-shift, 0px)); width: min(280px, 80vw); } }
 @media (prefers-reduced-motion: reduce) { .infoTipBody { transition: none; } }
 .settingToggle b { display: inline-flex; align-items: center; }
 

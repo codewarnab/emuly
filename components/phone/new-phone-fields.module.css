@@ -23,14 +23,12 @@
 .switch:disabled { opacity: .5; cursor: not-allowed; }
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-@media (max-width: 480px) {
-  .rows > div { padding-left: 12px; }
-  .control { width: 148px; }
+@media (max-width: 680px) {
+  .rows > div { min-height: 60px; }
+  .control { width: min(200px, 48vw); }
   /* The minutes go on their own line: three controls do not fit beside the label. */
-  .rows > div:has(.minutes) { flex-wrap: wrap; padding-block: 9px; }
+  .rows > div:has(.minutes) { flex-wrap: wrap; padding-block: 8px; }
   .rows > div:has(.minutes) .end { flex: 1; flex-wrap: wrap; justify-content: flex-end; }
   .minutes { order: 1; }
 }
-/* The tip starts at its button here. A narrower tip keeps the dialog from scrolling sideways. */
-@media (max-width: 680px) { .rows [role="tooltip"] { width: 190px; } }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
