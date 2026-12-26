@@ -17,6 +17,7 @@ printf '2\n' > "$HOME/.emuly-image-version"
 # Each devcontainer sets EMULY_IMAGE. Save it, so each later setup.sh picks the same image.
 case "${EMULY_IMAGE:-}" in
   "system-images;android-36;google_apis;x86_64"|"system-images;android-36;google_apis_playstore;x86_64"|\
+  "system-images;android-34;google_apis;x86_64"|\
   "system-images;android-33;google_apis;x86_64"|\
   "system-images;android-31;google_apis;x86_64"|\
   "system-images;android-30;google_apis;x86_64")

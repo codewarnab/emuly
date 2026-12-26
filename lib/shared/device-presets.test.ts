@@ -14,6 +14,7 @@ test("device presets have unique shell-safe ids and give boot.sh plain values", 
   assert.match(deviceEnv("pixel_tablet"), /EMULY_DEVICE=pixel_tablet\nEMULY_LCD_WIDTH=2560\nEMULY_LCD_HEIGHT=1600\nEMULY_LCD_DENSITY=320/);
   // An unknown id falls back to generic, so nothing outside the list reaches the shell.
   assert.match(deviceEnv("x; rm -rf /"), /\nEMULY_PRESET=generic\n/);
+  assert.match(deviceEnv("generic", false, 14), /^EMULY_IMAGE='system-images;android-34;google_apis;x86_64'\n/);
   assert.match(deviceEnv("generic", false, 13), /^EMULY_IMAGE='system-images;android-33;google_apis;x86_64'\n/);
   assert.match(deviceEnv("generic", false, 12), /^EMULY_IMAGE='system-images;android-31;google_apis;x86_64'\n/);
   assert.match(deviceEnv("generic", false, 11), /^EMULY_IMAGE='system-images;android-30;google_apis;x86_64'\n/);
