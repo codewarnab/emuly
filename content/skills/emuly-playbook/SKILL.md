@@ -165,12 +165,12 @@ size and density change. `GET /v1/phones` shows `device_preset`.
 
 ## Android version
 
-`POST /v1/phones` takes an optional `android_version`: `16` (default) or `11`. The choice is fixed: a phone cannot
+`POST /v1/phones` takes an optional `android_version`: `16` (default), `12` or `11`. The choice is fixed: a phone cannot
 change it later. `GET /v1/phones` shows `android_version`.
 
-- Send `11` only when the user asks for Android 11, or must test an app on an older Android.
-- Android 11 has no Google Play phone. `play_store: true` with `11` answers **400**.
-- Android 11 has no TalkBack. `talkback` answers **409** `talkback_unavailable`.
+- Send an older version only when the user asks for it, or must test an app on an older Android.
+- Google Play phones are Android 16 only. `play_store: true` with an older version answers **400**.
+- Android 11 and 12 have no TalkBack. `talkback` answers **409** `talkback_unavailable`.
 - On Android 11 the sound can be missing when the video starts just after the Home key, or while the phone is
   very busy. Close the video for a minute, then open it again.
 

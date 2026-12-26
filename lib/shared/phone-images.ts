@@ -1,7 +1,7 @@
 // The phone system images (docs/play-store-plan.md). A phone gets one when it is made,
 // from its own devcontainer and prebuild, and keeps it. phone/scripts/setup.sh accepts these
 // names only.
-// The image is also named or read in: phone/scripts/setup.sh (IMAGE_STANDARD, IMAGE_PLAYSTORE, IMAGE_ANDROID_11),
+// The image is also named or read in: phone/scripts/setup.sh (IMAGE_STANDARD, IMAGE_PLAYSTORE, IMAGE_ANDROID_*),
 // phone/scripts/prebuild.sh (the EMULY_IMAGE check), .devcontainer/phone-*/devcontainer.json
 // (EMULY_IMAGE), and phone/runner/runner.mjs (phoneImage reads the AVD config.ini).
 // The phones.play_store and phones.android_version columns record the choice. Change all of them together.
@@ -14,6 +14,10 @@ export const PHONE_IMAGES = {
     image: "system-images;android-36;google_apis_playstore;x86_64",
     devcontainerPath: ".devcontainer/phone-playstore/devcontainer.json",
   },
+  android12: {
+    image: "system-images;android-31;google_apis;x86_64",
+    devcontainerPath: ".devcontainer/phone-android-12/devcontainer.json",
+  },
   android11: {
     image: "system-images;android-30;google_apis;x86_64",
     devcontainerPath: ".devcontainer/phone-android-11/devcontainer.json",
@@ -25,6 +29,7 @@ type PhoneImage = (typeof PHONE_IMAGES)[keyof typeof PHONE_IMAGES];
 /** The Android versions of a new phone, newest first. playStore: null when there is no Google Play image for it. */
 export const ANDROID_VERSIONS: readonly { version: number; standard: PhoneImage; playStore: PhoneImage | null }[] = [
   { version: 16, standard: PHONE_IMAGES.standard, playStore: PHONE_IMAGES.playStore },
+  { version: 12, standard: PHONE_IMAGES.android12, playStore: null },
   { version: 11, standard: PHONE_IMAGES.android11, playStore: null },
 ];
 
