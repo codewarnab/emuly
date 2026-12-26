@@ -9,6 +9,7 @@ const ICONS: Record<string, ReactNode> = {
   RAM: icon(<><rect x="2.5" y="7" width="19" height="9" rx="1.5" /><path d="M6.5 10v3M10 10v3M14 10v3M17.5 10v3M5 16v2.5M19 16v2.5" /></>),
   Disk: icon(<><ellipse cx="12" cy="6" rx="8" ry="3" /><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></>),
   Screen: icon(<><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></>),
+  Android: icon(<><path d="M3.5 17.5a8.5 8.5 0 0 1 17 0zM7 9.8 5.2 6.7M17 9.8l1.8-3.1" /><path d="M8.5 14v.01M15.5 14v.01" /></>),
   // System tiles pick the icon by value: full access (root) or Google Play.
   "Full access": icon(<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 7.5-2" /></>),
   "Google Play": icon(<path d="M7 4.5v15l12-7.5z" />),

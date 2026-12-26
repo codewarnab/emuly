@@ -49,7 +49,7 @@ test("phone list and read require authentication, scope to the caller and build 
   assert.equal(list.status, 200);
   assert.equal(list.headers.get("cache-control"), "private, no-store");
   assert.deepEqual(await list.json(), { phones: [{
-    id: stored.id, name: stored.name, state: "running", android_state: "ready", idle_timeout_min: 240, idle_stop_at: null, device_preset: "generic", play_store: false, location: null,
+    id: stored.id, name: stored.name, state: "running", android_state: "ready", idle_timeout_min: 240, idle_stop_at: null, device_preset: "generic", play_store: false, android_version: 16, location: null,
     boot: { stage: "ready", elapsed_s: null, ready_at: null },
     browser_url: `https://emuly.test/app/phones/${stored.id}`,
   }] });
@@ -711,6 +711,10 @@ test("talkback checks the action and x, y, passes only checked fields, and maps 
   reply = Response.json({ error: "TalkBack is off. Send {\"action\":\"on\"} first.", errorCode: "runner_error" }, { status: 409 });
   const off = await (await call({ action: "next" })).json();
   assert.equal(off.error, "talkback_off");
+  reply = Response.json({ error: "This phone has no TalkBack.", errorCode: "runner_error" }, { status: 501 });
+  const none = await call({ action: "on" });
+  assert.equal(none.status, 409);
+  assert.equal((await none.json()).error, "talkback_unavailable");
   assert.deepEqual(off.fix.body, { action: "on" });
   reply = Response.json({ error: "x and y must be on the screen (720x1440).", errorCode: "runner_error" }, { status: 400 });
   assert.deepEqual(await (await call({ action: "focus", x: 9000, y: 1 })).json(), { error: "invalid_input", message: "x and y must be on the screen (720x1440)." });

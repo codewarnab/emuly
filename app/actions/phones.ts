@@ -10,6 +10,7 @@ import { IDLE_MAX, IDLE_MIN, parseIdle } from "../../lib/shared/idle";
 import { GitHubError } from "../../lib/github/github";
 import { PhoneInputError, redact } from "../../lib/phone/phone-mutations";
 import { DEFAULT_DEVICE_PRESET, devicePreset } from "../../lib/shared/device-presets";
+import { androidVersion, DEFAULT_ANDROID_VERSION } from "../../lib/shared/phone-images";
 import { PHONE_ID } from "../../lib/shared/phone-name";
 import { RateLimitError } from "../../lib/data/rate-limit";
 import { asyncDb } from "../../lib/data/async-db";
@@ -61,8 +62,11 @@ export async function mutatePhone(_previous: MutationResult, form: FormData): Pr
       const minutes = parseIdle(idle);
       if (minutes === null) throw new PhoneInputError(`Enter an idle timeout from ${IDLE_MIN} to ${IDLE_MAX} minutes.`);
       const playStore = form.get("playStore") === "1";
+      const version = androidVersion(Number(form.get("androidVersion") ?? DEFAULT_ANDROID_VERSION));
+      if (!version) throw new PhoneInputError("Choose a valid Android version.");
+      if (playStore && !version.playStore) throw new PhoneInputError(`Google Play is not available on Android ${version.version}.`);
       id = await phoneControl().create(user.id, {
-        ...templateRepository(playStore), machine: PHONE_MACHINE.name, idleTimeoutMin: minutes, playStore,
+        ...templateRepository(playStore, version.version), machine: PHONE_MACHINE.name, idleTimeoutMin: minutes, playStore, androidVersion: version.version,
         devicePreset: devicePreset(form.get("devicePreset"))?.id ?? DEFAULT_DEVICE_PRESET,
         clientIp: clientIp(new Request("http://action", { headers: await headers() })),
         // The New phone button: a person waits, so an empty home screen gets one Android restart.

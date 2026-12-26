@@ -152,8 +152,8 @@ needed). `GET <base>/v1?route=<METHOD /path>` gives one route in full, with an e
 ## Phone types (screen presets)
 
 `POST /v1/phones` takes an optional `device_preset`. The values are `generic` (default),
-`pixel_9`, `pixel_9_pro`, `small_phone`, `galaxy_size` and `pixel_tablet`. All use the same
-Android 16 image. Only the screen size and density change. `GET /v1/phones` shows `device_preset`.
+`pixel_9`, `pixel_9_pro`, `small_phone`, `galaxy_size` and `pixel_tablet`. Only the screen
+size and density change. `GET /v1/phones` shows `device_preset`.
 
 - If the user names a phone type, send the matching value. For example "a tablet" is
   `pixel_tablet`, and "a Samsung" or "a Galaxy" is `galaxy_size`.
@@ -162,6 +162,17 @@ Android 16 image. Only the screen size and density change. `GET /v1/phones` show
   small phone, a Galaxy-size screen or a tablet."
 - The type is fixed when the phone is made. A different type needs a new phone.
 - `galaxy_size` copies only the screen. Do not say that it is a real Samsung phone.
+
+## Android version
+
+`POST /v1/phones` takes an optional `android_version`: `16` (default) or `11`. The choice is fixed: a phone cannot
+change it later. `GET /v1/phones` shows `android_version`.
+
+- Send `11` only when the user asks for Android 11, or must test an app on an older Android.
+- Android 11 has no Google Play phone. `play_store: true` with `11` answers **400**.
+- Android 11 has no TalkBack. `talkback` answers **409** `talkback_unavailable`.
+- On Android 11 the sound can be missing when the video starts just after the Home key, or while the phone is
+  very busy. Close the video for a minute, then open it again.
 
 ## Google Play phones
 

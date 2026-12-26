@@ -12,6 +12,7 @@ import { IdleTimeoutField } from "@/components/settings/idle-timeout-field";
 import { HostSpecs } from "@/components/phone/host-specs";
 import { usePhoneAction } from "@/components/phone/use-phone-action";
 import { DEFAULT_DEVICE_PRESET, DEVICE_PRESETS, devicePreset } from "@/lib/shared/device-presets";
+import { ANDROID_VERSIONS, androidVersion, DEFAULT_ANDROID_VERSION } from "@/lib/shared/phone-images";
 import type { Usage } from "@/lib/data/usage";
 import s from "@/components/console.module.css";
 
@@ -59,6 +60,8 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
   }
   const [open, setOpen] = useState(false);
   const [presetId, setPresetId] = useState(DEFAULT_DEVICE_PRESET);
+  const [version, setVersion] = useState(DEFAULT_ANDROID_VERSION);
+  const playStore = !!androidVersion(version)?.playStore;
   // The refusal hides once the user stops phones; a new create result shows again.
   const [dismissed, setDismissed] = useState<object | null>(null);
   const [result, action, pending] = useActionState(mutatePhone, { message: "" });
@@ -94,14 +97,23 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
           </div>
           <PresetHint key={presetId} id={presetId} />
         </fieldset>
+        <fieldset className={s.idleField}>
+          <legend>Android version</legend>
+          <div className={s.idleChoices} role="radiogroup">
+            {ANDROID_VERSIONS.map(item => <label key={item.version} className={s.idleChip}>
+              <input type="radio" name="androidVersion" value={item.version} checked={version === item.version} onChange={() => setVersion(item.version)} />
+              <span>{item.version}</span>
+            </label>)}
+          </div>
+        </fieldset>
         {/* Fixed when the phone is made: a Google Play phone has its own image (docs/play-store-plan.md). */}
         {/* htmlFor: the InfoTip button is also labelable, so without it a click on the text goes to that button. */}
-        <label className={s.settingToggle} htmlFor="new-phone-play-store">
+        {playStore && <label className={s.settingToggle} htmlFor="new-phone-play-store">
           <span><b>Google Play <InfoTip label="About Google Play phones">
             Sign in with Google to get apps. Some developer tools do not work on this phone.
           </InfoTip><span className={s.tag}>Experimental</span></b><small>Install apps from the Play Store.</small></span>
           <input id="new-phone-play-store" type="checkbox" role="switch" className={s.switch} name="playStore" value="1" />
-        </label>
+        </label>}
         <IdleTimeoutField name="idleTimeoutMin" defaultValue={options.settings.default_idle_min ?? 30} />
         <div className={s.createFoot}>
           <p className={s.createHint}>
