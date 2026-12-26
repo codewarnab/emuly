@@ -1782,7 +1782,7 @@ const usage = `Usage: emuly <command>
           off, status and more. Prints JSON with what TalkBack said.
   create  emuly create [--android <version>] [--play-store] [--preset <id>] [--idle <minutes>]
           Make a new phone (a new codespace; it uses core-hours). --android picks the
-          Android version: 16 (default), 12 or 11. --play-store adds Google Play (Android 16 only)
+          Android version: 16 (default), 13, 12 or 11. --play-store adds Google Play (Android 16 only)
           and has no root. Prints the new phone id as JSON. Then wait: emuly api "GET /v1/phones/{id}"
   system  emuly system <phone> [status] | writable on|off
           Boot Android with a writable /system, or back to read-only. Each change
