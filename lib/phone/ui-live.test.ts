@@ -161,10 +161,11 @@ test("a tool that holds UiAutomation for a moment does not stop the elements; on
 const web = (page: string) => `<hierarchy rotation="0"><node text="" resource-id="com.android.chrome:id/compositor_view_holder" class="android.widget.FrameLayout" package="com.android.chrome" content-desc="" bounds="[0,0][100,200]">`
   + `<node text="" resource-id="" class="android.widget.FrameLayout" package="com.android.chrome" content-desc="Web View" bounds="[0,0][100,200]">${page}</node></node></hierarchy>`;
 const button = '<node text="Start" resource-id="" class="android.widget.Button" package="com.android.chrome" content-desc="" clickable="true" bounds="[0,0][50,50]"></node>';
+const webView = (inside: string) => `<node text="T" resource-id="" class="android.webkit.WebView" package="com.android.chrome" content-desc="" bounds="[0,0][100,200]">${inside}</node>`;
 /** A phone whose web page is there as long as shown(wakes, ms) is true. */
-function chrome(shown: (wakes: number, ms: number) => boolean, page?: (state: { now: number; wakes: number; wokenAt: number }) => string) {
+function chrome(shown: (wakes: number, ms: number) => boolean, page?: (state: { now: number; wakes: number; wokenAt: number }) => string, inputAt = () => -Infinity) {
   const state = { now: 1, wakes: 0, wokenAt: 0 };
-  const live = createLiveUi({ now: () => state.now, sleep: async (ms: number) => { state.now += ms; }, videoAt: () => 1, dump: async () => { throw new Error("dump"); },
+  const live = createLiveUi({ inputAt, now: () => state.now, sleep: async (ms: number) => { state.now += ms; }, videoAt: () => 1, dump: async () => { throw new Error("dump"); },
     adb: async (args: string[]) => { if (args[1]!.startsWith("settings put system touch_exploration_enabled")) { state.wakes++; state.wokenAt = state.now; } return "null\n"; },
     open: async () => ({ closed: false, close: async () => {}, read: async () => ({ width: 100, height: 200, xml: web(page?.(state) ?? (shown(state.wakes, state.now) ? button : "")) }) }) });
   return { live, state, hasButton: async (options = {}) => JSON.stringify(await live.read(options)).includes("Start") };
@@ -176,6 +177,52 @@ test("when Chrome turns its web page off, the reader turns it on again and never
   for (let i = 0; i < 4; i++) assert.deepEqual(await live.read({ seen: version, waitMs: 8_000 }), { version, unchanged: true });
   assert.equal(state.wakes, 1);
   await live.close();
+});
+
+/** Samples as the timeline does, until the web page is ready. */
+async function settledSample(live: ReturnType<typeof createLiveUi>, state: { now: number }) {
+  for (;;) {
+    try { return await live.sample(); }
+    catch (error) { if ((error as { reason?: string }).reason !== "web" || state.now > 20_000) throw error; state.now += 300; }
+  }
+}
+
+test("a recording waits while Chrome still builds the web page, but not after an input and not for ever", async () => {
+  // Read on a phone while the page loaded: first no title and a text twice, then no title, then all of it.
+  const says = (...texts: string[]) => webView(texts.map(value => node(value)).join("")), full = says("todos", "Double-click", "Created by");
+  const { live, state } = chrome(() => true, ({ now }) => now < 300 ? says("Double-click", "Double-click", "Created by") : now < 700 ? says("Double-click", "Created by") : full);
+  const tree = await settledSample(live, state);
+  assert.deepEqual(tree.nodes.map((item: { text?: string }) => item.text).filter(Boolean), ["T", "todos", "Double-click", "Created by"]);
+  assert.ok(state.now < 2_000, `took ${state.now} ms`);
+  await live.sample(); // A page that is ready needs no wait.
+  await live.close();
+  const moving = chrome(() => true, ({ now }) => says(`timer ${now}`));
+  await settledSample(moving.live, moving.state);
+  assert.ok(moving.state.now < 3_500, `took ${moving.state.now} ms`);
+  await moving.live.close();
+  // An agent's own read can end with an empty web page. The recording must not take that one either.
+  const blank = chrome(() => true, () => webView("")), agent = blank.live.snapshot();
+  await assert.rejects(blank.live.sample(), { reason: "web" });
+  await agent;
+  await blank.live.close();
+  let input = -Infinity;
+  const tapped = chrome(() => true, () => full, () => input);
+  await assert.rejects(tapped.live.sample(), { reason: "web" });
+  input = tapped.state.now;
+  await tapped.live.sample();
+  await tapped.live.close();
+});
+
+test("a recording sample turns a sleeping web page on again, but not on each try", async () => {
+  const { live, state } = chrome(wakes => wakes > 0);
+  await assert.rejects(live.sample(), { reason: "web" });
+  assert.equal(state.wakes, 1);
+  assert.match(JSON.stringify(await settledSample(live, state)), /Start/);
+  await live.close();
+  const empty = chrome(() => false);
+  for (let i = 0; i < 6; i++) { await assert.rejects(empty.live.sample(), { reason: "web" }); empty.state.now += 300; }
+  assert.equal(empty.state.wakes, 1, "at most one wake in 2 s");
+  await empty.live.close();
 });
 
 test("a web page that is still opening needs no wake, and one that stays empty does not stop the reads", async () => {
@@ -193,7 +240,6 @@ test("a web page that is still opening needs no wake, and one that stays empty d
   await empty.live.close();
 });
 
-const webView = (inside: string) => `<node text="T" resource-id="" class="android.webkit.WebView" package="com.android.chrome" content-desc="" bounds="[0,0][100,200]">${inside}</node>`;
 
 test("a web page that comes back empty is turned off and on again; a really empty page is not, again and again", async () => {
   // The first wake gives an empty page. The second one makes Chrome turn it off 5 s later. The third one fills it.
@@ -369,5 +415,62 @@ test("a waiting recording sample reads the screen itself when the foreground rea
   assert.equal(text(await sample), "Sign in");
   assert.equal(state.reads, before + 1);
   assert.ok(performance.now() - started < 300, "it does not wait for the full sharing time");
+  await live.close();
+});
+
+test("a shared read that is older than the newest picture is read once more", async () => {
+  const { live, state } = phone(() => "Loading", { inputAt: () => -Infinity });
+  state.videoAt = 0;
+  await live.read();
+  assert.equal((await live.sample() as { stale?: boolean }).stale, false);
+  await live.read();
+  state.videoAt = state.now; // The picture changed after that read started.
+  assert.equal((await live.sample() as { stale?: boolean }).stale, true);
+  await live.close();
+});
+
+test("a reader that does not start is not started again for each sample", async () => {
+  const { live, state } = phone(() => "Sign in");
+  state.failOpen = true;
+  let opened = 0;
+  for (let i = 0; i < 10; i++) { await live.sample().catch((error: { start?: boolean }) => { if (error.start) opened++; }); state.now += 300; }
+  assert.equal(opened, 1);
+  await live.close();
+});
+
+test("a recording keeps a web page awake, and stops that when it ends or another app opens", async t => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { live, state } = chrome(() => true);
+  await settledSample(live, state);
+  assert.equal(state.wakes, 1);
+  t.mock.timers.tick(6_100);
+  assert.equal(state.wakes, 3, "the page sleeps after 5 s, so each 3 s");
+  const late = live.sample();
+  live.sampleDone(); // The recording ends while a read runs.
+  await late;
+  t.mock.timers.tick(30_000);
+  assert.equal(state.wakes, 3);
+  await live.close();
+});
+
+test("a recording keeps one reader open while its samples go on", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { live, state } = phone(() => "a");
+  for (let i = 0; i < 40; i++) { await live.sample(); state.now += 1000; t.mock.timers.tick(1000); }
+  assert.equal(state.opened, 1);
+  t.mock.timers.tick(15_000);
+  await live.close();
+  assert.equal(state.closed, 1, "it closes when they stop");
+});
+
+test("only a touch, a key or a text ends the wait for a web page, not each request", async () => {
+  const state = { now: 1, input: -Infinity, touched: -Infinity };
+  const live = createLiveUi({ now: () => state.now, sleep: async () => {}, inputAt: () => state.input, touchedAt: () => state.touched, adb: async () => "null\n", dump: async () => { throw new Error("dump"); },
+    open: async () => ({ closed: false, close: async () => {}, read: async () => ({ width: 100, height: 200, xml: web(webView(button)) }) }) });
+  await assert.rejects(live.sample(), { reason: "web" });
+  state.now += 200; state.input = state.now; // For example recording/mark.
+  await assert.rejects(live.sample(), { reason: "web" });
+  state.now += 200; state.touched = state.now;
+  await live.sample();
   await live.close();
 });

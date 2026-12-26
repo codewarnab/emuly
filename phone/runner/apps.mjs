@@ -1,5 +1,5 @@
 import { randomUUID, createHash } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile, rename, open, rm, lstat, statfs, link, copyFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile, rename, open, rm, lstat, statfs, link, copyFile, utimes } from "node:fs/promises";
 import { join } from "node:path";
 import { constants, createReadStream } from "node:fs";
 import { AppError, fail, apkUrl, downloadApk } from "./apk-download.mjs";
@@ -12,20 +12,22 @@ const RESERVE = 1024 * 1024 * 1024;
 // A URL install reserves MAX_APK before it knows the size, so the quota must hold at least one
 // MAX_APK, or every URL install fails with staging_full. Two leave room for one abandoned file.
 const STAGING_QUOTA = 2 * MAX_APK;
+/** Kept APKs: at most this many, and together at most MAX_APK, so a URL install always still fits in the quota. */
+const KEPT_APKS = 5;
 const validPackage = value => typeof value === "string" && /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/.test(value) && value.length <= 255;
 const validId = value => typeof value === "string" && /^[0-9a-f-]{36}$/.test(value);
 const validSha = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 /**
- * Reuse of the last installed APK.
+ * Reuse of the last installed APKs.
  *
  * Agents often install the same build again, for example to test from a fresh start. Each chunked upload
  * passes through Emuly's server, so a repeat costs the same transfer as the first one. The runner keeps
- * the last APK that installed, named by its SHA-256, in cache/. A create request may send `sha256`. If it
- * matches the kept copy, the operation answers `cached: true` and a hint: `complete` with no chunks
+ * the last KEPT_APKS that installed, named by their SHA-256, in cache/: a test that switches between two builds
+ * then sends each one once. A create request may send `sha256`. If it matches a kept copy, the operation answers `cached: true` and a hint: `complete` with no chunks
  * installs the kept copy. The agent decides: it may still send every chunk, and then nothing changes.
  * `complete` hashes the staged file in both cases, and a declared sha256 must match it.
- * Only one APK is kept, so the cache never holds more than MAX_APK. stagingSpace counts it and drops
- * it first when a new install needs the room.
+ * The cache never holds more than MAX_APK. The least recently used copy goes first, also when a new install
+ * needs the room (stagingSpace) or the disk is low (space).
  */
 const CACHE_HINT = "This APK is already on the phone. Call complete now to install it without sending chunks. Send the chunks only if you need a fresh upload of the file.";
 
@@ -37,6 +39,32 @@ const errors = [
   [/OLDER_SDK|NEWER_SDK|DEPRECATED_SDK/, "unsupported_sdk", "This APK does not support this Android version."],
   [/MISSING_SPLIT/, "split_apk", "Choose a standalone or universal APK. Split APK sets are not supported."],
 ];
+
+/** The phones run Android 16. */
+const MAX_MIN_SDK = 36;
+/**
+ * Reads the output of `aapt2 dump badging`. It holds text from the app, and aapt2 does not escape it: a line
+ * break in versionName starts a new line that can look like any field. So only the first line can name the
+ * package, and a field that appears twice makes the file invalid.
+ * @param {string} output
+ */
+function readBadging(output) {
+  const invalid = () => fail(400, "invalid_apk", "The APK has invalid package metadata.");
+  const [first, ...lines] = output.split(/\r?\n/);
+  const [, packageId, versionCode] = first.match(/^package: name='([^']*)' versionCode='(\d+)' /) ?? [];
+  if (!validPackage(packageId)) invalid();
+  /** @param {string} start */
+  const field = start => {
+    const found = lines.filter(line => line.startsWith(start));
+    if (found.length > 1) invalid();
+    return found[0]?.slice(start.length);
+  };
+  // No line means no minSdkVersion, which Android reads as 1. A preview SDK gives a name, for example 'Baklava'.
+  const minimum = field("minSdkVersion:") ?? "'1'";
+  if (!/^'\d+'$/.test(minimum) || Number(minimum.slice(1, -1)) > MAX_MIN_SDK) fail(400, "unsupported_sdk", "This APK requires a newer Android version.");
+  // aapt2 prints testOnly='-1' for true, and no line for false.
+  return { packageId, versionCode, testOnly: field("testOnly=") === "'-1'" };
+}
 
 /** Runs one install step and logs how long it took, also when it fails. */
 async function timed(id, step, work) {
@@ -89,37 +117,56 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
     return { ...result, canCancel: ["uploading", "downloading", "validating"].includes(record.stage) };
   };
   const space = async extra => {
-    const info = await statfs(root);
-    if (info.bavail * info.bsize < RESERVE + extra) fail(507, "storage_full", "The phone needs more free disk space before installation.");
+    const low = async () => { const info = await statfs(root); return info.bavail * info.bsize < RESERVE + extra; };
+    // Free one kept APK at a time, so the one this install needs goes last.
+    while (await low()) {
+      const { length } = await keptApks();
+      if (!length) fail(507, "storage_full", "The phone needs more free disk space before installation.");
+      await trimKept(length - 1, Infinity);
+    }
   };
   const cacheDir = join(root, "cache");
   const cached = sha => join(cacheDir, `${sha}.apk`);
-  /** The kept APK, or null. */
-  const keptApk = async () => {
-    try {
-      const name = (await readdir(cacheDir)).find(item => /^[0-9a-f]{64}\.apk$/.test(item));
-      if (!name) return null;
+  /** The kept APKs, last used first. */
+  const keptApks = async () => {
+    let names;
+    try { names = await readdir(cacheDir); }
+    catch (error) { if (error.code === "ENOENT") return []; throw error; }
+    const kept = [];
+    for (const name of names) {
+      if (!/^[0-9a-f]{64}\.apk$/.test(name)) continue;
       const info = await lstat(join(cacheDir, name));
-      return info.isFile() ? { sha256: name.slice(0, 64), size: info.size } : null;
-    } catch (error) { if (error.code === "ENOENT") return null; throw error; }
+      if (info.isFile()) kept.push({ sha256: name.slice(0, 64), size: info.size, usedAt: info.mtimeMs });
+    }
+    return kept.sort((a, b) => b.usedAt - a.usedAt);
   };
-  const dropCache = () => rm(cacheDir, { recursive: true, force: true });
-  /** After a success, keep the staged APK as the one cached copy. A failure here never fails the install. */
+  /** Removes the least recently used copies until at most `count` files and `bytes` are left. Returns the bytes left. */
+  const trimKept = async (count, bytes) => {
+    const kept = await keptApks();
+    let used = kept.reduce((sum, item) => sum + item.size, 0);
+    while (kept.length && (kept.length > count || used > bytes)) {
+      const oldest = kept.pop();
+      await rm(cached(oldest.sha256), { force: true });
+      used -= oldest.size;
+    }
+    return used;
+  };
+  /** After a success, keep the staged APK. The file time is its last use. A failure here never fails the install. */
   const keep = async record => {
     if (!validSha(record.sha256)) return;
     try {
-      await dropCache();
-      await mkdir(cacheDir, { mode: 0o700 });
-      await rename(file(record.id), cached(record.sha256));
+      await mkdir(cacheDir, { recursive: true, mode: 0o700 });
+      const target = cached(record.sha256);
+      // Remove an older copy first: a cached install staged a hard link to it, and rename does nothing between two links.
+      await rm(target, { force: true });
+      await rename(file(record.id), target);
+      const now = new Date();
+      await utimes(target, now, now);
+      await trimKept(KEPT_APKS, MAX_APK);
     } catch (error) { console.error(`apk-cache-failed: ${String(error?.message ?? error).slice(0, 200)}`); }
   };
   const stagingSpace = async extra => {
-    let used = 0;
-    const kept = await keptApk();
-    if (kept) {
-      if (kept.size + extra > STAGING_QUOTA) await dropCache();
-      else used += kept.size;
-    }
+    let used = await trimKept(KEPT_APKS, STAGING_QUOTA - extra);
     for (const item of await readdir(root, { withFileTypes: true })) {
       if (!item.isDirectory() || !validId(item.name)) continue;
       try { used += (await lstat(file(item.name))).size; }
@@ -201,20 +248,16 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
     // RLIMIT_NPROC counts every process for the host UID, including unrelated Codespace services.
     // Keep parser CPU/address-space limits without preventing namespace creation on a busy UID.
     const sandbox = (tool, args) => run("prlimit", ["--as=2147483648", "--cpu=60", "--", "bwrap", ...common, ...environment, tool, ...args], { timeout: 60_000 });
-    const analyzer = "/sdk/cmdline-tools/latest/bin/apkanalyzer";
-    let summary;
     try {
       await sandbox(`${javaHome}/bin/java`, ["-version"]);
     } catch { fail(503, "isolation_unavailable", "APK inspection isolation is unavailable. Update the phone setup."); }
     try {
-      summary = (await sandbox(analyzer, ["apk", "summary", "/input.apk"])).trim().split(/\s+/);
-      const minimum = Number((await sandbox(analyzer, ["manifest", "min-sdk", "/input.apk"])).trim());
-      if (!Number.isFinite(minimum) || minimum > 36) fail(400, "unsupported_sdk", "This APK requires a newer Android version.");
-      const manifest = await sandbox(analyzer, ["manifest", "print", "/input.apk"]);
-      record.testOnly = /android:testOnly="true"/.test(manifest);
       const tools = (await readdir(join(sdk, "build-tools"))).filter(name => /^[\d.]+$/.test(name)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
       if (!tools.length) fail(503, "tools_unavailable", "APK verification tools are missing. Update the phone setup.");
-      await sandbox(`/sdk/build-tools/${tools.at(-1)}/apksigner`, ["verify", "/input.apk"]);
+      const buildTools = `/sdk/build-tools/${tools.at(-1)}`;
+      // Not apkanalyzer: it fails on a valid APK that has a double quote in a manifest value.
+      Object.assign(record, readBadging(await sandbox(`${buildTools}/aapt2`, ["dump", "badging", "/input.apk"])));
+      await sandbox(`${buildTools}/apksigner`, ["verify", "/input.apk"]);
     } catch (error) {
       if (error instanceof AppError) throw error;
       // Keep the user message stable; the runner log carries the parser's own reason.
@@ -224,9 +267,6 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
       console.error(`apk-inspect-failed: ${(detail || "no detail").slice(0, 600)}`);
       fail(400, "invalid_apk", "Choose a valid, signed standalone APK. The file could not be verified.");
     }
-    if (!validPackage(summary[0]) || !/^\d+$/.test(summary[1] ?? "")) fail(400, "invalid_apk", "The APK has invalid package metadata.");
-    record.packageId = summary[0];
-    record.versionCode = summary[1];
     return sandbox;
   }
   async function scanServerUrls(record, sandbox) {
@@ -299,6 +339,9 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
       if (active) throw Object.assign(new AppError(409, "operation_active", "Another installation is active. Refresh its status first."), { active: view(active) });
       if ([...records.values()].filter(item => Date.now() - Date.parse(item.createdAt) < 60_000).length >= 6)
         fail(429, "rate_limit", "Too many installation requests. Try again in a minute.");
+      /** The kept copy of this APK. It counts as used now, so the checks below remove it last. */
+      const keptCopy = async () => (await keptApks()).some(kept => kept.sha256 === declaredSha && kept.size === input.totalBytes);
+      if (declaredSha && await keptCopy()) { const now = new Date(); await utimes(cached(declaredSha), now, now); }
       await space(input.source === "upload" ? input.totalBytes : MAX_APK);
       await stagingSpace(input.source === "upload" ? input.totalBytes : MAX_APK);
       const record = { id: randomUUID(), key: input.key, fingerprint, source: input.source,
@@ -307,8 +350,7 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
         totalBytes: input.source === "upload" ? input.totalBytes : null, chunks: [], createdAt: new Date().toISOString() };
       if (declaredSha) {
         record.declaredSha = declaredSha;
-        const kept = await keptApk();
-        if (kept?.sha256 === declaredSha && kept.size === input.totalBytes) Object.assign(record, { cached: true, hint: CACHE_HINT });
+        if (await keptCopy()) Object.assign(record, { cached: true, hint: CACHE_HINT });
       }
       await mkdir(dir(record.id), { mode: 0o700 });
       await writeFile(file(record.id), "", { mode: 0o600, flag: "wx" });
@@ -364,7 +406,13 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
         await rm(target, { force: true });
         try { await link(cached(record.declaredSha), target); }
         catch (error) {
-          if (error.code === "ENOENT") { delete record.cached; delete record.hint; await save(record); fail(409, "cache_missing", "The kept APK is gone. Send the chunks."); }
+          if (error.code === "ENOENT") {
+            // content() opens an existing file. Restore the empty staging file removed before link().
+            await writeFile(target, "", { mode: 0o600, flag: "wx" });
+            delete record.cached; delete record.hint;
+            await save(record);
+            fail(409, "cache_missing", "The kept APK is gone. Send the chunks.");
+          }
           await copyFile(cached(record.declaredSha), target);
         }
         record.bytesReceived = record.totalBytes;

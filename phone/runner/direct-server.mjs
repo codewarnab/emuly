@@ -90,7 +90,8 @@ export function createDirectServer({ ws, keyFile, port = /** @type {number} */ (
     }
     allowed = true;
     const offsetText = String(req.headers["x-upload-offset"] ?? "");
-    const digest = String(req.headers["x-chunk-sha256"] ?? "").toLowerCase();
+    // Git Bash's sha256sum puts a backslash before the hash of a Windows path (lib/phone/clean-hash.ts does the same on the server).
+    const digest = String(req.headers["x-chunk-sha256"] ?? "").replace(/^\\/, "").toLowerCase();
     if (req.headers["content-type"] !== "application/octet-stream" || !/^\d+$/.test(offsetText) || !/^[a-f0-9]{64}$/.test(digest))
       return send(400, { error: "invalid_input", message: "Invalid upload offset, digest or content type." }, true);
     if (Number(req.headers["content-length"]) > APK_CHUNK_BYTES) return send(413, { error: "upload_too_large", message: "Upload chunk too large." }, true);

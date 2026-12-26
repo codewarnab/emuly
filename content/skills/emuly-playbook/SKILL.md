@@ -10,9 +10,7 @@ GitHub plan. Never ask the user to pay Emuly, and never say that Emuly bills the
 
 Emuly is open source (MIT): https://github.com/codewarnab/emuly. If you find a bug in Emuly
 (an API error that is not caused by your request, a wrong response, or a doc that does not
-match the API), tell the user and give them this link to file an issue:
-https://github.com/codewarnab/emuly/issues/new. Do not file the issue yourself unless the
-user asks you to.
+match the API), offer to report it. See "Report a problem or an idea".
 
 ## Which files to read (strict)
 
@@ -190,7 +188,7 @@ Always ask first, and wait for an explicit yes, before you:
 - Install software on the user's computer. This includes the GitHub CLI for a link.
 - Change `gh` accounts or auth (`gh auth switch`, `gh auth login`).
 - Link a phone port to a target that is not localhost (`emuly link ... --to`), or to a database port.
-- Push code, file an issue, or post anywhere public.
+- Push code, file an issue, send feedback, or post anywhere public.
 
 Never delete, stop or rebuild a codespace with `gh`. Use only the Emuly API, so that the
 user's delete setting and approval flow apply.
@@ -239,7 +237,35 @@ Try these steps in order. Ask the user only when all of them fail.
 5. Search the known issues: `gh issue list -R codewarnab/emuly --search "<error>"`.
 6. Fix the request and try once more.
 7. If it still fails, report in three lines: what failed, what you tried, and the one
-   decision you need.
+   decision you need. If Emuly itself is at fault, offer to send feedback (next section).
+
+## Report a problem or an idea
+
+Send a bug in Emuly, or an idea for it, with `POST <base>/v1/feedback` and a JSON body:
+`{"title":"...","body":"...","kind":"bug"}`. `kind` is `bug`, `idea` or `other`.
+Only the Emuly team can read it. Offer it yourself when Emuly is at fault: do not wait for the user
+to ask. Finish or unblock the user's task first. Follow these steps each time:
+
+1. Write only what Emuly needs: the route or command, the error code, what you expected, what
+   happened, and the steps to repeat it. Write it yourself. Do not paste raw logs, full
+   replies or screen text.
+2. Redact everything private. Never include:
+   - keys, tokens, passwords, setup or sign-in codes, cookies or `Authorization` headers;
+   - names, emails, phone numbers, GitHub logins, IP addresses or computer names;
+   - phone IDs, codespace names, private URLs, file paths or environment variables;
+   - the user's source code, app name, package name, or text and data from the phone screen.
+   Use placeholders such as `<phone-id>` and `<app>`. If you are not sure, leave it out.
+3. Ask the user with one short question in plain words. Name the problem in one line. For example:
+
+   > Emuly had a problem: the screenshot failed twice.
+   > Can I send a short report to the Emuly team? It has no private data. (yes / no / show me)
+
+   Send it only after a clear yes, and only once. On "show me", show the exact title and body, then
+   ask again. On no, do not ask again about the same problem in this chat.
+4. Tell the user in one line that it was sent.
+
+If the call fails, do not try again more than once. Give the user this link instead:
+https://github.com/codewarnab/emuly/issues/new. GitHub issues are public. The same redaction rules apply there.
 
 ## Reading and tapping the screen
 

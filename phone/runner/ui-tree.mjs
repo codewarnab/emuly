@@ -155,6 +155,9 @@ export function keyboardArea(output) {
   return [0, 1, 2, 3].map(side => Math[side < 2 ? "min" : "max"](...boxes.map(box => box[side])));
 }
 
+/** Is a web page of Chrome on the screen? @param {string} xml */
+export const hasWeb = xml => xml.includes(':id/compositor_view_holder"');
+
 /**
  * Did Chrome turn its web page off for accessibility? Then only its empty frame is left. Chrome does this 5 s after
  * a page is shown again, because it does not count UiAutomation as an accessibility service, and reads do not
@@ -178,13 +181,66 @@ export const webEmpty = xml => xml.includes(':id/compositor_view_holder"') && /<
  */
 export const wakeWeb = (adb, value = Date.now()) => adb(["shell", `settings put system touch_exploration_enabled ${value}`], { timeout: 5000 });
 
+/** Did the app stop answering in the middle of this read (UiReader.java)? Then some of its controls are missing. */
+export const uiLost = xml => /^[^>]*<hierarchy\b[^>]* lost="true"/.test(xml);
+
+const MAX_KNOWN = 20;
+/** The search for covered pages compares many boxes. A larger tree goes without it, so no other request waits. */
+const MAX_COVER_NODES = 1500;
+const size = ([l, t, r, b]) => Math.max(0, r - l) * Math.max(0, b - t);
+const overlap = (a, b) => size([Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]);
+
+/**
+ * The nodes of a page or a closed side menu that lies below another page of the same window. Android calls them
+ * visible, because it does not know that the page above is not transparent. Two texts at the same place cannot
+ * both be readable, so this looks for a layer whose texts lie under the texts of a layer drawn later. The texts of
+ * the upper layer must also reach around all of the lower one: a bottom sheet or a bar with buttons does not.
+ * @param {{ parent: number, order: number, bounds: number[], words: boolean }[]} tree parents come before their children
+ * @param {Set<string>} [known] the layers that were covered in earlier reads. The upper page can show few texts later,
+ * for example an empty list: a layer with the same boxes below an upper layer with the same box is still covered
+ * @returns {Set<number>} indexes in `tree`
+ */
+export function coveredNodes(tree, known = new Set()) {
+  const words = tree.map(() => []), children = tree.map(() => []), covered = new Set();
+  for (let i = tree.length - 1; i >= 0; i--) {
+    const { parent, words: has, bounds } = tree[i];
+    if (has && size(bounds)) words[i].push(bounds);
+    if (parent < 0) continue;
+    children[parent].unshift(i);
+    words[parent].push(...words[i]);
+  }
+  const hide = i => { covered.add(i); children[i].forEach(hide); };
+  for (const siblings of children) for (const low of siblings) {
+    const texts = words[low];
+    if (tree[low].order < 1 || texts.length < 3 || covered.has(low)) continue;
+    const under = siblings.some(high => {
+      const above = words[high];
+      if (tree[high].order <= tree[low].order) return false;
+      const place = JSON.stringify([tree[high].bounds, texts]);
+      if (known.has(place)) return true;
+      if (above.length < 3) return false;
+      const reach = [0, 1, 2, 3].map(side => Math[side < 2 ? "min" : "max"](...above.map(box => box[side])));
+      if (!texts.every(box => overlap(box, reach) === size(box))) return false;
+      // A large box with a description can be a transparent layer.
+      const solid = above.filter(box => size(box) <= size(reach) / 4);
+      if (texts.filter(box => solid.some(other => overlap(box, other) >= size(box) / 2)).length < Math.max(2, texts.length / 3)) return false;
+      if (known.size >= MAX_KNOWN) known.clear();
+      known.add(place);
+      return true;
+    });
+    if (under) hide(low);
+  }
+  return covered;
+}
+
 /**
  * The nodes of an open keyboard come last, so they are on top of the app.
  * @param {string} xml the output of `uiautomator dump`, or of UiReader.java, which adds <keyboard bounds="...">
- * @param {{ all?: boolean, keyboard?: number[] | null, keys?: boolean }} options keyboard: its area, when the XML does not
- * have it. keys: false leaves out its keys. all: every node, also behind the keyboard
+ * @param {{ all?: boolean, keyboard?: number[] | null, inputs?: boolean, keys?: boolean, covered?: Set<string> }} options keyboard: its area, when the XML does not
+ * have it. keys: false leaves out its keys. all: every node, also behind the keyboard. inputs: true marks input fields and leaves out the text inside them.
+ * covered: leaves out a layer below another page, and remembers it in this set (coveredNodes); it needs inputs: true and an XML with "drawing-order"
  */
-export function parseUi(xml, { all = false, keyboard: area, keys = true } = {}) {
+export function parseUi(xml, { all = false, keyboard: area, keys = true, inputs = false, covered } = {}) {
   const start = xml.indexOf("<hierarchy");
   if (start < 0) return null;
   const rotation = Number(attributes(xml.slice(start, xml.indexOf(">", start)))?.rotation ?? 0);
@@ -192,8 +248,21 @@ export function parseUi(xml, { all = false, keyboard: area, keys = true } = {}) 
   const keysAt = xml.indexOf("<keyboard ", start);
   const keyboard = keysAt < 0 ? area : boundsOf(attributes(xml.slice(keysAt, xml.indexOf(">", keysAt))).bounds);
   let packageName = null, key;
-  for (const match of xml.slice(start).matchAll(/<node\b[^>]*>/g)) {
+  // With `inputs`, an input field gets the flag "editable", and the text inside it (a web editor) is left out.
+  let depth = 0, field = Infinity;
+  const tree = [], open = [], places = [];
+  for (const match of xml.slice(start).matchAll(inputs ? /<node\b[^>]*>|<\/node>/g : /<node\b[^>]*>/g)) {
+    if (match[0] === "</node>") { if (--depth <= field) field = Infinity; open.length = depth; continue; }
     const a = attributes(match[0]);
+    if (inputs && covered) {
+      open.length = depth;
+      tree.push({ parent: open.at(-1) ?? -1, order: Number(a["drawing-order"] ?? 0), bounds: boundsOf(a.bounds) ?? [0, 0, 0, 0], words: Boolean(a.text || a["content-desc"]) });
+      open.push(tree.length - 1);
+    }
+    const inField = inputs && depth > field;
+    const editable = inputs && (a.editable === "true" || /(?:EditText|AutoCompleteTextView)$/.test(a.class ?? ""));
+    if (inputs && !match[0].endsWith("/>")) { if (editable && !inField) field = depth; depth++; }
+    if (inField) { if (a.clickable !== "true") continue; delete a.text; }
     let bounds = boundsOf(a.bounds);
     const inKeyboard = keysAt >= 0 && keyboard && start + match.index > keysAt;
     if (inKeyboard && !keys) break;
@@ -202,6 +271,7 @@ export function parseUi(xml, { all = false, keyboard: area, keys = true } = {}) 
     packageName ??= a.package || null;
     const flags = FLAGS.filter(([name]) => a[name] === "true").map(([, flag]) => flag);
     if (a.enabled === "false") flags.push("disabled");
+    if (editable) flags.push("editable");
     const visible = bounds[2] > bounds[0] && bounds[3] > bounds[1];
     const useful = a.text || a["content-desc"] || a["resource-id"] || flags.some(flag => flag !== "disabled");
     if (!all && (!visible || !useful)) continue;
@@ -211,6 +281,7 @@ export function parseUi(xml, { all = false, keyboard: area, keys = true } = {}) 
       if (!all && !action && key && bounds[0] >= key[0] && bounds[1] >= key[1] && bounds[2] <= key[2] && bounds[3] <= key[3]) continue;
       if (action && (a.text || a["content-desc"])) key = bounds;
     }
+    places.push(tree.length - 1);
     nodes.push({
       // A password never leaves the phone as text. The flag says what the field is.
       ...(a.text && a.password !== "true" ? { text: a.text } : {}),
@@ -221,6 +292,10 @@ export function parseUi(xml, { all = false, keyboard: area, keys = true } = {}) 
       tap: [Math.round((bounds[0] + bounds[2]) / 2), Math.round((bounds[1] + bounds[3]) / 2)],
       ...(flags.length ? { flags } : {}),
     });
+  }
+  if (tree.length && tree.length <= MAX_COVER_NODES) {
+    const below = coveredNodes(tree, covered);
+    if (below.size) { const seen = nodes.filter((_, i) => !below.has(places[i])); return { package: packageName, rotation, count: seen.length, nodes: seen }; }
   }
   return { package: packageName, rotation, count: nodes.length, nodes };
 }

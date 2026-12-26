@@ -50,6 +50,8 @@ export function createPhoneAudio() {
       if (!decoder || decoder.state !== "configured") return;
       decoder.decode(new EncodedAudioChunk({ type: "key", timestamp: packet.pts, data: packet.data }));
     },
+    /** True while the speaker is on. */
+    playing: () => context !== null,
     /** Call from a click handler. */
     start() {
       if (context) return;

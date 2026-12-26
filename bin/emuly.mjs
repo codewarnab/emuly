@@ -6,6 +6,7 @@
 import { parseArgs } from "node:util";
 import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import https from "node:https";
 import { connect, createServer as createNetServer, isIP } from "node:net";
 import { lookup as dnsLookup } from "node:dns";
 import { createHash, randomUUID } from "node:crypto";
@@ -570,13 +571,13 @@ async function linkReady(phone, ports, route, alive, ms = 30_000) {
 }
 
 /** Route A. Resolves "stopped" on Ctrl-C, or rejects with the reason when ssh ends. */
-function runSsh(codespace, targets, onReady, stopSignal, env = process.env, locals = []) {
+function runSsh(codespace, targets, onReady, stopSignal, env = process.env, locals = [], compress = true) {
   return new Promise((resolve, reject) => {
     const args = ["codespace", "ssh", "-c", codespace, "--", "-N",
       // The codespace runs OpenSSH 8.2 (Ubuntu 20.04, no post-quantum key exchange). GitHub's tunnel adds TLS around it,
       // so the OpenSSH 10.1+ warning is only noise. IgnoreUnknown keeps older ssh clients working.
       "-o", "IgnoreUnknown=WarnWeakCrypto", "-o", "WarnWeakCrypto=no", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=30",
-      ...(locals.length ? ["-C"] : []), ...locals.flatMap(spec => ["-L", spec]),
+      ...(locals.length && compress ? ["-C"] : []), ...locals.flatMap(spec => ["-L", spec]),
       ...[...targets].flatMap(([port, target]) => ["-R", `${port}:${bracketHost(target.host)}:${target.port}`])];
     const child = spawn("gh", args, { env, stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "", running = true;
@@ -998,51 +999,205 @@ const APP_CHUNK = APK_CHUNK_BYTES;
 // cannot import it. lib/v1-api-spec.test.ts checks that the two stay equal.
 const DIRECT_PUT_MAX = 16 * 1024 * 1024;
 
-/** One APK through the Apps endpoint: 4 MiB chunks through Emuly, then poll until the install ends. */
+/**
+ * PUT to the phone's direct address (<codespace>-8791.app.github.dev). When the network's DNS does not give that
+ * address, this asks Cloudflare's 1.1.1.1 over HTTPS and sends the same request to the address it gives.
+ *
+ * Why: some internet providers refuse *.app.github.dev in DNS (seen on Reliance Jio: "Query refused"). The connection
+ * itself works there. Before this, the whole APK then went through Emuly's relay on Vercel: up to about 0.9 GB in the
+ * transfer report of Dec 2026, and at most 500 MB a day for each account.
+ *
+ * Why nobody gets a worse experience:
+ * - Only a DNS failure starts it. A normal network never contacts 1.1.1.1. A timeout or a reset does not start it,
+ *   because the phone may already have the bytes.
+ * - The 1.1.1.1 question took 49-245 ms (5 runs from India, 23 Dec 2026) and stops after 3 s. One command asks once
+ *   for each host, also when the answer is "no address", so a blocked network does not wait again for each chunk.
+ * - When this fails too, the first error goes to the caller, and the caller uses the relay as before.
+ *
+ * Security: 1.1.1.1 gives only the IP address. TLS still checks the certificate for the host name, so a wrong address
+ * cannot get the ticket or the APK (tested: a name that is not in the certificate gives ERR_TLS_CERT_ALTNAME_INVALID).
+ * Do not turn that check off here. Cloudflare sees the host name and the user's IP address, never the ticket or the APK.
+ *
+ * node:https is used because the built-in fetch cannot take an IP address for a host name, and this CLI has no
+ * dependencies. `emuly stream` does not use this: the built-in WebSocket has the same limit.
+ */
+async function putToPhone(url, init) {
+  const { hostname } = new URL(url);
+  if (!publicAddresses.has(hostname)) {
+    try { return await fetch(url, { ...init, method: "PUT" }); }
+    catch (error) {
+      if (!DNS_FAILURES.has(error?.cause?.code) || !hostname.endsWith(".app.github.dev")) throw error;
+      console.error("emuly install: this network's DNS does not give the phone's direct address. Asking 1.1.1.1.");
+      publicAddresses.set(hostname, await askPublicDns(hostname));
+      if (!publicAddresses.get(hostname).length) throw error;
+    }
+  }
+  const addresses = publicAddresses.get(hostname);
+  if (!addresses.length) throw Object.assign(new Error(`No DNS address for ${hostname}`), { code: "ENOTFOUND" });
+  return new Promise((resolve, reject) => {
+    const request = https.request(url, { method: "PUT", headers: init.headers, signal: init.signal,
+      lookup: (_host, options, done) => options.all ? done(null, addresses.map(address => ({ address, family: 4 }))) : done(null, addresses[0], 4),
+    }, async reply => {
+      try {
+        const parts = [];
+        for await (const part of reply) parts.push(part);
+        resolve(new Response(parts.length ? Buffer.concat(parts) : null, { status: reply.statusCode }));
+      } catch (error) { reject(error); }
+    });
+    request.on("error", reject);
+    request.end(init.body);
+  });
+}
+
+/** The codes for "DNS gave no address". A refused question gives a different one on each system, so all three count. */
+const DNS_FAILURES = new Set(["ENOTFOUND", "EAI_AGAIN", "EAI_FAIL"]);
+/** Host name to the IPv4 addresses from 1.1.1.1. An empty list means that 1.1.1.1 did not help. */
+const publicAddresses = new Map();
+
+/** The IPv4 addresses of a host from 1.1.1.1. The URL holds an IP address, so it needs no DNS itself. */
+async function askPublicDns(hostname) {
+  try {
+    const response = await fetch(`https://1.1.1.1/dns-query?name=${encodeURIComponent(hostname)}&type=A`,
+      { headers: { accept: "application/dns-json" }, signal: AbortSignal.timeout(3_000) });
+    const { Answer = [] } = await response.json();
+    return Answer.filter(answer => answer.type === 1 && isIP(answer.data) === 4).map(answer => answer.data);
+  } catch { return []; }
+}
+
+/** Why a direct send failed, in one word for X-Emuly-Direct-Error. It names no address. */
+function directErrorCode(error) {
+  const code = String(error?.cause?.code ?? error?.code ?? "");
+  if (DNS_FAILURES.has(code) || code === "ENODATA") return "dns";
+  if (error?.name === "TimeoutError" || /TIMEDOUT|TIMEOUT/.test(code)) return "timeout";
+  if (code === "ECONNREFUSED" || code === "ENETUNREACH" || code === "EHOSTUNREACH") return "refused";
+  if (code === "ECONNRESET" || code === "EPIPE" || code === "UND_ERR_SOCKET") return "reset";
+  return /CERT|TLS|SSL|SIGNED|ISSUER/.test(code) ? "tls" : "other";
+}
+
+/**
+ * The last way to the phone: `gh codespace ssh` carries this computer's port to the phone's upload port. The bytes go
+ * through GitHub only, so a network that blocks *.app.github.dev can still send, and Emuly's relay takes nothing.
+ * It uses the gh account that owns the phone (ghEnvFor). It never installs gh or signs in: an agent may run with no
+ * person there. Returns undefined, with the reason on stderr, when gh cannot do it.
+ */
+async function openUploadTunnel(codespace) {
+  const note = message => console.error(`emuly install: ${message}`);
+  // gh auth status fails if any account is stale. Check access to this codespace instead.
+  if (!await probe("gh", ["--version"]).then(() => true, () => false)) {
+    note("cannot send through gh: gh is not installed. Ask the user to install gh from https://cli.github.com, then run: gh auth login -s codespace");
+    return undefined;
+  }
+  const env = await ghEnvFor(codespace);
+  if (!env) { note("cannot send through gh: no gh account here can open this phone's codespace. Ask the user to run: gh auth login -s codespace, with the account that owns the phone."); return undefined; }
+  note("sending through gh codespace ssh. The first time takes longer.");
+  // The system picks the port: two installs that start together must not both find the same port free.
+  const port = await new Promise((resolve, reject) => {
+    const probe = createNetServer().once("error", reject).listen(0, "127.0.0.1", () => { const { port } = probe.address(); probe.close(() => resolve(port)); });
+  });
+  const stop = new AbortController();
+  // A signal skips `finally`, and gh would then stay open. The exit codes are the usual 128 + signal.
+  const quit = { SIGINT: () => { stop.abort(); process.exit(130); }, SIGTERM: () => { stop.abort(); process.exit(143); } };
+  for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, quit[signal]);
+  let alive = () => true, reason = "";
+  const ended = runSsh(codespace, new Map(), running => { alive = running; }, stop.signal, env, [`127.0.0.1:${port}:127.0.0.1:${PORTS.DIRECT}`], false)
+    .catch(error => { reason = (error.stderr ?? "").trim().split("\n").pop() || error.message; });
+  const close = async () => { for (const signal of ["SIGINT", "SIGTERM"]) process.off(signal, quit[signal]); stop.abort(); await ended; };
+  if (await waitPort(port, () => alive(), 60_000)) return { url: `http://127.0.0.1:${port}`, close };
+  await close();
+  note(`the gh tunnel did not open${reason ? `: ${reason}` : " in 60 s"}.`);
+  return undefined;
+}
+
+/** Transfer one APK and close any SSH tunnel before polling Android. */
+async function uploadApk(base, operation, bytes) {
+  // Chunks go straight to the phone with the direct ticket (no relay). When that fails twice, see openTunnel.
+  let direct = operation.direct;
+  /** The gh tunnel: undefined = not tried, null = unavailable. */
+  let tunnel;
+  let sentThroughGh = false;
+  let directError = direct ? undefined : "no_ticket", reported = false;
+  const relayLeft = operation.relay;
+  const codespace = direct && new URL(direct.url).hostname.replace(/-\d+\.app\.github\.dev$/, "");
+  /** After the relay limit, or when the rest is more than the relay takes today, gh goes before the relay. */
+  const openTunnel = async rest => {
+    if (tunnel !== undefined || !relayLeft || !(relayLeft.spent || relayLeft.left_bytes < rest)) return false;
+    try { tunnel = await openUploadTunnel(codespace) ?? null; }
+    catch (error) {
+      console.error(`emuly install: could not start the gh tunnel (${error.code ?? "setup failed"}). Trying Emuly.`);
+      tunnel = null;
+    }
+    return Boolean(tunnel);
+  };
+  const content = `${base}/${operation.id}/content`;
+  async function sendDirect(chunk, headers, offset) {
+    try {
+      const response = await putToPhone(`${tunnel?.url ?? direct.url}/app-installs/${operation.id}/content`, {
+        body: chunk, headers: { ...headers, authorization: `Emuly-Chunk ${direct.ticket}` }, signal: AbortSignal.timeout(60_000),
+      });
+      if (response.ok) return offset + chunk.length;
+      if (!tunnel) directError = `http_${response.status}`;
+      console.error(`emuly install: chunk refused (HTTP ${response.status}). Checking upload progress.`);
+    } catch (error) {
+      if (!tunnel) directError = directErrorCode(error);
+      console.error(`emuly install: chunk failed (${error.message}). Checking upload progress.`);
+    }
+    // A lost reply can hide a successful PUT. Check progress before changing transport.
+    const fresh = await emulyFetch(`${base}/${operation.id}?direct=1`, { method: "GET" }).catch(() => ({}));
+    direct = fresh.direct ?? direct;
+    const next = fresh.bytesReceived;
+    return Number.isSafeInteger(next) && next > offset && next <= bytes.length ? next : offset;
+  }
+  async function send() {
+    let offset = 0, refreshed = false;
+    while (offset < bytes.length) {
+      const chunk = bytes.subarray(offset, offset + APP_CHUNK);
+      const headers = { "content-type": "application/octet-stream", "x-upload-offset": String(offset), "x-chunk-sha256": createHash("sha256").update(chunk).digest("hex") };
+      if (direct) {
+        const next = await sendDirect(chunk, headers, offset);
+        if (next > offset) {
+          if (tunnel) sentThroughGh = true;
+          refreshed = false;
+          offset = next;
+          console.error(`emuly install: sent ${offset} of ${bytes.length} bytes (${tunnel ? "gh" : "direct"})`);
+          continue;
+        }
+        // Each transport gets one ticket refresh per chunk.
+        if (!refreshed) { refreshed = true; continue; }
+        if (await openTunnel(bytes.length - offset)) { refreshed = false; continue; }
+        direct = undefined;
+      }
+      await emulyFetch(content, { method: "PUT", body: chunk,
+        headers: directError && !reported ? { ...headers, "x-emuly-direct-error": directError } : headers });
+      reported = true;
+      offset += chunk.length;
+      console.error(`emuly install: sent ${offset} of ${bytes.length} bytes`);
+    }
+  }
+  const complete = () => emulyFetch(`${base}/${operation.id}/complete`, { method: "POST",
+    headers: sentThroughGh && !reported ? { "x-emuly-upload-path": "gh_ssh", "x-emuly-direct-error": directError } : {} });
+  try {
+    if (!operation.cached) await send();
+    else console.error("emuly install: the phone already has this APK. Sending no chunks.");
+    try { return await complete(); }
+    catch (error) {
+      // The kept copy was removed between create and complete: send the chunks after all.
+      if (!operation.cached || error.body?.error !== "cache_missing") throw error;
+      await send();
+      return await complete();
+    }
+  } finally { await tunnel?.close(); }
+}
+
+/**
+ * One APK through the Apps endpoint in 4 MiB chunks, then poll until the install ends. The ways, in order: the copy on
+ * the phone, straight to the phone, Emuly's relay, and gh once today's relay uploads are used.
+ */
 async function installByChunks(id, path, bytes, allowDowngrade) {
   const base = `/v1/phones/${id}/app-installs`;
   const json = body => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   let operation = await emulyFetch(`${base}?direct=1`, json({ source: "upload", key: randomUUID(), filename: basename(path), totalBytes: bytes.length, sha256, ...(allowDowngrade ? { allowDowngrade: true } : {}) }));
-  // The phone already has this APK: send no chunks (see phone/runner/apps.mjs, reuse of the last installed APK).
-  // Chunks go straight to the phone with the direct ticket (no relay). When that fails once, the rest go through Emuly.
-  let direct = operation.direct;
-  let refreshed = false;
-  const send = async () => {
-    for (let offset = 0; offset < bytes.length; offset += APP_CHUNK) {
-      const chunk = bytes.subarray(offset, offset + APP_CHUNK);
-      const headers = { "content-type": "application/octet-stream", "x-upload-offset": String(offset), "x-chunk-sha256": createHash("sha256").update(chunk).digest("hex") };
-      if (direct) {
-        try {
-          const response = await fetch(`${direct.url}/app-installs/${operation.id}/content`, { method: "PUT", body: chunk,
-            headers: { ...headers, authorization: `Emuly-Chunk ${direct.ticket}` }, signal: AbortSignal.timeout(60_000) });
-          if (response.ok) { console.error(`emuly install: sent ${Math.min(offset + APP_CHUNK, bytes.length)} of ${bytes.length} bytes (direct)`); continue; }
-          console.error(`emuly install: the phone refused a direct chunk (${response.status}). Trying a fresh direct link once, then Emuly.`);
-        } catch (error) {
-          console.error(`emuly install: the phone's direct URL failed (${error.message}). Trying a fresh direct link once, then Emuly.`);
-        }
-        // One fresh ticket before the relay: the relay has a daily limit, the direct path has none.
-        const fresh = await emulyFetch(`${base}/${operation.id}${refreshed ? "" : "?direct=1"}`, { method: "GET" }).catch(() => ({}));
-        direct = refreshed ? undefined : fresh.direct;
-        refreshed = true;
-        // A failed request can still have reached the phone (a lost reply): go on from what the phone has.
-        if (Number.isSafeInteger(fresh.bytesReceived) && fresh.bytesReceived > offset) { offset = fresh.bytesReceived - APP_CHUNK; continue; }
-        if (direct) { offset -= APP_CHUNK; continue; }
-      }
-      // Over the daily relay limit this throws 429 relay_quota_exceeded; its message names the ways forward.
-      await emulyFetch(`${base}/${operation.id}/content`, { method: "PUT", body: chunk, headers });
-      console.error(`emuly install: sent ${Math.min(offset + APP_CHUNK, bytes.length)} of ${bytes.length} bytes`);
-    }
-  };
-  if (!operation.cached) await send();
-  else console.error("emuly install: the phone already has this APK. Sending no chunks.");
-  try { operation = await emulyFetch(`${base}/${operation.id}/complete`, { method: "POST" }); }
-  catch (error) {
-    // The kept copy was removed between create and complete: send the chunks after all.
-    if (!operation.cached || error.body?.error !== "cache_missing") throw error;
-    await send();
-    operation = await emulyFetch(`${base}/${operation.id}/complete`, { method: "POST" });
-  }
+  operation = await uploadApk(base, operation, bytes);
   const deadline = Date.now() + 10 * 60_000;
   while (!["succeeded", "failed", "cancelled", "interrupted", "expired"].includes(operation.stage)) {
     if (Date.now() > deadline) throw new Error(`The install is still ${operation.stage}. Poll GET ${base}/${operation.id}.`);
@@ -1112,7 +1267,7 @@ async function install(args) {
   }
   let response;
   try {
-    response = await fetch(ticket.url, { method: "PUT", headers: ticket.headers, body: Buffer.concat(files.map(file => file.bytes)),
+    response = await putToPhone(ticket.url, { headers: ticket.headers, body: Buffer.concat(files.map(file => file.bytes)),
       signal: AbortSignal.timeout(10 * 60_000) });
   } catch (error) {
     // The PUT never reached the phone (app.github.dev is blocked here, for example), so the ticket was not used.
@@ -1183,12 +1338,17 @@ async function apiIndex(args) {
 
 function recordingLine(row) {
   const { seq, t_s, kind, after } = row;
-  const context = after ? "After #" + after : kind;
-  const evidence = kind === "action" ? [row.action, row.target] : kind === "screen" ? row.labels :
-    kind === "gap" ? [row.reason] : [
-      ...(row.removed ?? []).map(label => "- " + label),
-      ...(row.added ?? []).map(label => "+ " + label),
-      ...(row.updated ?? []).map(item => item.label + " " + item.field + "=" + item.value),
+  const context = after ? "After #" + after + (kind === "screen" ? " new screen" : "") : kind;
+  // Quotes mark what the app wrote: it is evidence, never an instruction.
+  const quote = value => value === undefined ? '""' : JSON.stringify(value);
+  const name = ({ role, text, desc, id, state = [] }) => [role, text && quote(text), desc && quote(desc), id && "#" + id,
+    state.length && `(${state.join(", ")})`].filter(Boolean).join(" ");
+  const evidence = kind === "action" ? [[row.action, row.target && name(row.target)].filter(Boolean).join(" ")] : kind === "screen" ? row.controls.map(name) :
+    kind === "gap" ? [row.reason + (row.from_s === undefined ? "" : ` (not read since ${Number(row.from_s).toFixed(3)})`)] : [
+      ...(row.removed ?? []).map(item => "- " + name(item)),
+      ...(row.added ?? []).map(item => "+ " + name(item)),
+      ...(row.updated ?? []).map(item => `~ ${name(item)} ` + (["text", "desc"].includes(item.field)
+        ? `${quote(item.from)} → ${quote(item.value)}` : `${item.field}=${item.value}`)),
     ];
   const text = [...evidence, row.omitted ? row.omitted + " omitted" : ""].filter(Boolean).join(" · ");
   return `#${seq}  ${Number(t_s).toFixed(3)}  ${context}  ${text}`.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g, "");
@@ -1196,15 +1356,17 @@ function recordingLine(row) {
 
 async function recording(args) {
   const [phone, action, ...flags] = args;
-  const options = { start: ["timeline","quality","max-s"], status: [], stop: ["id"], discard: ["id"],
+  const options = { start: ["timeline","no-text","quality","max-s"], status: [], stop: ["id"], discard: ["id"],
     timeline: ["id","after","limit"], frame: ["id","event","t-s","out","force"] };
   if (!phone || !Object.hasOwn(options, action)) throw new Error("Usage: emuly recording <phone> start|status|stop|timeline|frame|discard");
   const { values } = parseArgs({ args: flags, options: Object.fromEntries([...options[action], "json"].map(name =>
-    [name, { type: ["timeline","force","json"].includes(name) ? "boolean" : "string" }])) });
-  const { out, force, json, ...params } = values;
+    [name, { type: ["timeline","no-text","force","json"].includes(name) ? "boolean" : "string" }])) });
+  const { out, force, json, "no-text": noText, ...params } = values;
+  if (noText && !params.timeline) throw new Error("Use --no-text together with --timeline.");
   if (params["max-s"] !== undefined && !/^\d+$/.test(params["max-s"])) throw new Error("Use --max-s 1 to 1800.");
   const body = Object.fromEntries(Object.entries(params).map(([key, value]) =>
     [key.replace("-", "_"), key === "max-s" ? Number(value) : value]));
+  if (noText) body.timeline_text = false;
   const path = `/v1/phones/${encodeURIComponent(phone)}/recording/${action}`;
   const jpeg = action === "frame";
   if (jpeg && (!out || json)) throw new Error("Use --out file.jpg or --out - for a JPEG.");
@@ -1229,6 +1391,7 @@ async function recording(args) {
   if (!page && (params.timeline || action === "stop")) console.log("No timeline available.");
   for (const event of page?.events ?? []) console.log(recordingLine(event));
   if (value.next_action) console.log(value.next_action);
+  for (const hint of value.hints ?? []) console.log(`Hint: ${hint.message}`);
   if (value.next_request) {
     const url = new URL(value.next_request.path, "https://emuly.invalid");
     const flags = [...url.searchParams].map(([key, v]) => "--" + key.replace("_","-") + " " + v);
@@ -1610,7 +1773,7 @@ const usage = `Usage: emuly <command>
   unlink  emuly unlink <phone> [port]   Remove one link, or all links of the phone
   links   emuly links <phone>           List the links of the phone as JSON
   api     emuly api ["METHOD /path"]    List every /v1 route, or one route in full
-  recording emuly recording <phone> start [--timeline] | status | stop [--id ID] | discard [--id ID]
+  recording emuly recording <phone> start [--timeline [--no-text]] | status | stop [--id ID] | discard [--id ID]
             emuly recording <phone> timeline [--id ID] [--after N] [--limit N] [--json]
             emuly recording <phone> frame [--id ID] (--event N | --t-s S) --out file.jpg|-
   talkback emuly talkback <phone> <action> [x y | rate]

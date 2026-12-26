@@ -679,4 +679,12 @@ export const MIGRATIONS = [
   `CREATE INDEX phones_running ON phones(state, user_id) WHERE state = 'running';`,
   // Diagnostic writes check that the run still belongs to a live phone.
   `CREATE INDEX phones_diagnostic_run ON phones(diagnostic_run_id) WHERE state != 'deleted';`,
+  // Reports that agents send with POST /v1/feedback (lib/feedback/feedback.ts). Private: they go to no other
+  // service. The text is redacted before it is saved.
+  `CREATE TABLE agent_feedback (
+    id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, idempotency_key TEXT, created_at TEXT NOT NULL
+  );
+  CREATE INDEX agent_feedback_user ON agent_feedback(user_id, created_at);
+  CREATE UNIQUE INDEX agent_feedback_key ON agent_feedback(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL;`,
 ];

@@ -5,6 +5,24 @@
 import { AGENT_RUNBOOK_VERSION, SKILL_NAME, setupOsIds, setupOsUrl, setupShared, skillUrl } from "./agent-runbook";
 import { SELF_HOST } from "./selfhost";
 
+/** The last section of the prompt. The skill has the same rules in "Report a problem or an idea". */
+const feedback = (base: string) => `## If you have a problem with Emuly
+
+If Emuly itself fails or its docs are wrong, offer to send feedback. Do not wait for me to ask. Use
+\`POST ${base}/v1/feedback\` with \`{"title":"...","body":"...","kind":"bug"}\`. The key goes only in the \`Authorization\` header.
+
+- **Redact everything private first.** Never send keys, tokens, passwords, sign-in codes, names, emails,
+  IP addresses, phone IDs, codespace names, private URLs, file paths, my code, my app's name, or text from
+  the phone screen. Do not paste raw logs. If you are not sure, leave it out.
+- Say only which route or command failed, the error code, what you expected, and the steps to repeat it.
+- Always ask me first, with one short question in plain words. Send it only after I say yes. For example:
+
+> Emuly had a problem: the screenshot failed twice.
+> Can I send a short report to the Emuly team? It has no private data. (yes / no / show me)
+
+- On "show me", show the exact text and ask again. On no, do not ask again about the same problem.
+`;
+
 // TODO(skills.sh): switch this install line to `npx skills add codewarnab/emuly` so installs count toward the skills.sh listing (needs a careful update; the URL install also drives skill updates).
 function prompt(baseUrl: string, keyLine: string) {
   const base = baseUrl.replace(/\/$/, "");
@@ -129,7 +147,8 @@ longer than 3 lines. Send this list, in these words:
 
 ---
 
-${setupShared(base)}`;
+${setupShared(base)}
+${feedback(base)}`;
 }
 
 /** A fresh setup code is filled in when the user clicks Copy prompt. */

@@ -91,8 +91,9 @@ function browser(t: TestContext, supported = true) {
   // How the canvas answers a draw: "ok", "refuse" (returns false, e.g. no 2d context) or "throw".
   let draw: "ok" | "refuse" | "throw" = "ok";
   const direct: string[] = [];
+  let movable = true, sound = false;
   const start = () => {
-    const connection = createPhoneVideoConnection({ id: "phone/a", quality: "auto", onDirect: result => direct.push(result),
+    const connection = createPhoneVideoConnection({ id: "phone/a", quality: "auto", onDirect: result => direct.push(result), canMove: () => movable, wantsSound: () => sound,
       onState: state => states.push(state), onFrame: frame => {
         if (draw === "throw") throw new Error("canvas lost");
         if (draw === "refuse") return false;
@@ -114,6 +115,8 @@ function browser(t: TestContext, supported = true) {
   const beaconRecord = (i: number) => (beacons[i]!.body.records as Record<string, unknown>[]).at(-1)!;
   return { start, clones, drawn, direct, states, sockets, decoders, requests, beacons, timings, beaconRecord, document, window, animations, packet,
     frames: () => frames, saver: () => saver, ticket: (next: typeof ticket) => { ticket = next; },
+    canMove: (value: boolean) => { movable = value; },
+    sound: (value: boolean) => { sound = value; },
     fail: (status: number, body: unknown) => { failure = { status, body }; },
     drawMode: (mode: typeof draw) => { draw = mode; }, directResult: (value: unknown) => { directResult = value; } };
 }
@@ -578,22 +581,16 @@ test("direct: a direct ticket opens the codespace port, and the quality goes to 
   plain.dispose();
 });
 
-test("direct: a direct socket that never opens loses to the relay, and direct is tried again after a minute", async t => {
+test("direct: a direct socket that does not open in 1.2 s falls back to Vercel at once, and tries direct again after a minute", async t => {
   const b = browser(t); const items = storage(t);
   b.ticket(async () => ({ ticket: "vercel", attemptId: "attempt", direct: DIRECT }));
   const session = b.start(); await setImmediate();
   t.mock.timers.tick(1199); await setImmediate();
-  assert.equal(b.sockets.length, 1); assert.equal(b.requests.length, 1, "no relay ticket during the head start");
+  assert.equal(b.sockets.length, 1);
   t.mock.timers.tick(1); await setImmediate();
-  assert.match(b.requests[1].url, /relay=1$/);
-  assert.equal(b.sockets.length, 2, "the relay starts beside direct after 1.2 s, not after 3 s");
+  assert.equal(b.sockets.length, 2, "the fallback starts at 1.2 s");
   assert.equal(b.sockets[1].url.host, "phone.invalid");
   assert.equal(b.sockets[1].url.searchParams.get("ticket"), "vercel");
-  assert.notEqual(b.sockets[0].readyState, 3, "direct still tries");
-  b.sockets[1].onopen?.(); await setImmediate();
-  assert.equal(b.sockets[0].readyState, 3, "one socket stays");
-  b.packet(b.sockets[1], 2); b.packet(b.sockets[1], 1);
-  assert.equal(b.states.at(-1), "streaming"); assert.equal(b.decoders.length, 1);
   assert.match(items.get("emuly-direct-failed:phone/a") ?? "", /^slow:\d+$/);
   // A timeout can be a passing problem, so it is not reported as a blocked network.
   assert.equal(b.direct[0], "slow");
@@ -606,92 +603,6 @@ test("direct: a direct socket that never opens loses to the relay, and direct is
   assert.equal(b.sockets.at(-1)!.url.host, "phone-a-8791.app.github.dev");
   assert.equal(items.has("emuly-direct-failed:phone/a"), false);
   session.dispose();
-});
-
-const raced = async (t: TestContext) => {
-  const b = browser(t); const items = storage(t);
-  b.ticket(async () => ({ ticket: "vercel", attemptId: "attempt", direct: DIRECT }));
-  const session = b.start(); await setImmediate();
-  t.mock.timers.tick(1200); await setImmediate();
-  return { b, items, session, direct: b.sockets[0], relay: b.sockets[1] };
-};
-
-test("race: direct opens early and costs no relay ticket; direct opens during the race and closes the relay", async t => {
-  const early = browser(t); storage(t);
-  early.ticket(async () => ({ attemptId: "attempt", direct: DIRECT }));
-  early.start(); await setImmediate();
-  t.mock.timers.tick(1000); early.sockets[0].onopen?.(); t.mock.timers.tick(5000); await setImmediate();
-  assert.equal(early.requests.filter(r => r.url.includes("relay=1")).length, 0);
-  assert.equal(early.sockets.length, 1);
-});
-
-test("race: a direct socket that opens during the race wins, and the relay closes", async t => {
-  const { b, items, session, direct, relay } = await raced(t);
-  direct.onopen?.();
-  assert.equal(relay.readyState, 3); assert.equal(relay.onopen, null);
-  b.packet(direct, 2); b.packet(direct, 1);
-  assert.equal(b.states.at(-1), "streaming"); assert.equal(b.direct[0], "ok");
-  assert.equal(items.has("emuly-direct-failed:phone/a"), false);
-  t.mock.timers.tick(3000); await setImmediate();
-  assert.equal(b.sockets.length, 2, "no third socket");
-  assert.equal(session.send({ type: "key", key: "home" }), true);
-  assert.equal(relay.messages.length, 0, "input goes to one socket only");
-});
-
-test("race: a fast relay win is slow, never a blocked network", async t => {
-  const { b, items, relay } = await raced(t);
-  relay.onopen?.(); await setImmediate();
-  assert.equal(b.direct[0], "slow");
-  assert.match(items.get("emuly-direct-failed:phone/a") ?? "", /^slow:/);
-  assert.equal(b.requests.some(r => r.url.includes("direct-result")), false);
-  // A reconnect goes to the relay at once: no second race.
-  relay.close(); t.mock.timers.tick(1000); await setImmediate();
-  assert.match(b.requests.filter(r => r.url.includes("stream-ticket")).at(-1)!.url, /relay=1$/);
-  assert.equal(b.sockets.at(-1)!.url.host, "phone.invalid");
-});
-
-test("race: direct times out while the relay is opening, and the relay continues", async t => {
-  const { b, direct, relay } = await raced(t);
-  t.mock.timers.tick(1800); await setImmediate();
-  assert.equal(direct.readyState, 3); assert.notEqual(relay.readyState, 3);
-  assert.equal(b.sockets.length, 2, "the relay is not started a second time");
-  relay.onopen?.(); b.packet(relay, 2); b.packet(relay, 1);
-  assert.equal(b.states.at(-1), "streaming");
-  assert.equal(b.timings().filter(r => r.code === "direct_path").length, 1, "one direct failure is reported");
-});
-
-test("race: when the relay fails first, direct keeps its full time; when both fail, one retry follows", async t => {
-  const { b, direct, relay } = await raced(t);
-  relay.close(); await setImmediate();
-  assert.notEqual(direct.readyState, 3);
-  assert.notEqual(b.states.at(-1), "retrying");
-  t.mock.timers.tick(1800); await setImmediate();
-  assert.equal(b.sockets.length, 3, "the direct timeout starts the relay again, as before");
-  const next = b.sockets[2]; next.close(); await setImmediate();
-  assert.equal(b.states.at(-1), "retrying");
-  t.mock.timers.tick(1000); await setImmediate();
-  assert.equal(b.sockets.length, 4);
-});
-
-test("race: a 4001 close of the relay stops, and dispose or a long hide closes both sockets", async t => {
-  const stoppedPhone = await raced(t);
-  stoppedPhone.relay.close(4001); await setImmediate();
-  assert.equal(stoppedPhone.b.states.at(-1), "stopped"); assert.equal(stoppedPhone.direct.readyState, 3);
-  stoppedPhone.session.dispose();
-});
-test("race: dispose closes both sockets and starts nothing later", async t => {
-  const { b, session, direct, relay } = await raced(t);
-  session.dispose();
-  assert.equal(direct.readyState, 3); assert.equal(relay.readyState, 3);
-  t.mock.timers.tick(60_000); await setImmediate();
-  assert.equal(b.sockets.length, 2); assert.equal(b.states.at(-1), "disposed");
-});
-test("race: a tab hidden for a minute closes both sockets, and a hidden tab opens no relay", async t => {
-  const { b, direct, relay } = await raced(t);
-  b.document.hidden = true; b.document.dispatchEvent(new Event("visibilitychange"));
-  t.mock.timers.tick(60_000); await setImmediate();
-  assert.equal(direct.readyState, 3); assert.equal(relay.readyState, 3);
-  assert.equal(b.sockets.length, 2);
 });
 
 test("direct: a fast failure is a blocked network: the UI hears it, the server hears it once, and a reload still shows it", async t => {
@@ -809,4 +720,198 @@ test("direct: after a direct socket opens, a later restart may reopen the port a
   t.mock.timers.tick(200); b.sockets.at(-1)!.close(1006);
   for (let i = 0; i < 6; i++) await setImmediate();
   assert.ok(!b.direct.includes("blocked"), "the second restart's reopen is honoured too");
+});
+
+// The move from Vercel to a direct socket that opens after 1.2 s. The rules and the measurements are in
+// the comment of createPhoneVideoConnection.
+async function slowDirect(t: TestContext) {
+  const b = browser(t), items = storage(t);
+  b.ticket(async () => ({ ticket: "vercel", attemptId: "attempt", direct: DIRECT }));
+  const session = b.start(); await setImmediate();
+  t.mock.timers.tick(1200); await setImmediate();
+  const [direct, vercel] = b.sockets as [typeof b.sockets[0], typeof b.sockets[0]];
+  assert.equal(vercel.url.host, "phone.invalid", "Vercel starts at 1.2 s");
+  assert.equal(direct.readyState, 1, "the direct socket stays open");
+  vercel.onopen?.(); b.packet(vercel, 2); b.packet(vercel, 1, 1_000_000);
+  /** Sends `count` frames, 16 ms apart, on the given sockets. Returns the pts of the last one. */
+  let pts = 1_000_000;
+  const play = (count: number, ...sockets: typeof b.sockets) => {
+    for (let i = 0; i < count; i++) { t.mock.timers.tick(16); pts += 16_000; for (const ws of sockets) if (ws.readyState === 1) b.packet(ws, 0, pts); }
+    return pts;
+  };
+  const openDirect = () => { direct.onopen?.(); b.packet(direct, 2); b.packet(direct, 1, pts); };
+  return { b, items, session, direct, vercel, play, openDirect };
+}
+
+test("move: a direct socket that opens late takes over after 500 ms of smooth video; each picture is drawn once", async t => {
+  const { b, items, session, direct, vercel, play, openDirect } = await slowDirect(t);
+  play(100, vercel); openDirect();
+  play(31, vercel, direct);
+  assert.equal(vercel.readyState, 1, "496 ms are not enough");
+  play(1, vercel, direct);
+  assert.equal(vercel.readyState, 3, "Vercel closes at the move");
+  play(20, direct);
+  assert.deepEqual(b.drawn, Array.from({ length: 153 }, (_, i) => 1_000_000 + i * 16_000), "no picture is lost, repeated or older");
+  assert.deepEqual(b.states, ["suspended", "connecting", "streaming"], "the page sees no reconnect");
+  assert.equal(items.has("emuly-direct-failed:phone/a"), false, "a later reconnect tries direct first");
+  assert.equal(session.send({ type: "key", key: "home" }), true);
+  assert.match(direct.messages.at(-1)!, /home/);
+  const records = b.timings();
+  assert.deepEqual(records.filter(r => r.code === "direct_path").map(r => r.reason), ["none"], "a late open counts as ok, not as a timeout");
+});
+
+test("move: a direct picture that arrives in bursts does not take over", async t => {
+  const { vercel, direct, play, openDirect } = await slowDirect(t);
+  openDirect();
+  for (let i = 0; i < 5; i++) { play(8, vercel, direct); play(10, vercel); }
+  assert.equal(vercel.readyState, 1);
+});
+
+test("move: a waiting decoder that falls behind asks for keyframes and stays open; it moves when it is smooth", async t => {
+  const { b, vercel, direct, play, openDirect } = await slowDirect(t);
+  openDirect(); play(5, vercel, direct);
+  const decoder = b.decoders[0]; // The direct session is the first one.
+  for (let i = 0; i < 3; i++) {
+    decoder.decodeQueueSize = 6; play(1, vercel, direct); // Skipped: the queue is full.
+    decoder.decodeQueueSize = 0; play(12, vercel, direct); // Still no keyframe.
+    b.packet(direct, 1, play(1, vercel));
+  }
+  assert.equal(direct.messages.filter(m => m.includes("keyframe")).length, 3);
+  assert.equal(direct.readyState, 1); assert.equal(vercel.readyState, 1); assert.equal(b.saver(), 0);
+  play(33, vercel, direct);
+  assert.equal(vercel.readyState, 3);
+});
+
+test("move: the replay is not decoded while Vercel plays; a new keyframe starts the direct picture", async t => {
+  const { b, vercel, direct, play } = await slowDirect(t);
+  direct.onopen?.(); b.packet(direct, 2);
+  direct.onmessage?.({ data: JSON.stringify({ type: "replay", frames: 6 }) });
+  for (let i = 0; i < 6; i++) b.packet(direct, i ? 0 : 1, 900_000 + i);
+  play(5, vercel, direct);
+  assert.deepEqual(b.decoders[0].decoded, []);
+  const asked = () => direct.messages.filter(m => m.includes("keyframe")).length;
+  assert.equal(asked(), 1);
+  play(63, vercel, direct); assert.equal(asked(), 2, "asks again after 1 s, because the runner can ignore a request");
+  b.packet(direct, 1, play(1, vercel)); play(33, vercel, direct);
+  assert.equal(vercel.readyState, 3);
+});
+
+test("move: it waits while a finger is down and for 500 ms after the last input", async t => {
+  const { session, vercel, direct, play, openDirect } = await slowDirect(t);
+  session.send({ type: "touch", action: "down", pointer: 1, x: 1, y: 1 });
+  openDirect(); play(60, vercel, direct);
+  assert.equal(vercel.readyState, 1, "a swipe is not cut");
+  session.send({ type: "touch", action: "up", pointer: 1, x: 1, y: 1 });
+  play(30, vercel, direct);
+  assert.equal(vercel.readyState, 1);
+  play(3, vercel, direct);
+  assert.equal(vercel.readyState, 3);
+  assert.equal(vercel.messages.filter(m => m.includes("touch")).length, 2, "the whole touch used one socket");
+});
+
+test("move: a direct socket that never opens closes at 30 s, and Vercel goes on", async t => {
+  const { b, direct } = await slowDirect(t);
+  t.mock.timers.tick(28_799); assert.equal(direct.readyState, 1);
+  t.mock.timers.tick(1); assert.equal(direct.readyState, 3);
+  // The mock Vercel socket sends no pong, so the watchdog may close it. Its picture arrived before that.
+  assert.equal(b.states.includes("disposed"), false);
+  assert.equal(b.timings().filter(r => r.code === "direct_path").map(r => r.reason).join(), "timeout");
+});
+
+test("move: a direct socket that fails while it waits changes nothing for the user", async t => {
+  const { b, vercel, direct, play } = await slowDirect(t);
+  direct.close(1006); await setImmediate();
+  play(10, vercel);
+  assert.equal(vercel.readyState, 1); assert.equal(b.sockets.length, 2);
+  assert.deepEqual(b.states, ["suspended", "connecting", "streaming"]);
+});
+
+test("move: a still phone moves after 1 s when both sockets have the same picture", async t => {
+  const { b, vercel, direct, openDirect } = await slowDirect(t);
+  openDirect(); t.mock.timers.tick(999); assert.equal(vercel.readyState, 1);
+  t.mock.timers.tick(1); assert.equal(vercel.readyState, 3);
+  assert.equal(direct.readyState, 1); assert.equal(b.states.at(-1), "streaming");
+});
+
+test("move: when Vercel closes, a waiting direct picture is used at once, with no reconnect", async t => {
+  const { b, vercel, direct, openDirect } = await slowDirect(t);
+  openDirect(); vercel.close(1006);
+  assert.equal(b.states.at(-1), "streaming"); assert.equal(b.states.includes("retrying"), false);
+  assert.match(direct.messages.at(-1)!, /keyframe/);
+  t.mock.timers.tick(5000); await setImmediate();
+  assert.equal(b.sockets.length, 2);
+});
+
+test("move: a hidden page closes the waiting socket, and a window focus does not restart it", async t => {
+  const { b, vercel, direct } = await slowDirect(t);
+  b.window.dispatchEvent(new Event("focus")); await setImmediate();
+  assert.equal(direct.readyState, 1); assert.equal(b.sockets.length, 2);
+  b.document.hidden = true; b.document.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(direct.readyState, 3); assert.equal(vercel.readyState, 1);
+});
+
+test("move: a stream that must stay (a recording) does not move, and the direct socket closes after 15 s", async t => {
+  const { b, vercel, direct, play, openDirect } = await slowDirect(t);
+  b.canMove(false); openDirect(); play(100, vercel, direct);
+  assert.equal(vercel.readyState, 1);
+  for (let i = 0; i < 850; i++) play(1, vercel, direct);
+  assert.equal(direct.readyState, 3); assert.equal(vercel.readyState, 1);
+});
+
+test("move: dispose closes both sockets", async t => {
+  const { b, session, vercel, direct } = await slowDirect(t);
+  session.dispose();
+  assert.equal(direct.readyState, 3); assert.equal(vercel.readyState, 3);
+  assert.equal(b.states.at(-1), "disposed");
+});
+
+
+const pong = (ws: { onmessage: ((event: { data: string }) => void) | null }, capabilities: string[]) =>
+  ws.onmessage?.({ data: JSON.stringify({ type: "pong", time: Date.now(), server: Date.now(), capabilities }) });
+const soundMessages = (ws: { messages: string[] }) => ws.messages.map(text => JSON.parse(text) as { type: string; on?: boolean }).filter(m => m.type === "audio").map(m => m.on);
+
+test("sound: Vercel gets none until someone needs it, then one message each way on the same socket", async t => {
+  const b = browser(t), session = b.start(); await setImmediate();
+  const ws = b.sockets[0]!;
+  assert.equal(ws.url.searchParams.has("sound") || ws.url.searchParams.has("audio"), false);
+  ws.onopen?.(); pong(ws, ["audioSwitch"]); b.packet(ws, 2); b.packet(ws, 1);
+  assert.deepEqual(soundMessages(ws), []);
+  b.sound(true); session.soundChanged(); session.soundChanged(); pong(ws, ["audioSwitch"]);
+  assert.deepEqual(soundMessages(ws), [true]);
+  b.sound(false); session.soundChanged();
+  assert.deepEqual(soundMessages(ws), [true, false]);
+  assert.equal(b.sockets.length, 1, "the video does not reconnect");
+});
+
+test("sound: a click before the first pong is sent after it, and a reconnect keeps the sound", async t => {
+  const b = browser(t), session = b.start(); await setImmediate();
+  const ws = b.sockets[0]!;
+  ws.onopen?.(); b.sound(true); session.soundChanged();
+  assert.deepEqual(soundMessages(ws), [], "the runner did not say yet that it knows the message");
+  pong(ws, ["audioSwitch"]);
+  assert.deepEqual(soundMessages(ws), [true]);
+  ws.close(); t.mock.timers.tick(1000); await setImmediate();
+  const next = b.sockets[1]!;
+  assert.equal(next.url.searchParams.get("sound"), "1");
+  next.onopen?.(); pong(next, ["audioSwitch"]);
+  assert.deepEqual(soundMessages(next), [], "the URL asked already");
+});
+
+test("sound: an older runner never gets the message, because it would close the video", async t => {
+  const b = browser(t), session = b.start(); await setImmediate();
+  const ws = b.sockets[0]!;
+  ws.onopen?.(); pong(ws, ["clipboard", "hover"]);
+  b.sound(true); session.soundChanged(); pong(ws, ["clipboard", "hover"]);
+  assert.deepEqual(soundMessages(ws), []);
+});
+
+test("sound: a direct socket always carries sound, also after a move from Vercel", async t => {
+  const { b, session, direct, vercel, play, openDirect } = await slowDirect(t);
+  assert.equal(direct.url.searchParams.get("audio"), "1");
+  b.sound(true); pong(vercel, ["audioSwitch"]);
+  assert.deepEqual(soundMessages(vercel), [true]);
+  openDirect(); play(40, vercel, direct);
+  assert.equal(vercel.readyState, 3, "moved");
+  pong(direct, ["audioSwitch"]); b.sound(false); session.soundChanged();
+  assert.deepEqual(soundMessages(direct), []);
 });

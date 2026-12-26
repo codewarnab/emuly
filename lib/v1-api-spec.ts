@@ -79,11 +79,11 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
   // Account.
   { method: "GET", path: "/v1/cli", auth: "none", summary: "Download the emuly CLI (emuly.mjs, Node 22+).", produces: "text/javascript" },
   { method: "GET", path: "/v1/me", auth: "key", summary: "The signed-in account: github_login, name, avatar_url.", docs: PHONES },
-  { method: "POST", path: "/v1/feedback", auth: "key", summary: "Send a bug report or idea to the Emuly team.",
+  { method: "POST", path: "/v1/feedback", auth: "key", summary: "Send a private bug report or idea to the Emuly team. Redact private data and ask the user first.",
     body: [{ name: "title", type: "string", required: true, note: "1 to 200 characters." },
       { name: "body", type: "string", note: "Up to 10000 characters." },
       { name: "kind", type: "string", values: ["bug", "idea", "other"], note: "Default other." }],
-    example: { title: "Screenshot is slow after boot", body: "First call takes 9 s.", kind: "bug" }, reply: { ok: true, url: "https://emuly.userjot.com/…" } },
+    example: { title: "Screenshot is slow after boot", body: "First call takes 9 s.", kind: "bug" }, reply: { sent: true, id: "…" } },
   { method: "GET", path: "/v1/usage", auth: "key", summary: "Estimated core-hours and storage used this month, and the allowance.", docs: PHONES },
   { method: "GET", path: "/v1/settings", auth: "key", summary: "Account settings (no secrets): idle timeout, default machine, agent delete permission.", docs: DELETE },
   { method: "PATCH", path: "/v1/settings", auth: "key", summary: "Change account settings. Dashboard session only: an agent key gets 403 (lib/data/settings-api.ts).",
@@ -188,7 +188,8 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
   // Recording.
   { method: "POST", path: "/v1/phones/{id}/recording/{start|stop|mark|discard}", auth: "key", summary: "Start, stop, add a note to, or throw away a screen recording.",
     body: [{ name: "max_s", type: "integer", note: "start: 1 to 1800, default 600." },
-      { name: "timeline", type: "boolean", note: "start: capture a sampled UI timeline. Default false." },
+      { name: "timeline", type: "boolean", note: "start: log what changes on the screen, with its text. Passwords, input fields and common secrets are hidden. Default false." },
+      { name: "timeline_text", type: "boolean", note: "start, with timeline: false logs control types, ids and states only, and no app text. Default true." },
       { name: "id", type: "string", note: "stop or discard only this recording UUID." },
       { name: "quality", type: "string", values: ["native"], note: "start: record at the real screen size." },
       { name: "text", type: "string", note: "mark: 1 to 500 characters." }],
@@ -197,7 +198,7 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
     query: [{ name: "id", type: "string", note: "Recording UUID for timeline or frame." },
       { name: "after", type: "integer", note: "timeline: exclusive event cursor." },
       { name: "limit", type: "integer", note: "timeline: 1 to 100, default 50." },
-      { name: "event", type: "integer", note: "frame: event sequence instead of t_s." },
+      { name: "event", type: "integer", note: "frame: event sequence instead of t_s. For a screen or change, the picture is up to 1 s later, when the app has drawn it." },
       { name: "t_s", type: "number", note: "frame: video time in seconds instead of event." }], docs: SHOTS },
 
   // Apps.
@@ -212,11 +213,11 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
       { name: "filename", type: "string", note: "source upload." }, { name: "totalBytes", type: "integer", note: "source upload." },
       { name: "sha256", type: "string", note: "source upload: 64 hex characters." },
       { name: "allowDowngrade", type: "boolean", note: "Install an older version over a newer one (adb install -d). Default false." }],
-    query: [{ name: "direct", type: "string", values: ["1"], note: "source upload: also return a direct chunk ticket, for PUTs straight to the phone." }],
+    query: [{ name: "direct", type: "string", values: ["1"], note: "source upload: also return a direct chunk ticket, for PUTs straight to the phone. Always send it: after 10 relay uploads a day, an upload without it gets 429 direct_upload_required. The answer has relay.spent when those 10 are used: emuly install then sends through gh if the direct url is blocked." }],
     example: { source: "url", key: "6f1c2d1e-8a7b-4c4d-9e2f-0a1b2c3d4e5f", url: "https://example.com/app.apk" }, docs: APPS },
   { method: "GET", path: "/v1/phones/{id}/app-installs/{operationId}", auth: "key", summary: "One install job. Poll until stage is succeeded, failed, cancelled, expired or interrupted.",
     query: [{ name: "direct", type: "string", values: ["1"], note: "Also return a direct upload ticket." }], docs: APPS },
-  { method: "PUT", path: "/v1/phones/{id}/app-installs/{operationId}/content", auth: "key", summary: "Upload one chunk (4 MiB) of the APK through the Emuly relay. It has a daily limit per account (500 MB by default); over it, 429 relay_quota_exceeded names the direct upload.", consumes: "application/octet-stream", docs: APPS },
+  { method: "PUT", path: "/v1/phones/{id}/app-installs/{operationId}/content", auth: "key", summary: "Upload one chunk (4 MiB) of the APK through the Emuly relay. It has a daily limit per account (500 MB by default); over it, 429 relay_quota_exceeded names the direct upload. After a failed direct chunk, optionally send X-Emuly-Direct-Error (dns, timeout, refused, reset, tls or http_<status>) on the first one.", consumes: "application/octet-stream", docs: APPS },
   { method: "POST", path: "/v1/phones/{id}/app-installs/{operationId}/complete", auth: "key", summary: "Finish an upload and start the install.", docs: APPS },
   { method: "POST", path: "/v1/phones/{id}/app-installs/{operationId}/cancel", auth: "key", summary: "Cancel an install job.", docs: APPS },
 

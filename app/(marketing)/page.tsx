@@ -7,6 +7,7 @@ import { NavAuth } from "@/components/marketing/nav-auth";
 import { KeyboardTools } from "@/components/shell/keyboard-tools";
 import { SkillInstall } from "@/components/marketing/skill-install";
 import { HeroPhone } from "@/components/marketing/hero-phone";
+import { SmoothScroll } from "@/components/marketing/smooth-scroll";
 import { AGENT_PROMPT } from "../../lib/agent-prompt-text";
 import { SELF_HOST } from "../../lib/selfhost";
 import { env } from "../../lib/env";
@@ -60,6 +61,7 @@ export default function LandingPage() {
   // Only self-host reads the base URL; with the flag off the page stays byte-for-byte as before.
   const base = SELF_HOST ? env.baseUrl : undefined;
   return <div className={s.root}>
+    <SmoothScroll />
     <KeyboardTools />
     <nav className={s.nav} aria-label="Main"><Brand /><div><ThemeToggle /><NavAuth selfHost={SELF_HOST} /></div></nav>
     <main id="main-content" tabIndex={-1} className={s.wrap}>

@@ -20,6 +20,9 @@ import { controlMessage } from "./scrcpy-protocol.mjs";
 // - A clipboard reply goes only to the viewer that asked for it.
 // - Audio (Opus) goes only to viewers that ask for it. A late viewer gets the stored audio config
 //   first. A slow viewer skips audio packets; it never waits for audio.
+// - A viewer can turn its audio on and off on the open socket ({type:"audio", on}). scrcpy sends the audio
+//   config only once, at its start, so "on" sends the stored one again. The capability "audioSwitch" tells
+//   the page about it: an older runner closes the socket on a message that it does not know.
 
 const LINGER_MS = 60_000;
 // After a quality change, the old quality's session has no viewers. Stop it sooner, so two
@@ -61,7 +64,7 @@ const endTouch = (input, size) => size && (input.width !== size.width || input.h
  * share=false gives every viewer its own session that ends with it (the old behaviour).
  */
 export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLingerMs = SWITCH_LINGER_MS,
-  now = Date.now, capabilities = ["clipboard", "hover"], onInput = () => {} }) {
+  now = Date.now, capabilities = ["clipboard", "hover", "audioSwitch"], onInput = () => {} }) {
   const entries = new Map();
   let serial = 0, changedAt = 0, frameAt = 0, frameBytes = 0;
 
@@ -138,7 +141,7 @@ export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLing
   }
 
   /**
-   * options.audio: also send Opus packets (flag AUDIO).
+   * options.audio: also send Opus packets (flag AUDIO). The viewer can change it later.
    * options.control: false makes a read-only viewer. It may still ack, ping and ask for a keyframe;
    * any other input closes it, so a bug in a read-only client fails loudly.
    */
@@ -230,6 +233,12 @@ export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLing
         if (input.type === "ping" && Number.isFinite(input.time)) {
           viewer.json({ type: "pong", time: input.time, server: now(), inputAccepted, capabilities });
           inputAccepted = false;
+          return;
+        }
+        if (input.type === "audio" && control) {
+          if (typeof input.on !== "boolean") return viewer.close();
+          if (input.on && !audio && entry.audioConfig) ws.send(entry.audioConfig);
+          audio = input.on;
           return;
         }
         let bytes = controlMessage(input, { pointerBase });

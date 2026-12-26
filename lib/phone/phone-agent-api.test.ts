@@ -746,6 +746,46 @@ test("timeline pins continuations, enforces ownership and forwards frame evidenc
   assert.equal((await api.recording(post(path + "discard", { id: "../" }), stored.id, "discard")).status, 400);
 });
 
+test("a start passes timeline_text on, and only together with a timeline", async () => {
+  const sent: unknown[] = [];
+  const { api } = fixture({ user: async () => ({ id: 7, authKind: "agent" }),
+    recording: async (_, __, ___, body) => { sent.push(body); return Response.json({ state: "recording", first_frame_ms: 1 }); } });
+  const start = (body: unknown) => api.recording(post("/v1/phones/" + stored.id + "/recording/start", body), stored.id, "start");
+  assert.equal((await start({ timeline: true, timeline_text: false })).status, 200);
+  assert.deepEqual(sent, [{ timeline: true, timeline_text: false }]);
+  assert.equal((await start({ timeline_text: false })).status, 400);
+  assert.equal((await start({ timeline: true, timeline_text: "no" })).status, 400);
+  assert.equal(sent.length, 1);
+});
+
+test("recording stop takes an empty body of any form, and still reads an id", async () => {
+  const id = "31af141c-f7f9-4b2d-a5bf-7a8038b76dc1", sent: unknown[] = [];
+  const { api } = fixture({ user: async () => ({ id: 7, authKind: "agent" }),
+    recording: async (_, __, ___, body) => { sent.push(body); return Response.json({ state: "done" }); } });
+  // `curl -X POST` sends no length and no type. The server then gives a body stream with nothing in it.
+  const stop = (body: string, headers: Record<string, string> = {}) => api.recording(new Request(`https://emuly.test/v1/phones/${stored.id}/recording/stop`,
+    { method: "POST", headers, body: new Blob([body]).stream(), duplex: "half" } as RequestInit), stored.id, "stop");
+  assert.equal((await stop("")).status, 200);
+  assert.equal((await stop("", { "content-type": "application/json" })).status, 200);
+  assert.equal((await stop(JSON.stringify({ id }), { "content-type": "application/x-www-form-urlencoded" })).status, 200);
+  assert.deepEqual(sent, [undefined, undefined, { id }]);
+  assert.equal((await stop("not json")).status, 400, "an id that we cannot read must not stop another recording");
+  assert.equal((await stop("x".repeat(5000))).status, 413);
+});
+
+test("a recording request keeps the answer of GitHub, and only an unknown result is uncertain", async () => {
+  let error: Error = new GitHubError("There is a billing issue that is preventing you from starting this codespace.", 403);
+  const { api } = fixture({ user: async () => ({ id: 7, authKind: "agent" }), recording: async () => { throw error; } });
+  const path = `/v1/phones/${stored.id}/recording/`;
+  const codes = async () => [await api.recording(get(path + "status"), stored.id, "status"), await api.recording(post(path + "stop"), stored.id, "stop")]
+    .reduce(async (list, reply) => [...await list, (await reply.json()).error], Promise.resolve([] as string[]));
+  assert.deepEqual(await codes(), ["github_refused", "github_refused"]);
+  error = new RunnerTimeoutError("The phone did not answer.", 5);
+  assert.deepEqual(await codes(), ["timeout", "recording_uncertain"]);
+  error = new Error("socket closed");
+  assert.deepEqual(await codes(), ["recording_uncertain", "recording_uncertain"]);
+});
+
 test("recording errors distinguish stale IDs, old runners and retryable pinned reads", async () => {
   const id = "31af141c-f7f9-4b2d-a5bf-7a8038b76dc1";
   const path = "/v1/phones/" + stored.id + "/recording/";

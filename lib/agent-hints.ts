@@ -21,7 +21,8 @@ import { createHash } from "node:crypto";
  * same hint can come back sooner than 10 minutes, and an owed hint can be missed. Both cost only a few
  * tokens. Do not move this state to the database to make it exact: the extra trip costs more than a hint.
  *
- * To add a hint: add its message to HINTS and its rule to RULES.
+ * To add a hint: add its message to HINTS and its rule to RULES. A hint for another route than /adb has its own
+ * function, for example timelineOf().
  *
  * Use: `const finish = hints.begin(request)` before the route runs (it may read a small JSON body
  * from a copy of the request), then `response = await finish(response)`.
@@ -51,6 +52,9 @@ export const HINTS = {
     + "in one call, as JSON. No dump, pull or XML. It waits for the screen to settle and retries for you.",
   use_links: "To reach a server on your machine from the phone, use POST /v1/phones/<id>/links. "
     + "GET /v1/phones/<id>/net-check tests the route. emuly-playbook references/tasks/local-servers.md.",
+  use_timeline: "Recording a test? Start it with {\"timeline\":true} (CLI: --timeline). The stop reply then lists what changed on the screen "
+    + "after each tap, with times, so you need not watch the video. The app's text goes into that log; \"timeline_text\":false leaves it out. "
+    + "Use it next time, no need to record again. emuly-playbook references/tasks/screenshots.md.",
 } as const;
 export type HintCode = keyof typeof HINTS;
 export type Hint = { code: HintCode; message: string };
@@ -107,7 +111,7 @@ export function createHintBox(now: () => number = Date.now): HintBox {
     // A 401 means the Bearer value is not a real key. Keep it out of the Map, so random values
     // cannot push real callers out (MAX_CALLERS) and reset their limit.
     if (response.status === 401) return response;
-    let trigger = triggerOf(request, response, sent) ?? loopOf(caller, request, response);
+    let trigger = triggerOf(request, response, sent) ?? loopOf(caller, request, response) ?? await timelineOf(request, response);
     // `emuly install` sends a small APK through /adb itself. Telling it to use `emuly install` is noise.
     if (trigger === "use_app_installs" && isCli(request.headers.get("x-emuly-client"))) trigger = undefined;
     if (trigger) owe(caller, trigger);
@@ -201,6 +205,16 @@ const RULES: { code: HintCode; onErrors: boolean; match(call: Call): boolean }[]
   { code: "use_screenshot_route", onErrors: false, match: ({ response }) => (response.headers.get("content-type") ?? "").startsWith("image/png") },
   { code: "tap_by_element", onErrors: false, match: ({ commands }) => commands.some(c => /^input\s+(?:touchscreen\s+)?tap\s+\d/.test(c)) },
 ];
+
+/**
+ * A recording that ended without a timeline. At the stop and not at the start, so no agent restarts a recording that runs.
+ * An old runner has no timeline and says nothing about it: no hint then.
+ */
+async function timelineOf(request: Request, response: Response): Promise<HintCode | undefined> {
+  if (request.method !== "POST" || !response.ok || !/^\/v1\/phones\/[^/]+\/recording\/stop\/?$/.test(new URL(request.url).pathname)) return undefined;
+  const timeline = (await readObject(response))?.timeline as { mode?: unknown } | null | undefined;
+  return timeline?.mode === "off" ? "use_timeline" : undefined;
+}
 
 /** The slow call this reply answers, if any. */
 function triggerOf(request: Request, response: Response, sent?: AdbBody): HintCode | undefined {

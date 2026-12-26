@@ -7,6 +7,7 @@ import android.graphics.Rect;
 import android.graphics.Region;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Display;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
@@ -42,8 +43,19 @@ public final class UiReader {
   private static final String END = "";
   private static final int MAX_DEPTH = 100;
   private static final int MAX_NODES = 5000;
+  /** How often to read a tree again when the app stopped answering in the middle of it, and the pause before that. */
+  private static final int TRIES = 3;
+  private static final long RETRY_MS = 40;
+  /** No new try after this long: an app that hangs makes each call wait for seconds. */
+  private static final long RETRY_FOR_MS = 400;
   private static Object connection;
   private int count;
+  /** A node was gone before its children were read, so the tree misses controls that are on the screen. */
+  private boolean lost;
+  /** When a lost tree is read again, so the walk can stop at once. After this time it goes on with what it gets. */
+  private final long retryUntil;
+
+  private UiReader(long retryUntil) { this.retryUntil = retryUntil; }
 
   public static void main(String[] args) throws Exception {
     // Only answers go to stdout. A library that prints must not break them.
@@ -72,7 +84,7 @@ public final class UiReader {
           Display display = display();
           Point size = new Point();
           display.getRealSize(size);
-          byte[] xml = new UiReader().dump(automation, display.getRotation()).getBytes(StandardCharsets.UTF_8);
+          byte[] xml = read(automation, display.getRotation()).getBytes(StandardCharsets.UTF_8);
           out.write(("ok " + id + " " + size.x + " " + size.y + " " + xml.length + "\n").getBytes(StandardCharsets.UTF_8));
           out.write(xml);
         } catch (Exception error) {
@@ -134,12 +146,27 @@ public final class UiReader {
     return (Display) manager.getMethod("getRealDisplay", int.class).invoke(manager.getMethod("getInstance").invoke(null), 0);
   }
 
+  /** The whole tree. When it stays incomplete, it says so: <hierarchy lost="true">. */
+  private static String read(UiAutomation automation, int rotation) throws InterruptedException {
+    long until = SystemClock.uptimeMillis() + RETRY_FOR_MS;
+    for (int tries = 1; ; tries++) {
+      UiReader reader = new UiReader(tries < TRIES ? until : 0);
+      String xml = reader.dump(automation, rotation);
+      if (!reader.lost) return xml;
+      if (!reader.again()) return xml.replaceFirst("<hierarchy", "<hierarchy lost=\"true\"");
+      Thread.sleep(RETRY_MS);
+    }
+  }
+
+  private boolean again() { return lost && SystemClock.uptimeMillis() < retryUntil; }
+
   private String dump(UiAutomation automation, int rotation) {
     automation.clearCache(); // Else a node can be older than the screen.
     AccessibilityNodeInfo root = automation.getRootInActiveWindow();
     if (root == null) throw new IllegalStateException();
     StringBuilder xml = new StringBuilder(64 * 1024).append("<hierarchy rotation=\"").append(rotation).append("\">");
     write(xml, root, 0);
+    if (again()) return "";
     for (AccessibilityWindowInfo window : automation.getWindows()) {
       if (window.getType() != AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue;
       Region region = new Region();
@@ -149,14 +176,16 @@ public final class UiReader {
       attribute(xml, "bounds", text(region.getBounds()));
       xml.append('>');
       AccessibilityNodeInfo keys = window.getRoot();
+      boolean app = lost;
       if (keys != null) write(xml, keys, 0);
+      lost = app; // Keys that come and go while the keyboard moves say nothing about the app.
       xml.append("</keyboard>");
     }
     return xml.append("</hierarchy>").toString();
   }
 
   private void write(StringBuilder xml, AccessibilityNodeInfo node, int depth) {
-    if (++count > MAX_NODES || depth > MAX_DEPTH) return;
+    if (++count > MAX_NODES || depth > MAX_DEPTH || again()) return;
     Rect bounds = new Rect();
     node.getBoundsInScreen(bounds);
     boolean password = node.isPassword();
@@ -175,11 +204,18 @@ public final class UiReader {
     flag(xml, "scrollable", node.isScrollable());
     flag(xml, "long-clickable", node.isLongClickable());
     flag(xml, "password", password);
+    flag(xml, "editable", node.isEditable()); // The recording timeline never logs the text of an input field.
     flag(xml, "selected", node.isSelected());
     attribute(xml, "bounds", text(bounds));
+    attribute(xml, "drawing-order", String.valueOf(node.getDrawingOrder())); // Among its siblings. 0: not known.
     xml.append('>');
     for (int i = 0; i < node.getChildCount(); i++) {
       AccessibilityNodeInfo child = node.getChild(i);
+      if (child == null) {
+        // The app or its window did not answer. Only nodes that Android had already fetched still come after this.
+        if (!lost && node.refresh()) child = i < node.getChildCount() ? node.getChild(i) : null;
+        else lost = true;
+      }
       if (child != null && child.isVisibleToUser()) write(xml, child, depth + 1);
     }
     xml.append("</node>");

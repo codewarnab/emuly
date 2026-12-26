@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { PassThrough } from "node:stream";
 import { appendFile, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -250,12 +251,12 @@ class FakeSession extends EventEmitter {
 }
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-async function recorderFixture(maxBytes?: number, reuse?: string) {
+async function recorderFixture(maxBytes?: number, reuse?: string, sample?: () => Promise<unknown>) {
   const dir = reuse ?? await mkdtemp(join(tmpdir(), "emuly-recording-test-"));
   const session = new FakeSession();
   let time = 1_000;
   const hub = createHub({ open: async () => session });
-  const recorder = createRecorder({ attach: hub.attach, dir, now: () => time, firstFrameWaitMs: 0, qualities: { auto: [], saver: [] }, ...(maxBytes ? { maxBytes } : {}) });
+  const recorder = createRecorder({ attach: hub.attach, dir, now: () => time, firstFrameWaitMs: 0, qualities: { auto: [], saver: [] }, ...(maxBytes ? { maxBytes } : {}), ...(sample ? { sample } : {}) });
   return { dir, session, hub, recorder, tick: (ms: number) => { time += ms; } };
 }
 
@@ -440,10 +441,13 @@ test("start does not wait past a stream that closes before the first frame", asy
   const dir = await mkdtemp(join(tmpdir(), "emuly-recording-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const session = new FakeSession();
-  const hub = createHub({ open: async () => session });
+  let opened = () => {};
+  const joined = new Promise<void>(resolve => { opened = resolve; });
+  const hub = createHub({ open: async () => { opened(); return session; } });
   const recorder = createRecorder({ attach: hub.attach, dir, firstFrameWaitMs: 60_000, qualities: { auto: [] } });
   const starting = recorder.start({});
-  await new Promise(resolve => setTimeout(resolve, 100));
+  await joined; // On a busy computer, the disk setup of start() takes longer than any fixed wait.
+  await flush();
   session.close();
   const view = await starting as Record<string, unknown>;
   assert.equal(view.first_frame_ms, null);
@@ -482,6 +486,33 @@ test("recorder note times count from the first frame, not the start request, and
   again.hub.closeAll();
 });
 
+test("a timeline hides text from letter keys and from an agent-device request, and passes the request on whole", async t => {
+  const words: string[] = [];
+  const f = await recorderFixture(undefined, undefined, async () => ({ package: "a", nodes: words.map((text, i) => ({ class: "TextView", text, bounds: [0, i * 50, 100, i * 50 + 40] })) }));
+  t.after(async () => { f.hub.closeAll(); await rm(f.dir, { recursive: true, force: true }); });
+  await f.recorder.start({ timeline: true });
+  await flush();
+  f.session.video(2, 0, config(BASE));
+  for (const code of ["36", "49", "42", "48"]) f.recorder.observeInput(["shell", "input", "keyevent", code])(); // h u n t
+  const body = JSON.stringify({ method: "agent_device.command", params: { command: "fill", positionals: ["@e3", "falcon77"] } });
+  const req = Object.assign(new PassThrough(), { method: "POST" }), sent: Buffer[] = [];
+  f.recorder.observeAgentDevice(req as never);
+  req.pipe(new PassThrough().on("data", (chunk: Buffer) => sent.push(chunk)));
+  req.write(body.slice(0, 20));
+  req.end(body.slice(20));
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(Buffer.concat(sent).toString(), body);
+  words.push("Results for hunt", "Hello falcon77", "Total");
+  f.session.video(1, 0, annexB(slice(true)));
+  await new Promise(resolve => setTimeout(resolve, 400));
+  const stop = await f.recorder.stop();
+  assert.ok("timeline" in stop);
+  const log = JSON.stringify(stop.timeline.events);
+  assert.match(log, /Results for \[typed\]/);
+  assert.match(log, /Hello \[typed\]/);
+  assert.match(log, /Total/);
+});
+
 test("timeline pins writes, pages successful actions and recovers only complete safe rows", async t => {
   const f = await recorderFixture();
   t.after(async () => { f.hub.closeAll(); await rm(f.dir, { recursive: true, force: true }); });
@@ -495,10 +526,11 @@ test("timeline pins writes, pages successful actions and recovers only complete 
   await flush();
   f.session.video(2, 0, config(BASE));
   f.session.video(1, 0, annexB(slice(true)));
-  const observe = f.recorder.observeInput();
+  const observe = (input: string | string[]) => f.recorder.observeInput(input)();
   observe(["shell", "input tap 1 2"]);
   observe(["text", "CANARY"]);
   observe("/tap");
+  f.recorder.observeInput(["shell", "input", "tap", "1", "2"]); // It failed, so nobody calls the result.
   for (let i = 0; i < 100; i++) observe(["shell", "input", "swipe", "1", "2", "3", "4"]);
   f.tick(1500);
   const stop = await f.recorder.stop({ id });

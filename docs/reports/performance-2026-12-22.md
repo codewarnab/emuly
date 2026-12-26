@@ -102,7 +102,7 @@ First keyframe with the new code: median 545 ms. The first viewer after a boot g
 
 ### 3. Earlier video fallback (`edd82cf`)
 
-The relay starts 1.2 s after a direct socket that is still opening, not after 3 s. The first socket to open carries the video. 8 new unit tests cover the race. With a fake clock, the relay starts at 1.2 s instead of 3.0 s. **There is no real browser timing.** With the port fix, direct opens in about 0.5 s, so this helps fewer views. It is still useful for networks that block the port slowly.
+The relay starts 1.2 s after a direct socket that is still opening, not after 3 s. The relay plays while direct keeps trying. The existing handoff switches to direct once playback is smooth. With a fake clock, the relay starts at 1.2 s instead of 3.0 s. **There is no real browser timing.** With the port fix, direct opens in about 0.5 s, so this helps fewer views. It is still useful for networks that block the port slowly.
 
 ### 4. Agent calls
 
@@ -209,4 +209,3 @@ Oldest first. Hashes of earlier status messages changed when I folded small fixe
 5. **Diagnostics lost as `busy`.** A fix gives better numbers for the next report.
 6. **Screenshots encoded on the host.** It saves about 0.3 s on photo-like screens and nothing on simple ones. Files grow by 5 to 15%.
 7. **One read for an agent key and its user.** It saves about 6 ms.
-

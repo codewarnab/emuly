@@ -158,6 +158,13 @@ test("a closed direct port falls back to the private port, and a refused tap run
   t.links.close(phone);
 });
 
+test("a gateway timeout after a tap does not replay it on the private port", async () => {
+  const t = links(call => call.url.endsWith("/tap") ? new Response(null, { status: 504 }) : ran());
+  await assert.rejects(t.links.request(phone, "/tap", { x: 1 }), /Phone connection failed/);
+  assert.deepEqual(t.calls.filter(call => call.url.endsWith("/tap")).map(isDirect), [true]);
+  t.links.close(phone);
+});
+
 test("a tap whose direct connection breaks is not sent again", async () => {
   let taps = 0;
   const t = links(call => { if (call.url.endsWith("/tap")) { taps++; throw new TypeError("fetch failed"); } return ran(); });

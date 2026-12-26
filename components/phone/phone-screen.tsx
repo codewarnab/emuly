@@ -563,7 +563,7 @@ function SoundButton({ video }: { video: ReturnType<typeof usePhoneVideo> }) {
   return <button type="button" className={s.control} aria-label={label} title={label} aria-pressed={video.soundOn}
     disabled={!video.canPlaySound || (!video.soundOn && !video.active)} onClick={video.toggleSound}>
     <ControlIcon name={video.soundOn ? "soundOn" : "soundOff"} />
-    <span className={s.tooltip}>{video.soundOn ? "Sound off" : "Sound on"}</span>
+    <span className={s.tooltip}>{video.soundOn ? "Turn sound off" : "Turn sound on"}</span>
   </button>;
 }
 

@@ -1,0 +1,43 @@
+<hierarchy rotation="0">
+<node class="android.widget.FrameLayout" package="com.android.chrome" bounds="[0,0][720,1440]">
+<node class="android.widget.LinearLayout" package="com.android.chrome" bounds="[0,0][720,1392]">
+<node class="android.widget.FrameLayout" package="com.android.chrome" bounds="[0,48][720,1392]">
+<node class="android.widget.FrameLayout" package="com.android.chrome" bounds="[0,48][720,1392]">
+<node resource-id="android:id/content" class="android.widget.FrameLayout" package="com.android.chrome" bounds="[0,48][720,1392]">
+<node resource-id="com.android.chrome:id/coordinator" class="android.view.ViewGroup" package="com.android.chrome" bounds="[0,48][720,1392]">
+<node resource-id="com.android.chrome:id/compositor_view_holder" class="android.widget.FrameLayout" package="com.android.chrome" bounds="[0,48][720,1392]">
+<node class="android.widget.FrameLayout" package="com.android.chrome" bounds="[0,48][720,1392]">
+<node class="android.view.SurfaceView" package="com.android.chrome" bounds="[0,48][720,1392]"/></node>
+<node class="android.widget.FrameLayout" package="com.android.chrome" bounds="[0,48][720,1392]">
+<node text="TodoMVC: React" class="android.webkit.WebView" package="com.android.chrome" bounds="[0,160][720,1392]">
+<node resource-id="root" class="android.view.View" package="com.android.chrome" bounds="[0,420][720,550]">
+<node class="android.view.View" package="com.android.chrome" bounds="[0,420][720,550]">
+<node text="todos" class="android.widget.TextView" package="com.android.chrome" bounds="[0,272][720,312]"/>
+<node class="android.widget.EditText" package="com.android.chrome" clickable="true" focused="true" editable="true" bounds="[0,420][720,550]"/></node></node>
+<node class="android.view.View" package="com.android.chrome" bounds="[0,680][720,790]">
+<node text="Double-click to edit a todo" class="android.widget.TextView" package="com.android.chrome" bounds="[0,680][720,702]"/>
+<node text="Created by the TodoMVC Team" class="android.widget.TextView" package="com.android.chrome" bounds="[0,724][720,746]"/>
+<node class="android.view.View" package="com.android.chrome" bounds="[0,768][720,790]">
+<node text="Part of " class="android.widget.TextView" package="com.android.chrome" bounds="[276,766][348,792]"/>
+<node class="android.view.View" package="com.android.chrome" content-desc="TodoMVC" clickable="true" bounds="[346,766][444,792]">
+<node text="TodoMVC" class="android.widget.TextView" package="com.android.chrome" bounds="[346,766][444,792]"/></node></node></node></node></node></node>
+<node resource-id="com.android.chrome:id/control_container" class="android.widget.FrameLayout" package="com.android.chrome" bounds="[0,48][720,162]">
+<node resource-id="com.android.chrome:id/toolbar_container" class="android.widget.FrameLayout" package="com.android.chrome" bounds="[0,48][720,162]">
+<node resource-id="com.android.chrome:id/toolbar" class="android.widget.FrameLayout" package="com.android.chrome" long-clickable="true" bounds="[0,48][720,160]">
+<node resource-id="com.android.chrome:id/home_button" class="android.widget.ImageButton" package="com.android.chrome" content-desc="Open the home page" clickable="true" long-clickable="true" bounds="[0,48][96,160]"/>
+<node resource-id="com.android.chrome:id/location_bar" class="android.widget.FrameLayout" package="com.android.chrome" bounds="[96,48][424,160]">
+<node resource-id="com.android.chrome:id/location_bar_status" class="android.widget.LinearLayout" package="com.android.chrome" clickable="true" long-clickable="true" bounds="[96,48][160,160]">
+<node resource-id="com.android.chrome:id/location_bar_status_icon_view" class="android.widget.LinearLayout" package="com.android.chrome" bounds="[96,48][160,160]">
+<node resource-id="com.android.chrome:id/location_bar_status_icon_frame" class="android.widget.FrameLayout" package="com.android.chrome" bounds="[96,48][160,160]">
+<node resource-id="com.android.chrome:id/location_bar_status_icon" class="android.widget.ImageView" package="com.android.chrome" content-desc="Connection is secure" bounds="[104,80][152,128]"/></node></node></node>
+<node text="todomvc.com/examples/react/dist/" resource-id="com.android.chrome:id/url_bar" class="android.widget.EditText" package="com.android.chrome" clickable="true" long-clickable="true" editable="true" bounds="[160,54][408,154]"/></node>
+<node resource-id="com.android.chrome:id/toolbar_buttons" class="android.widget.LinearLayout" package="com.android.chrome" bounds="[424,48][720,160]">
+<node resource-id="com.android.chrome:id/optional_toolbar_button_container" class="android.widget.FrameLayout" package="com.android.chrome" bounds="[424,48][528,160]">
+<node resource-id="com.android.chrome:id/optional_toolbar_button" class="android.widget.ImageButton" package="com.android.chrome" content-desc="New tab" clickable="true" long-clickable="true" bounds="[424,48][528,160]"/></node>
+<node resource-id="com.android.chrome:id/tab_switcher_button" class="android.widget.ImageButton" package="com.android.chrome" content-desc="See 3 tabs" clickable="true" long-clickable="true" bounds="[528,48][624,160]"/>
+<node resource-id="com.android.chrome:id/menu_button_wrapper" class="android.widget.FrameLayout" package="com.android.chrome" bounds="[624,48][720,160]">
+<node resource-id="com.android.chrome:id/menu_button" class="android.widget.ImageButton" package="com.android.chrome" content-desc="Update available. More options" clickable="true" bounds="[624,48][720,160]"/>
+<node resource-id="com.android.chrome:id/menu_badge" class="android.widget.ImageView" package="com.android.chrome" bounds="[624,48][720,160]"/></node></node></node>
+<node resource-id="com.android.chrome:id/toolbar_hairline" class="android.widget.ImageView" package="com.android.chrome" bounds="[0,160][720,162]"/></node></node>
+<node resource-id="com.android.chrome:id/toolbar_progress_bar_container" class="android.widget.FrameLayout" package="com.android.chrome" bounds="[0,158][720,162]"/></node></node></node></node></node>
+<node resource-id="android:id/navigationBarBackground" class="android.view.View" package="com.android.chrome" bounds="[0,1392][720,1440]"/></node></hierarchy>

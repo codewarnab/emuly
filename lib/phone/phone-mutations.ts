@@ -859,6 +859,9 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
       const matches = spaces.filter(space => space.display_name === operation.display_name);
       // No match is not proof that a timed-out POST failed. Never submit a replacement automatically.
       // GitHub lists a new Codespace within minutes, so a long absence does prove failure.
+      // TODO: Set the phone to 'error' here too, in the same transaction, only while its state is 'pending'.
+      // If the process dies during a create, only phone_creations becomes 'failed'. The phone then shows as
+      // creating until the user deletes it, and it uses a phone slot. confirmBeforeDelete has the same gap.
       if (matches.length === 0 && clock() - Date.parse(operation.requested_at) >= UNCONFIRMED_CREATION_EXPIRY_MS) {
         await database.execute({ sql: "UPDATE phone_creations SET outcome = 'failed' WHERE phone_id = ? AND outcome = 'unconfirmed'", args: [operation.phone_id] });
         void diagnostics.cancel(userId, operation.phone_id, true);
@@ -1062,6 +1065,10 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
           }
           finally { await lock.release(); }
           const android = (await database.execute({ sql: "SELECT android_state FROM phones WHERE id = ? AND state = 'running'", args: [row.id] })).rows[0];
+          // TODO: Recover a stop interrupted by a server restart too. If the process dies after requestStop answers,
+          // the phone stays running with android_state 'stopping' and nothing finishes the stop: the codespace uses
+          // hours until the idle stop or a second Stop. When android_state is 'stopping' and no busy lease is held
+          // for about 3 min, finish the stop here. Test it against a stop that is still in progress.
           // Recover a boot interrupted by a server restart. /boot is idempotent on the runner.
           if (android && ["idle", "booting"].includes(String(android.android_state)) && !(await bootingNow(row.id))) kickBoot(userId, row.id);
         }

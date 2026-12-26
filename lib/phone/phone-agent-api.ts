@@ -4,6 +4,7 @@ import "server-only";
 import { bootNoteView } from "./boot-finish.ts";
 import { visibleStorageState } from "./storage-state.ts";
 import { NO_STORE, InputError, bad, errorResponse, inputReply, json, withField } from "../http.ts";
+import { cleanHash } from "./clean-hash.ts";
 import { INLINE_MAX, TALKBACK_ACTIONS, TALKBACK_RATE, talkbackRatePercent } from "../../phone/runner/contracts.mjs";
 import { idleStopAt } from "./idle-stop.ts";
 import { crossOrigin } from "../auth/origin.ts";
@@ -138,9 +139,14 @@ export const DIRECT_PUT_MAX_BYTES = 16 * 1024 * 1024;
 
 async function readJson(request: Request, limit: number): Promise<Record<string, unknown>> {
   if (!request.headers.get("content-type")?.startsWith("application/json")) bad(415, "Expected JSON.");
+  return parseObject(await readText(request, limit) ?? bad(400, "Request body required."));
+}
+
+/** The body as text, or undefined when the request has none. */
+async function readText(request: Request, limit: number): Promise<string | undefined> {
   if (Number(request.headers.get("content-length")) > limit) bad(413, "Request too large.");
   const reader = request.body?.getReader();
-  if (!reader) bad(400, "Request body required.");
+  if (!reader) return undefined;
   const chunks: Uint8Array[] = []; let size = 0;
   try {
     for (;;) {
@@ -150,8 +156,12 @@ async function readJson(request: Request, limit: number): Promise<Record<string,
       chunks.push(value);
     }
   } finally { reader.releaseLock(); }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function parseObject(text: string): Record<string, unknown> {
   let value: unknown;
-  try { value = JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+  try { value = JSON.parse(text); }
   catch { bad(400, "Invalid JSON."); }
   if (!value || typeof value !== "object" || Array.isArray(value)) bad(400, "Expected a JSON object.");
   return value as Record<string, unknown>;
@@ -431,11 +441,17 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
             if (typeof raw.timeline !== "boolean") return json({ error: "invalid_input", message: "timeline must be boolean." }, 400);
             body.timeline = raw.timeline;
           }
+          if (raw.timeline_text !== undefined) {
+            if (typeof raw.timeline_text !== "boolean") return json({ error: "invalid_input", message: "timeline_text must be boolean." }, 400);
+            if (raw.timeline !== true) return json({ error: "invalid_input", message: "timeline_text needs timeline: true." }, 400);
+            body.timeline_text = raw.timeline_text;
+          }
         }
         if (["stop", "discard"].includes(action) && query.has("id"))
           return json({ error: "invalid_input", message: "Send id in the JSON body." }, 400);
-        if (["stop", "discard"].includes(action) && request.body && request.headers.get("content-length") !== "0") {
-          const raw = await readJson(request, 4096);
+        if (["stop", "discard"].includes(action)) {
+          // The body is optional. `curl -X POST` sends no length and no type, and the server then gives an empty stream.
+          const text = await readText(request, 4096), raw = text ? parseObject(text) : {};
           if (raw.id !== undefined) body = { id: raw.id };
         }
         if (action === "timeline" || action === "frame") {
@@ -497,8 +513,9 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
         return json(recordingAdvice(id, action, value));
       } catch (error) {
         if (error instanceof InputError) return json({ error: "invalid_input", message: error.message, ...error.extra }, error.status);
-        if (error instanceof PhoneInputError || error instanceof CoordinationBusyError || error instanceof AdbError)
-          return fail(identity, error, "The recording request could not be confirmed.");
+        const reply = fail(identity, error, "The recording request could not be confirmed.");
+        // GitHub's refusal, a rate limit and a busy phone say what to do. 502 is an unknown result, and so is a write that timed out.
+        if (reply.status !== 502 && !(error instanceof RunnerTimeoutError && route.method === "POST")) return reply;
         return recordingFailure(id, action, "recording_uncertain", "The recording request could not be confirmed.", 504);
       }
     },
@@ -773,11 +790,11 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
           const item = file as Record<string, unknown> | null;
           if (!item || typeof item !== "object" || typeof item.name !== "string" || !item.name || item.name.length > 255
             || !Number.isSafeInteger(item.size) || (item.size as number) < 0
-            || typeof item.sha256 !== "string" || !/^[0-9a-f]{64}$/i.test(item.sha256)) {
+            || typeof item.sha256 !== "string" || !/^\\?[0-9a-f]{64}$/i.test(item.sha256)) {
             bad(400, `files[${index}] needs name, size in bytes, and sha256 as 64 hex characters.`, { field: `files[${index}]` });
           }
           total += item.size as number;
-          return { name: item.name, size: item.size as number, sha256: item.sha256.toLowerCase() };
+          return { name: item.name, size: item.size as number, sha256: String(cleanHash(item.sha256)) };
         });
         if (total > ADB_UPLOAD_MAX_BYTES) {
           return json({ error: "upload_too_large", limit_bytes: ADB_UPLOAD_MAX_BYTES,
@@ -803,7 +820,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
         const issued = await uploadTicket?.(identity.id, id, { args, timeout_s, files });
         if (!issued) {
           return json({ error: "direct_upload_unavailable", limit_bytes: ADB_INLINE_MAX_BYTES,
-            message: `Direct upload is not available for this phone. Send files of at most ${ADB_INLINE_MAX_BYTES / (1024 * 1024)} MB to POST /v1/phones/${id}/adb, or install an APK with POST /v1/phones/${id}/app-installs.` }, 503);
+            message: `Direct upload is not available for this phone. Send files of at most ${ADB_INLINE_MAX_BYTES / (1024 * 1024)} MB to POST /v1/phones/${id}/adb, or install an APK with POST /v1/phones/${id}/app-installs?direct=1.` }, 503);
         }
         // The audit log gets the command when Emuly signs it. The phone runs only these args.
         await record(identity, id, args, 0, note);

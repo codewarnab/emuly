@@ -1,4 +1,6 @@
-import { createTimeline, adbAction } from "./timeline.mjs";
+import { createTimeline, adbAction, pictureTime } from "./timeline.mjs";
+import { planInputText } from "./adb-protocol.mjs";
+import { agentDeviceTyped, shellTyped } from "./timeline-text.mjs";
 import { extractFrame } from "./recording-frame.mjs";
 import { EventEmitter } from "node:events";
 import { createWriteStream } from "node:fs";
@@ -9,7 +11,10 @@ import { tmpdir } from "node:os";
 import { createMp4Muxer, HEAD_SIZE, readPacket, restoreMp4Muxer } from "./mp4-mux.mjs";
 
 /** A stop waits at most this long for a UI read of a change that just happened. */
+const isBackspace = key => typeof key === "string" && /^(?:backspace|del)$/i.test(key);
 const SETTLE_MS = 250;
+/** A larger agent-device body is a file, not a command. */
+const MAX_AGENT_BODY = 1024 * 1024;
 
 // Screen recording for agents: POST /recording/start, test the app, POST /recording/stop,
 // then GET /recording/file returns an MP4.
@@ -58,9 +63,9 @@ const paths = (dir, id) => {
 
 /**
  * @param {{ attach: (ws: any, quality: string) => void, dir?: string, now?: () => number,
- *   pictureAt?: () => number | undefined, sample?: () => Promise<any>, maxBytes?: number, firstFrameWaitMs?: number, qualities: Record<string, unknown> }} options
+ *   pictureAt?: () => number | undefined, sample?: () => Promise<any>, sampleDone?: () => void, maxBytes?: number, firstFrameWaitMs?: number, qualities: Record<string, unknown> }} options
  */
-export function createRecorder({ attach, sample, pictureAt, dir = tmpdir(), now = Date.now, maxBytes = MAX_FILE_BYTES,
+export function createRecorder({ attach, sample, sampleDone, pictureAt, dir = tmpdir(), now = Date.now, maxBytes = MAX_FILE_BYTES,
   firstFrameWaitMs = FIRST_FRAME_WAIT_MS, qualities }) {
   let current = null;
   /** True while a start runs its first awaits. A second start then gets 409, so no recording runs untracked. */
@@ -70,7 +75,7 @@ export function createRecorder({ attach, sample, pictureAt, dir = tmpdir(), now 
   function view(recording) {
     if (!recording) return { state: "none" };
     const { id, state, quality, startedAt, endedAt, reason, result, muxer, error, videoStartAt, notes = [] } = recording;
-    return { id, state, quality, timeline: recording.timeline?.status() ?? { version: 1, mode: "off",
+    return { id, state, quality, timeline: recording.timeline?.status() ?? { version: 2, mode: "off",
         coverage: recording.legacy ? "unavailable" : "disabled", event_count: 0 }, started_at: new Date(startedAt).toISOString(),
       ...(videoStartAt ? { video_start_at: new Date(videoStartAt).toISOString() } : {}), notes: notes.length,
       duration_ms: result?.durationMs ?? (endedAt ?? now()) - startedAt,
@@ -82,8 +87,9 @@ export function createRecorder({ attach, sample, pictureAt, dir = tmpdir(), now 
   const saveMeta = recording => writeFile(recording.metaPath, JSON.stringify({ ...view(recording), max_s: recording.maxS,
     video_start_ms: recording.videoStartAt ?? null, note_list: recording.notes ?? [], spoken_list: recording.spoken ?? [] }));
 
-  async function start({ quality = "auto", max_s = DEFAULT_DURATION_S, timeline = false } = {}) {
+  async function start({ quality = "auto", max_s = DEFAULT_DURATION_S, timeline = false, timeline_text = true } = {}) {
     if (typeof timeline !== "boolean") throw new RecordingError(400, "invalid_input", "timeline must be boolean.");
+    if (typeof timeline_text !== "boolean") throw new RecordingError(400, "invalid_input", "timeline_text must be boolean.");
     if (timeline && process.env.EMULY_TIMELINE === "0") throw new RecordingError(503, "timeline_unavailable", "Timeline capture is disabled.");
     if (!Object.hasOwn(qualities, quality)) throw new RecordingError(400, "invalid_input", `quality must be one of: ${Object.keys(qualities).join(", ")}.`);
     if (!Number.isInteger(max_s) || max_s < 1 || max_s > MAX_DURATION_S) throw new RecordingError(400, "invalid_input", `max_s must be a whole number from 1 to ${MAX_DURATION_S}.`);
@@ -105,7 +111,7 @@ export function createRecorder({ attach, sample, pictureAt, dir = tmpdir(), now 
     const recording = current = { id, ...paths(dir, id), file, journal, muxer, quality, maxS: max_s, state: "recording",
       startedAt: now(), endedAt: null, reason: null, result: null, error: null, done: null, timer: null, socket: null,
       doneSet: null, firstFrameMs: null, videoStartAt: null, notes: [], spoken: [] };
-    if (timeline) recording.timeline = createTimeline({ path: recording.timelinePath, sample });
+    if (timeline) recording.timeline = createTimeline({ path: recording.timelinePath, sample, text: timeline_text });
     // `current` now holds this recording, so the state check refuses the next start.
     starting = false;
     recording.doneSet = new Promise(resolve => { recording.onDone = resolve; });
@@ -163,6 +169,7 @@ export function createRecorder({ attach, sample, pictureAt, dir = tmpdir(), now 
     recording.endedAt = now();
     clearTimeout(recording.timer);
     recording.onDone?.();
+    if (recording.timeline) sampleDone?.();
     recording.done = (async () => {
       const { file, journal, muxer, path } = recording;
       const drain = recording.timeline?.finish().catch(() => {});
@@ -228,8 +235,8 @@ export function createRecorder({ attach, sample, pictureAt, dir = tmpdir(), now 
         videoStartAt: meta.video_start_ms ?? null, notes: Array.isArray(meta.note_list) ? meta.note_list : [],
         spoken: Array.isArray(meta.spoken_list) ? meta.spoken_list : [] };
       current = recording;
-      if (meta.timeline?.version === 1 && ["sampled", "actions_only"].includes(meta.timeline.mode)) {
-        recording.timeline = createTimeline({ path: recording.timelinePath, mode: meta.timeline.mode });
+      if (meta.timeline?.version === 2 && ["sampled", "actions_only"].includes(meta.timeline.mode)) {
+        recording.timeline = createTimeline({ path: recording.timelinePath, mode: meta.timeline.mode, text: meta.timeline.text !== false });
         await recording.timeline.restore({ ...meta.timeline, coverage: meta.state === "done" ? meta.timeline.coverage : "partial" }, recording.result?.durationMs ?? Infinity);
       }
       if (meta.state === "done" || meta.state === "failed") return;
@@ -292,11 +299,11 @@ export function createRecorder({ attach, sample, pictureAt, dir = tmpdir(), now 
     const item = await finished(id);
     if (item.state !== "done" || !item.result) throw new RecordingError(409, "recording_failed", "Video is unavailable.");
     if ((event === undefined) === (t_s === undefined)) throw new RecordingError(400, "invalid_input", "Supply exactly one event or t_s.");
-    if (event !== undefined) {
-      const data = log(item);
-      t_s = data.event(integer(event, 1, data.status().event_count, "event")).t_s;
-    }
     const end = item.result.durationMs / 1000;
+    if (event !== undefined) {
+      const data = log(item), seq = integer(event, 1, data.status().event_count, "event");
+      t_s = pictureTime(data.event(seq), data.after(seq), end);
+    }
     if (!/^\d+(?:\.\d+)?$/.test(t_s) || Number(t_s) > end)
       throw Object.assign(new RecordingError(400, "frame_out_of_range", "Use t_s between 0 and " + end + "."), { valid_range_s: [0, end] });
     const result = await extractFrame(item.path, Number(t_s), signal);
@@ -393,16 +400,33 @@ export function createRecorder({ attach, sample, pictureAt, dir = tmpdir(), now 
   }
 
   return { start, stop, file, discard, timeline, frame,
-    observeInput: () => {
+    /** Call before an input runs: `input` is the adb args or the route. Call the result when it worked. */
+    observeInput: (input, body = {}) => {
       const owner = current?.timeline;
-      return (input, body = {}) => {
-        if (!owner || owner !== current?.timeline) return;
-        const kind = Array.isArray(input) ? adbAction(input) : ({ "/key": "key", "/tap": "tap", "/swipe": "swipe", "/text": "type" })[input];
-        const point = kind === "tap" ? Array.isArray(input) ? [Number(input[3]), Number(input[4])] : [body.x, body.y] : undefined;
-        owner.action(kind, "adb", point);
-      };
+      if (!owner) return () => {};
+      const args = Array.isArray(input) ? input : null;
+      let kind = args ? adbAction(args) : ({ "/key": "key", "/tap": "tap", "/swipe": "swipe", "/text": "type" })[input];
+      const typed = !args ? [input === "/text" ? body.text : undefined] : args[0] === "text" ? [args[1]] : [planInputText(args)?.report.typed ?? shellTyped(args)].flat();
+      for (const text of typed) owner.typing(text);
+      if (args ? kind === "key" && /^(?:67|KEYCODE_DEL|DEL)$/i.test(args[3]) : input === "/key" && isBackspace(body.key)) owner.erasing();
+      // A key that types a letter goes on with the text of the key before it.
+      if (kind === "key" && typed.some(Boolean)) kind = "type";
+      const target = kind === "tap" ? owner.target(args ? [Number(args[3]), Number(args[4])] : [body.x, body.y]) : undefined;
+      const began = owner.now();
+      return () => { if (owner === current?.timeline) owner.action(kind, "adb", target, began); };
     },
-    control: ({ type, action }) => {
+    /** Call just before an agent-device request is sent on: it reads the text to hide from the body, next to the pipe. */
+    observeAgentDevice: req => {
+      const owner = current?.state === "recording" ? current.timeline : undefined;
+      if (!owner || req.method !== "POST") return;
+      const chunks = [];
+      let size = 0;
+      req.on("data", chunk => { size += chunk.length; if (size <= MAX_AGENT_BODY) chunks.push(chunk); });
+      req.on("end", () => { if (size <= MAX_AGENT_BODY) for (const text of agentDeviceTyped(Buffer.concat(chunks).toString("utf8"))) owner.typing(text); });
+    },
+    control: ({ type, action, text, key }) => {
+      if (type === "paste" || type === "text") current?.timeline?.typing(text);
+      if (type === "key" && action !== "up" && isBackspace(key)) current?.timeline?.erasing();
       if (type === "touch" && action === "down") current?.timeline?.action("touch", "stream");
       if (type === "key" && action !== "up") current?.timeline?.action("key", "stream");
       if (type === "paste" || type === "text") current?.timeline?.action("type", "stream");

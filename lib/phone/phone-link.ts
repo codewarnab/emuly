@@ -67,6 +67,9 @@ const COOKIE_RENEW_MS = 10_000;
 /** An agent-device command body up to this size is read before it is sent. Larger bodies are file uploads: they stream. */
 const PROXY_BUFFER_BYTES = 64_000;
 
+/** Only buffered bodies can be signed and sent again after an explicit refusal. */
+type BufferedRequest = RequestInit & { headers: Headers; body?: string | Uint8Array };
+
 /**
  * The direct port (8791) needs no GitHub token check: a signed call ticket opens it for one request. A new visit to the
  * private port waits 1.4 to 2 s for that check, and again after each pause of 30 s. So a new connection asks the direct port
@@ -116,10 +119,8 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
     return headers;
   };
   /**
-   * One request through the direct port. "private": this request may only use the private port. "refused": the reply is not
-   * from a call that ran. Only a call that ran has CALL_REPLY_HEADER; without it, GitHub answered (the port is closed or the
-   * codespace is off) or the runner refused the ticket. In both cases nothing ran, so the private port may run the call.
-   * A broken connection throws, as on the private port: the call may have run, so it is never sent again.
+   * Fall back only for a private-only request or a known refusal. A gateway can time out
+   * after the runner has already acted. Replaying a tap in that case would tap twice.
    */
   async function sendDirect(phone: Owner, base: string, target: string, init: { method?: string; headers?: Headers; body?: string | Uint8Array; signal?: AbortSignal | null }) {
     const method = init.method ?? "GET";
@@ -129,7 +130,8 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
       redirect: "manual", cache: "no-store", signal: init.signal });
     if (response.headers.get(CALL_REPLY_HEADER)) return response;
     await response.body?.cancel();
-    return "refused";
+    if ([302, 401, 403, 404, 413].includes(response.status)) return "refused";
+    throw new Error("Unconfirmed direct call");
   }
   async function directHealth(phone: Owner, base: string, signal: AbortSignal) {
     try {
@@ -140,7 +142,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
   async function connect(phone: Owner, signal: AbortSignal): Promise<Connection> {
     const forceTunnel = streamFallback.delete(key(phone));
     const base = `https://${runnerHost(phone.codespaceName, PORTS.DIRECT)}`;
-    if (forceTunnel || !callTicket(phone, { method: "GET", target: "/health", headers: new Headers() })) return connectPrivate(phone, signal, forceTunnel);
+    if (forceTunnel) return connectPrivate(phone, signal, true);
     const stop = new AbortController();
     const both = AbortSignal.any([signal, stop.signal]);
     // Not measured as "forwarded_probe": that step stays the time of GitHub's token check on the private port.
@@ -224,13 +226,13 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
    * when we have it. A refused cookie (302/401/403) never reaches the runner, so one retry with the
    * token is safe. Only for bodies that can be sent twice (string or Buffer).
    */
-  async function send(connection: Connection, phone: Owner, url: string, init: RequestInit & { headers: Headers }) {
+  async function send(connection: Connection, phone: Owner, url: string, init: BufferedRequest) {
     if (connection.direct && url.startsWith(connection.url)) {
       const base = connection.direct;
       if (now() - (connection.directAt ?? 0) >= DIRECT_FRESH_MS
         && !await directHealth(phone, base, AbortSignal.any([AbortSignal.timeout(DIRECT_RECHECK_MS), ...(init.signal ? [init.signal] : [])]))) connection.direct = undefined;
       else {
-        const response = await sendDirect(phone, base, url.slice(connection.url.length), init as Parameters<typeof sendDirect>[3]);
+        const response = await sendDirect(phone, base, url.slice(connection.url.length), init);
         if (typeof response === "object") { connection.directAt = now(); return response; }
         if (response === "refused") connection.direct = undefined;
       }
@@ -244,9 +246,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
       headers.set("Cookie", cookie);
       const response = await request(url, { ...init, headers });
       if (![302, 401, 403].includes(response.status)) {
-        const next = relayCookie(response);
-        if (next) { connection.relayCookie = next; connection.cookieAt = now(); }
-        else if (age >= COOKIE_RENEW_MS) renewCookie(connection, phone);
+        if (!keepCookie(connection, response) && age >= COOKIE_RENEW_MS) renewCookie(connection, phone);
         return response;
       }
       await response.body?.cancel();
@@ -259,7 +259,10 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
   }
   function keepCookie(connection: Connection, response: Response) {
     const next = relayCookie(response);
-    if (next) { connection.relayCookie = next; connection.cookieAt = now(); }
+    if (!next) return false;
+    connection.relayCookie = next;
+    connection.cookieAt = now();
+    return true;
   }
   /** One token check beside the calls. It reads /health only, so it changes nothing. A failure only means that a later call pays. */
   function renewCookie(connection: Connection, phone: Owner) {

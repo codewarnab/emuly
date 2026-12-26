@@ -74,8 +74,7 @@ export function createSim({ base, secret, log = () => {} }: { base: string; secr
     const run = async (command: string, args: string[]) => {
       if (command === "readlink") return "/usr/lib/jvm/fake/bin/java";
       const text = args.join(" ");
-      if (text.includes("apk summary")) { await sleep(200); return "com.example.verify 7 7.0"; }
-      if (text.includes("min-sdk")) return "21";
+      if (text.includes("dump badging")) { await sleep(200); return "package: name='com.example.verify' versionCode='7' versionName='7.0'\nminSdkVersion:'21'\n"; }
       return "";
     };
     const adb = async (args: string[]) => {

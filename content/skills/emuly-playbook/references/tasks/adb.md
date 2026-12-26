@@ -19,7 +19,7 @@ upload bytes through the API, and the runner chooses its own temporary path.
 
 **Files.** Read a file from the phone with `["pull","/path/on/phone"]`: the reply is the file itself
 (up to 100 MB), so save it with `curl -o`. Do not use `shell cat` or `shell base64` for binary files:
-JSON text over 5 MB fails with 413. Install APKs with `POST /v1/phones/<id>/app-installs`
+JSON text over 5 MB fails with 413. Install APKs with `POST /v1/phones/<id>/app-installs?direct=1`
 (`references/tasks/apps.md`), which takes a URL and reports progress, not `install`.
 
 **Say what each call does.** Send the header `X-Emuly-Note` with each adb, screenshot and

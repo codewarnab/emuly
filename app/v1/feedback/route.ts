@@ -1,17 +1,19 @@
-import { NO_STORE } from "../../../lib/http";
+import { errorResponse, NO_STORE } from "../../../lib/http";
+import { asyncDb } from "../../../lib/data/async-db";
+import { SELF_HOST } from "../../../lib/selfhost";
 import { getUser } from "../../../lib/auth/auth";
 import { crossOrigin } from "../../../lib/auth/origin";
-import { parseFeedback, submitFeedback, userJotConfig } from "../../../lib/feedback/userjot";
+import { parseFeedback, saveFeedback } from "../../../lib/feedback/feedback";
 import { withApiUsage } from "@/lib/diagnostics/api-usage-route";
 
-/** An agent or the user sends a bug report or an idea. It lands on the UserJot board as this user. */
+/** An agent or the user sends a bug report or an idea. It is saved privately in Emuly's database. */
 async function handlePOST(request: Request) {
   const headers = { "Cache-Control": NO_STORE };
   const identity = await getUser();
   if (!identity) return Response.json({ error: "unauthorized" }, { status: 401, headers });
   if (crossOrigin(request, identity.authKind)) return Response.json({ error: "forbidden" }, { status: 403, headers });
-  const config = userJotConfig();
-  if (!config?.apiToken || !config.boardId) return Response.json({ error: "feedback_off",
+  // A self-hosted database is the user's own, so the Emuly team would never see the report.
+  if (SELF_HOST) return Response.json({ error: "feedback_off",
     message: "This Emuly server does not take feedback. File an issue: https://github.com/codewarnab/emuly/issues/new" },
     { status: 503, headers });
   if (!request.headers.get("content-type")?.startsWith("application/json"))
@@ -29,12 +31,10 @@ async function handlePOST(request: Request) {
   }
   try {
     const key = request.headers.get("idempotency-key")?.slice(0, 200) || undefined;
-    const created = await submitFeedback(identity, input, config,
-      { client: request.headers.get("x-emuly-client") ?? undefined, idempotencyKey: key });
-    return Response.json({ sent: true, id: created.id, url: created.url }, { status: 201, headers });
-  } catch {
-    return Response.json({ error: "upstream_failed", message: "UserJot did not take the feedback. Try again later." },
-      { status: 502, headers: { ...headers, "Retry-After": "30" } });
+    const saved = await saveFeedback(asyncDb(), identity.id, input, { idempotencyKey: key });
+    return Response.json({ sent: true, id: saved.id }, { status: 201, headers });
+  } catch (error) {
+    return errorResponse(error, identity.login, "The feedback could not be saved. Try again later.");
   }
 }
 

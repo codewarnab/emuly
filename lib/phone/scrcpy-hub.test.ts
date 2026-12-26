@@ -316,6 +316,28 @@ test("audio goes only to viewers that ask for it, and a late one gets the audio 
   hub.closeAll();
 });
 
+test("a viewer turns its own audio on and off; on sends the stored audio config first", async () => {
+  const AUDIO = 4;
+  const { hub, sessions } = setup();
+  const a = new FakeSocket(), b = new FakeSocket();
+  hub.attach(a, "auto"); hub.attach(b, "auto"); await flush();
+  const session = sessions[0]!;
+  session.video(CONFIG, 1); session.video(AUDIO | CONFIG, 2); session.video(KEY, 3);
+  a.input({ type: "audio", on: true }); a.input({ type: "audio", on: true });
+  session.video(AUDIO, 4);
+  assert.deepEqual(a.ids(), [1, 3, 2, 4], "the config comes once, before the sound");
+  a.input({ type: "audio", on: false }); session.video(AUDIO, 5); session.video(DELTA, 6);
+  assert.deepEqual(a.ids(), [1, 3, 2, 4, 6]);
+  assert.deepEqual(b.ids(), [1, 3, 6], "the other viewer keeps its own setting");
+  a.input({ type: "audio", on: "yes" });
+  assert.equal(a.readyState, 3, "a bad value closes the viewer");
+  const agent = new FakeSocket();
+  hub.attach(agent, "auto", { control: false }); await flush();
+  agent.input({ type: "audio", on: true });
+  assert.equal(agent.readyState, 3, "a read-only feed has no audio");
+  hub.closeAll();
+});
+
 test("a read-only viewer gets video and may ack and ask for a keyframe, but any input closes it", async () => {
   const { hub, sessions } = setup();
   const watcher = new FakeSocket();

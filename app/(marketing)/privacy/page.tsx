@@ -19,7 +19,7 @@ export default function PrivacyPage() {
     <GuideNav />
     <main id="main-content" tabIndex={-1} className={`${s.main} ${p.body}`}>
       <h1>Privacy policy</h1>
-      <p className={p.updated}>Last updated: 5 December 2026</p>
+      <p className={p.updated}>Last updated: 24 December 2026</p>
 
       <p>Emuly is free. It has no ads and it does not sell data. It keeps only what it needs to run your phones.</p>
 
@@ -32,6 +32,7 @@ export default function PrivacyPage() {
         <li><strong>Your GitHub access token:</strong> Emuly asks only for the <code>codespace</code> scope. It keeps the token encrypted and uses it only to create, start and stop your phones.</li>
         <li><strong>Your phones and settings:</strong> the name, state and settings of each phone, and the agent keys you create. Agent keys are kept as hashes.</li>
         <li><strong>Diagnostics:</strong> counts of errors, timings and which features work or fail. Emuly uses them to find and fix problems. They do not contain the screen, files or apps of your phone.</li>
+        <li><strong>Feedback from your agent:</strong> when you approve a report, your agent sends its text to Emuly. Emuly keeps it with your user ID in its own database. It is not public. Emuly removes keys, tokens, emails and IP addresses that it finds in the text.</li>
       </ul>
 
       <h2>IP addresses</h2>

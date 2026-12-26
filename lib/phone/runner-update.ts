@@ -96,6 +96,10 @@ export function createRunnerUpdater({ database, version, scripts, health, androi
   /** Last storage state logged per phone, so shadow mode logs a change once (docs/phone-image-versioning.md). */
   const storageSeen = new Map<string, string>();
 
+  // TODO: Make updates safer with a staged rollout. Today a deploy gives a new RUNNER_VERSION to every quiet phone.
+  // Give it to a few phones first, compare their failures with the old version, then continue or stop the rollout.
+  // First step: add the runner version to the anonymous counts (lib/diagnostics), so the two can be compared.
+  // A phone start installs the new runner too (phone-setup.ts), so the same check must apply there.
   async function candidates() {
     const rows = (await database.execute(`SELECT p.user_id, p.id, p.codespace_name, p.last_activity_at, p.device_preset, p.play_store FROM phones p
       JOIN users u ON u.id = p.user_id WHERE u.blocked = 0 AND p.state = 'running' AND p.android_state = 'ready'

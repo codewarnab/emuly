@@ -266,7 +266,7 @@ const JOB_ROUTE = /^\/v1\/phones\/[^/]+\/(app-installs|file-fetches)(\/|$)/;
 
 /** How to send a local APK: the CLI from the skill's path, or the API without it. */
 const uploadApk = (id: string | undefined, caller: Caller) =>
-  `Download the APK file, then upload it: node ${cliPath(caller)} install ${id ?? "<phone>"} app.apk (without the CLI: POST ${id ? phonePath(id) : "/v1/phones/<phone>"}/app-installs with "source": "upload")`;
+  `Download the APK file, then upload it: node ${cliPath(caller)} install ${id ?? "<phone>"} app.apk (without the CLI: POST ${id ? phonePath(id) : "/v1/phones/<phone>"}/app-installs?direct=1 with "source": "upload")`;
 /** runner apps.mjs `space()`: the codespace disk is low, not Android's storage. */
 const CODESPACE_DISK = /free disk space/;
 /** Uninstalling apps does not give space back to the codespace disk, so never ask the user for that. */

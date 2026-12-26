@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { findRoute, routeKey, V1_API_SPEC } from "./v1-api-spec.ts";
 import { indexBody, indexResponse, openApiDocument, openApiResponse } from "./v1-index.ts";
 import { ERROR_CODES } from "./error-codes.ts";
-import { parseFeedback } from "./feedback/userjot.ts";
+import { parseFeedback } from "./feedback/feedback.ts";
 import { DEVICE_PRESETS } from "./shared/device-presets.ts";
 import { SETTINGS_KEYS } from "./data/settings.ts";
 import { IDLE_MAX, IDLE_MIN } from "./shared/idle.ts";

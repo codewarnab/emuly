@@ -65,8 +65,14 @@ The file at `dest` exists. Choose another `dest`, or send `"overwrite": true` on
 ## digest_mismatch
 An upload chunk failed its integrity check. Send the same chunk again.
 
+## direct_upload_required
+The account started 10 APK uploads through the Emuly relay today. Until `resets_at` (00:00 UTC), an upload must ask
+for the direct path. Do not wait, and do not repeat the same request. Send `fix` as it is (it has a new `key`), then
+follow `steps`. The CLI and the script in `references/tasks/apps.md` do this for you. If your network blocks the direct
+path, use the CLI: `node emuly.mjs install <phone> app.apk` can send through `gh`.
+
 ## direct_upload_unavailable
-The direct upload route is off for this phone. Use `POST /v1/phones/<id>/app-installs`, or the CLI.
+The direct upload route is off for this phone. Use `POST /v1/phones/<id>/app-installs?direct=1`, or the CLI.
 
 ## download_failed
 The download server gave an error or the download broke. Check that the link is a direct HTTPS file link, then try again once.
@@ -356,7 +362,7 @@ The APK needs another Android version. Use an APK for this phone's Android versi
 The account sent its daily limit of APK bytes (500 MB) through the Emuly relay. Only the relay path for APKs
 stops: adb, screenshots and every other route still work. Do not retry the relay. Follow `fix`: create the
 upload with `POST /v1/phones/<id>/app-installs?direct=1` and PUT the chunks to the direct url, or run
-`emuly install`. Other ways with no limit: `emuly dev` with local adb install, or `{"source":"url"}`.
+`emuly install`, which can send through `gh` when your network blocks the direct url. Other ways with no limit: `emuly dev` with local adb install, or `{"source":"url"}`.
 `resets_at` gives the reset time (00:00 UTC).
 
 ## upload_failed

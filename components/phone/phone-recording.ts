@@ -58,6 +58,8 @@ export function createRecorder(now = Date.now) {
     streamStarted() { audioConfig = null; },
     /** Starts a new recording, dropping any unfinished one. Returns its start time. */
     start() { current = createBrowserRecording(now, audioConfig); return current.startedAt; },
+    /** True while a recording runs. The live video then stays on its socket (see canMove). */
+    active: () => current !== null,
     /** Ends the recording: the MP4, or null when none ran or no frame arrived. */
     finish(): Blob | null {
       const blob = current?.finish() ?? null;

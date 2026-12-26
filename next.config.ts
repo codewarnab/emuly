@@ -51,6 +51,9 @@ const nextConfig: NextConfig = {
       ...GUIDE_PATHS.map(source => ({ source, has: md, destination: `${source}.md` })),
     ] };
   },
+  // :target-current marks the current section in the guide contents list. It is valid CSS and the build
+  // keeps it, but Turbopack's parser does not know it yet. Remove this when the warning is gone upstream.
+  turbopack: { ignoreIssue: [{ path: "**/components/marketing/article-page.module.css", description: /'target-current' is not recognized/ }] },
   // OAuth callback URLs contain one-time codes. Never write request URLs to dev logs.
   logging: { incomingRequests: false },  cacheComponents: true,
   partialPrefetching: true,

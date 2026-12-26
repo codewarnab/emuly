@@ -1,0 +1,42 @@
+<hierarchy rotation="0">
+<node class="android.widget.FrameLayout" package="org.fossify.math" bounds="[0,0][720,1440]">
+<node class="android.widget.LinearLayout" package="org.fossify.math" bounds="[0,0][720,1440]">
+<node class="android.widget.FrameLayout" package="org.fossify.math" bounds="[0,0][720,1440]">
+<node resource-id="org.fossify.math:id/action_bar_root" class="android.widget.FrameLayout" package="org.fossify.math" bounds="[0,0][720,1440]">
+<node resource-id="android:id/content" class="android.widget.FrameLayout" package="org.fossify.math" bounds="[0,0][720,1440]">
+<node resource-id="org.fossify.math:id/main_coordinator" class="android.widget.ScrollView" package="org.fossify.math" bounds="[0,0][720,1440]">
+<node resource-id="org.fossify.math:id/main_appbar" class="android.widget.LinearLayout" package="org.fossify.math" bounds="[0,0][720,176]">
+<node resource-id="org.fossify.math:id/main_toolbar" class="android.view.ViewGroup" package="org.fossify.math" bounds="[0,48][720,176]">
+<node class="androidx.appcompat.widget.LinearLayoutCompat" package="org.fossify.math" bounds="[448,56][720,168]">
+<node resource-id="org.fossify.math:id/history" class="android.widget.Button" package="org.fossify.math" content-desc="History" clickable="true" bounds="[448,64][544,160]"/>
+<node resource-id="org.fossify.math:id/unit_converter" class="android.widget.Button" package="org.fossify.math" content-desc="Unit converter" clickable="true" bounds="[544,64][640,160]"/>
+<node class="android.widget.ImageView" package="org.fossify.math" content-desc="More options" clickable="true" long-clickable="true" bounds="[640,64][720,160]"/></node></node></node>
+<node resource-id="org.fossify.math:id/main_nested_scrollview" class="android.widget.ScrollView" package="org.fossify.math" bounds="[0,176][720,1440]">
+<node resource-id="org.fossify.math:id/calculator_holder" class="android.widget.LinearLayout" package="org.fossify.math" bounds="[0,176][720,1392]">
+<node resource-id="org.fossify.math:id/formula" class="android.widget.TextView" package="org.fossify.math" long-clickable="true" bounds="[0,176][720,290]"/>
+<node text="0" resource-id="org.fossify.math:id/result" class="android.widget.TextView" package="org.fossify.math" long-clickable="true" bounds="[0,290][720,562]"/>
+<node class="android.widget.LinearLayout" package="org.fossify.math" bounds="[0,562][720,728]">
+<node text="%" resource-id="org.fossify.math:id/btn_percent" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[16,578][164,712]"/>
+<node text="^" resource-id="org.fossify.math:id/btn_power" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[196,578][344,712]"/>
+<node text="√" resource-id="org.fossify.math:id/btn_root" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[376,578][524,712]"/>
+<node text="÷" resource-id="org.fossify.math:id/btn_divide" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[556,578][704,712]"/></node>
+<node class="android.widget.LinearLayout" package="org.fossify.math" bounds="[0,728][720,894]">
+<node text="7" resource-id="org.fossify.math:id/btn_7" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[16,744][164,878]"/>
+<node text="8" resource-id="org.fossify.math:id/btn_8" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[196,744][344,878]"/>
+<node text="9" resource-id="org.fossify.math:id/btn_9" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[376,744][524,878]"/>
+<node text="×" resource-id="org.fossify.math:id/btn_multiply" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[556,744][704,878]"/></node>
+<node class="android.widget.LinearLayout" package="org.fossify.math" bounds="[0,894][720,1060]">
+<node text="4" resource-id="org.fossify.math:id/btn_4" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[16,910][164,1044]"/>
+<node text="5" resource-id="org.fossify.math:id/btn_5" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[196,910][344,1044]"/>
+<node text="6" resource-id="org.fossify.math:id/btn_6" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[376,910][524,1044]"/>
+<node text="-" resource-id="org.fossify.math:id/btn_minus" class="android.widget.TextView" package="org.fossify.math" clickable="true" long-clickable="true" bounds="[556,910][704,1044]"/></node>
+<node class="android.widget.LinearLayout" package="org.fossify.math" bounds="[0,1060][720,1226]">
+<node text="1" resource-id="org.fossify.math:id/btn_1" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[16,1076][164,1210]"/>
+<node text="2" resource-id="org.fossify.math:id/btn_2" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[196,1076][344,1210]"/>
+<node text="3" resource-id="org.fossify.math:id/btn_3" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[376,1076][524,1210]"/>
+<node text="+" resource-id="org.fossify.math:id/btn_plus" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[556,1076][704,1210]"/></node>
+<node class="android.widget.LinearLayout" package="org.fossify.math" bounds="[0,1226][720,1392]">
+<node text="0" resource-id="org.fossify.math:id/btn_0" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[16,1242][164,1376]"/>
+<node text="." resource-id="org.fossify.math:id/btn_decimal" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[196,1242][344,1376]"/>
+<node text="C" resource-id="org.fossify.math:id/btn_clear" class="android.widget.TextView" package="org.fossify.math" clickable="true" long-clickable="true" bounds="[376,1242][524,1376]"/>
+<node text="=" resource-id="org.fossify.math:id/btn_equals" class="android.widget.TextView" package="org.fossify.math" clickable="true" bounds="[556,1242][704,1376]"/></node></node></node></node></node></node></node></node></node></hierarchy>

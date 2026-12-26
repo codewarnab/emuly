@@ -14,7 +14,7 @@
 //  - pause() yields to agent-device until its command and snapshot helper finish;
 //  - it does not open when an accessibility service is on.
 import { createHash } from "node:crypto";
-import { UiError, parseUi, uiRemaining, wakeWeb, webAsleep, webEmpty } from "./ui-tree.mjs";
+import { UiError, hasWeb, parseUi, uiLost, uiRemaining, wakeWeb, webAsleep, webEmpty } from "./ui-tree.mjs";
 
 /**
  * An agent often thinks longer than 15 s between two reads, and a new reader costs about 0.4 s. An idle reader does
@@ -72,6 +72,22 @@ const SNAP_INPUT_MS = 1_000;
 const SNAP_MOVING_MS = 3_000;
 /** The longest snapshot: Chrome's web page can need two restarts. The request deadline also covers fallback. */
 const SNAP_MAX_MS = 14_000;
+/** What a recording sample reads: no keyboard (its word suggestions show what the user types), and marked input fields. */
+const SAMPLE = { all: false, keys: false, inputs: true };
+/** A recording sample wakes a sleeping web page at most this often. */
+const SAMPLE_WAKE_MS = 2_000;
+/**
+ * While a recording samples a web page, wake it this often. Chrome turns the page off 5 s after the last wake, and after
+ * the next one it can leave out parts of it, for example the items of a list (seen in Chrome 133). So do not let it sleep.
+ */
+const KEEP_AWAKE_MS = 3_000;
+/**
+ * When Chrome starts to report a web page, its first reads can miss a title, repeat a text or have the texts of a hidden
+ * part (seen in Chrome 133, for under 1 s). A recording uses the page only when it stayed equal for this long.
+ */
+const WEB_SAME_MS = 700;
+/** A page that keeps changing is used after this long. */
+const WEB_SETTLE_MS = 3_000;
 /** A recording sample waits this long for the next foreground read. */
 const SHARE_WAIT_MS = 500;
 
@@ -80,16 +96,19 @@ export const usesUiAutomation = args => args.some(arg => /\b(uiautomator|am inst
 
 const busy = () => new UiError(503, "ui_unavailable", "Another tool is reading Android's UI. Use a screenshot until it releases UiAutomation, then request a fresh tree.", "busy");
 
+const notYet = () => new UiError(503, "ui_unavailable", "The web page is not there yet.", "web");
+
 /** A short name for one screen. The page sends it back to ask for the next, different screen. */
 const versionOf = tree => createHash("sha256").update(JSON.stringify([tree.package, tree.rotation, tree.width, tree.height, tree.nodes])).digest("hex").slice(0, 16);
 
 /**
  * open() starts a UI reader (ui-session.mjs). dump() is the slow way (ui-tree.mjs).
  * videoAt() is the time of the last new picture in the video, or undefined when no video runs.
- * inputAt() is the time of the last tap, key or other input.
- * @param {{ adb: Function, videoAt?: () => number | undefined, inputAt?: () => number, open: () => Promise<any>, dump: (options?: { all?: boolean }) => Promise<any>, now?: () => number, sleep?: (ms: number) => Promise<void> }} options
+ * inputAt() is the time of the last request that can change the screen. touchedAt() is the last tap, swipe, key or text only.
+ * @param {{ adb: Function, videoAt?: () => number | undefined, inputAt?: () => number, touchedAt?: () => number, open: () => Promise<any>, dump: (options?: { all?: boolean }) => Promise<any>, now?: () => number, sleep?: (ms: number) => Promise<void> }} options
  */
-export function createLiveUi({ adb, open, dump, videoAt = () => undefined, inputAt = () => -Infinity, now = Date.now, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
+export function createLiveUi({ adb, open, dump, videoAt = () => undefined, inputAt = () => -Infinity, touchedAt = inputAt, now = Date.now, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
+  let sampleWokeAt = -Infinity;
   let session, opening, idle, holds = 0, pausedUntil = 0, failedUntil = 0, failedFor = FAILED_MS, busyAt = -Infinity, checkedAt = 0, turn = 0, current, currentAt = 0, readAt = 0, gap = SLOW_MS, webGoneAt = 0, webWoken = false, webEmptyAt = 0, webRestartAt = -Infinity, webRestarts = 0;
 
   const restarting = () => now() - webRestartAt < WEB_RESTART_MS;
@@ -184,19 +203,27 @@ export function createLiveUi({ adb, open, dump, videoAt = () => undefined, input
   /** Chrome's web page is empty, and a restart can fill it. */
   const webRepairing = () => webEmptyAt > 0 && (restarting() || webRestarts < WEB_RESTARTS);
 
-  /** One read, or null while Chrome's web page is missing. */
-  async function look(options, background = false) {
+  /** One read, or null while Chrome's web page is missing. `recording` is set for a sample of a recording. */
+  async function look(options, recording) {
+    const background = recording !== undefined;
     await check();
     const reader = await connected();
     const startedAt = readAt = now();
     const screen = await reader.read(), { width, height, xml } = screen;
     uiRemaining();
-    // Only an explicit foreground request may wake a sleeping web page.
-    if (background ? webAsleep(xml) || webEmpty(xml) : await webMissing(xml)) return null;
+    if (background) keepAwake(xml, recording);
+    // The missing controls would look like removed ones.
+    if (background && uiLost(xml)) throw Object.assign(new Error("UI reader: incomplete tree"), { lost: true });
+    if (background && (webAsleep(xml) || webEmpty(xml))) {
+      // Chrome sleeps again 5 s later. A recording asks only after the picture changed, so this stays rare.
+      if (webAsleep(xml) && now() - sampleWokeAt >= SAMPLE_WAKE_MS) { sampleWokeAt = now(); await wakeWeb(adb, now()).catch(() => {}); }
+      throw notYet();
+    }
+    if (!background && await webMissing(xml)) return null;
     const tree = parseUi(xml, options);
     if (!tree) throw new Error("No UI tree");
     if (!background && foreground) share(screen, startedAt);
-    return { ...tree, width, height };
+    return background ? settled(xml, { ...tree, width, height }, startedAt, recording) : { ...tree, width, height };
   }
 
   async function once() {
@@ -348,19 +375,48 @@ export function createLiveUi({ adb, open, dump, videoAt = () => undefined, input
     finally { holds--; }
   }
 
+  let awake, recordings = 0;
+  /** Keep the web page of a recording on. An empty one must turn off first, before a wake can fill it (webEmpty). */
+  function keepAwake(xml, recording) {
+    if (recording !== recordings || uiLost(xml)) return; // It ended while this read ran, or the read says nothing about the page.
+    if (!hasWeb(xml) || webAsleep(xml) || webEmpty(xml)) return letSleep();
+    if (awake) return;
+    const wake = () => { if (!holds && !proxyCalls) void wakeWeb(adb, now()).catch(() => {}); };
+    awake = setInterval(wake, KEEP_AWAKE_MS);
+    awake.unref?.();
+    wake();
+  }
+  /** The recording ends. */
+  function sampleDone() { recordings++; letSleep(); }
+  /** The web page that Chrome started to report: `done` when a recording can use it. */
+  let opened;
+  /** Throws while Chrome still builds the web page. After an input the screen changes, so do not wait. */
+  function settled(xml, tree, startedAt, recording) {
+    if (recording !== recordings) return tree; // It ended while this read ran.
+    if (!hasWeb(xml)) { opened = undefined; return tree; }
+    if (opened?.done) return tree;
+    const version = versionOf(tree);
+    opened ??= { from: startedAt, version, since: startedAt };
+    if (opened.version !== version) Object.assign(opened, { version, since: startedAt });
+    opened.done = startedAt - opened.since >= WEB_SAME_MS || startedAt - opened.from >= WEB_SETTLE_MS || touchedAt() >= opened.from;
+    if (!opened.done) throw notYet();
+    return tree;
+  }
+  function letSleep() { clearInterval(awake); awake = opened = undefined; }
+
   let foreground = 0, recent;
   const waiting = new Set();
   /** Give a foreground read to the recording. A read that started before the last input can show the old screen. */
   function share(screen, startedAt) {
-    if (inputAt() >= startedAt) return;
-    recent = { ref: new WeakRef(screen), at: now() };
-    for (const resolve of waiting) resolve(screen);
+    if (inputAt() >= startedAt || uiLost(screen.xml)) return;
+    recent = { ref: new WeakRef(screen), at: now(), startedAt };
+    for (const resolve of waiting) resolve(screen, startedAt);
     waiting.clear();
   }
   /** The next foreground read, or undefined when they end or after SHARE_WAIT_MS. It adds no read and never delays one. */
   function nextForeground() {
     return new Promise(resolve => {
-      const done = screen => { clearTimeout(timer); waiting.delete(done); resolve(screen); };
+      const done = (screen, startedAt) => { clearTimeout(timer); waiting.delete(done); resolve(screen && { screen, startedAt }); };
       const timer = setTimeout(() => done(), SHARE_WAIT_MS);
       waiting.add(done);
     });
@@ -373,26 +429,34 @@ export function createLiveUi({ adb, open, dump, videoAt = () => undefined, input
       if (!--foreground) for (const resolve of waiting) resolve();
     }
   };
+  /** A page below another page is not on the screen. */
+  const sampling = { ...SAMPLE, covered: new Set() };
   /** Parse with the options of a sample: an agent can ask for other nodes, and that is no change on the screen. */
-  const sampled = ({ width, height, xml }) => ({ ...parseUi(xml, { all: false }), width, height });
+  const sampled = ({ width, height, xml }, startedAt, recording) => (keepAwake(xml, recording), { ...settled(xml, { ...parseUi(xml, sampling), width, height }, startedAt, recording),
+    // The picture changed after this read started, so it can be an old screen. The recording then reads once more.
+    stale: videoAt() >= startedAt });
   async function sample() {
+    const turn = recordings;
     const cached = recent?.ref.deref();
-    if (cached && !holds && !proxyCalls && now() - recent.at < 120 && inputAt() < recent.at) return sampled(cached);
+    if (cached && !holds && !proxyCalls && now() - recent.at < 120 && inputAt() < recent.at) return sampled(cached, recent.startedAt, turn);
     if (foreground && !holds && !proxyCalls) {
-      const screen = await nextForeground();
-      if (screen && !holds && !proxyCalls) return sampled(screen);
+      const read = await nextForeground();
+      if (read && !holds && !proxyCalls) return sampled(read.screen, read.startedAt, turn);
     }
     if (foreground || holds || proxyCalls || now() < Math.max(pausedUntil, failedUntil, busyAt + PAUSE_MS)) throw busy();
     await available();
     if (foreground || holds || proxyCalls) throw busy();
     try {
-      const tree = await look({ all: false }, true);
+      const tree = await look(sampling, turn);
       if (!tree) throw busy();
       return tree;
-    } finally { if (!foreground && !idle) closeLater(); }
+    } catch (error) {
+      if (error?.start) failed(); // Each start pushes the jar and opens a process: not again at once.
+      throw error;
+    } finally { if (!foreground) closeLater(); } // Each sample moves the time, else the reader restarts every 15 s.
   }
 
-  return { read: priority(read), snapshot: priority(snapshot), sample, hold, close,
+  return { read: priority(read), snapshot: priority(snapshot), sample, sampleDone, hold, close,
     get interrupt() { return interrupt.signal; },
     /** Yield before forwarding. The caller releases its hold when the response closes. */
     async pause() {

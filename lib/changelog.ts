@@ -23,6 +23,26 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-24", version: "2.4",
+    video: `${MEDIA}/2026-12-24.mp4`, poster: `${MEDIA}/2026-12-24.jpg`,
+    title: "Recordings with a timeline",
+    tags: ["Agents", "CLI", "Speed"],
+    summary: "Agents can now read what happened in a screen recording, and get the exact frame they need.",
+    highlights: [
+      ["Recording timeline", "with emuly recording <phone> start --timeline gives your agent a log of what changed on the screen",
+        "Record a short test on my Emuly phone with emuly recording <phone> start --timeline. Open Settings, tap one item, then stop the recording. Tell me what the timeline says."],
+      ["Frame lookup", "gives your agent the screen image for any event in the timeline"],
+      ["Private by default", "keeps passwords, input text, emails, card numbers and codes out of the timeline; --no-text removes all screen text"],
+      ["Smoother video", "the phone page keeps trying the direct connection and moves to it without a visible pause"],
+    ],
+    fixes: [
+      "The speaker and recordings have sound when the video goes through Vercel",
+      "Valid APKs with quotes in their manifest metadata now install",
+      "CLI installs work when the network's DNS refuses the phone's direct address",
+      "Sign-in code checks have a limit of 10 per minute for each user",
+    ],
+  },
+  {
     date: "2026-12-19", version: "2.3",
     title: "Browser agents can sign in and tap every button",
     tags: ["Agents", "Speed"],

@@ -198,3 +198,16 @@ test("direct uploads (POST app-installs?direct=1) count for the build-loop hint;
   now += 60_000;
   assert.equal(await loopHint(await create()), "use_dev_loop");
 });
+
+test("a recording that ends without a timeline gets one hint, at the stop", async () => {
+  const box = createHintBox();
+  const codes = async (path: string, body: unknown, headers = key) =>
+    ((await (await box.begin(req("POST", `/v1/phones/p1/recording/${path}`, headers))(json(body))).json()) as { hints?: { code: string }[] }).hints?.map(hint => hint.code);
+  const off = { state: "done", timeline: { mode: "off" } };
+  assert.equal(await codes("start", { state: "recording", timeline: { mode: "off" } }), undefined, "a start hint could make an agent restart it");
+  assert.equal(await codes("stop", { state: "done", timeline: { mode: "sampled", events: [] } }), undefined);
+  assert.equal(await codes("stop", { state: "done" }), undefined, "an old runner");
+  assert.equal(await codes("stop", off, { ...key, "x-emuly-hints": "off" } as typeof key), undefined);
+  assert.deepEqual(await codes("stop", off), ["use_timeline"]);
+  assert.equal(await codes("stop", off), undefined, "once in 10 minutes");
+});

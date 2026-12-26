@@ -1,0 +1,94 @@
+<hierarchy rotation="0">
+<node class="android.widget.FrameLayout" bounds="[0,0][720,1440]" drawing-order="0">
+<node class="android.widget.LinearLayout" bounds="[0,0][720,1440]" drawing-order="1">
+<node class="android.widget.FrameLayout" bounds="[0,0][720,1440]" drawing-order="2">
+<node resource-id="net.cozic.joplin:id/action_bar_root" class="android.widget.LinearLayout" bounds="[0,0][720,1440]" drawing-order="1">
+<node resource-id="android:id/content" class="android.widget.FrameLayout" bounds="[0,0][720,1440]" drawing-order="2">
+<node class="android.widget.FrameLayout" bounds="[0,0][720,1440]" drawing-order="1">
+<node class="android.view.ViewGroup" bounds="[0,0][720,1440]" drawing-order="2"/>
+<node class="android.view.ViewGroup" bounds="[0,0][720,1440]" drawing-order="1">
+<node class="android.view.ViewGroup" bounds="[0,0][720,1440]" drawing-order="2"/>
+<node class="android.view.ViewGroup" bounds="[0,0][720,1440]" drawing-order="3"/>
+<node class="android.view.ViewGroup" bounds="[0,0][720,1440]" drawing-order="1">
+<node class="android.view.ViewGroup" bounds="[0,0][720,1440]" drawing-order="1">
+<node class="android.view.ViewGroup" bounds="[0,0][720,1440]" drawing-order="2"/>
+<node class="android.view.ViewGroup" bounds="[0,48][720,1392]" drawing-order="4">
+<node class="android.view.ViewGroup" bounds="[0,48][720,1392]" drawing-order="2">
+<node resource-id="content-wrapper" class="android.view.ViewGroup" bounds="[0,48][720,1392]" drawing-order="1"/>
+<node class="android.view.ViewGroup" bounds="[0,48][720,1392]" drawing-order="3"/>
+<node class="android.view.ViewGroup" bounds="[0,48][720,1392]" drawing-order="4"/>
+<node class="android.view.ViewGroup" bounds="[0,48][720,1392]" drawing-order="5"/>
+<node class="android.view.ViewGroup" bounds="[0,48][720,151]" drawing-order="8">
+<node class="android.widget.Button" content-desc="Sidebar" clickable="true" bounds="[0,48][106,151]" drawing-order="4">
+<node class="android.view.ViewGroup" bounds="[0,48][102,151]" drawing-order="1"/>
+<node text="" class="android.widget.TextView" bounds="[32,68][92,131]" drawing-order="2"/></node>
+<node text="All notes" class="android.view.View" bounds="[126,48][520,151]" drawing-order="5"/>
+<node class="android.view.ViewGroup" bounds="[520,48][620,151]" drawing-order="1">
+<node class="android.view.ViewGroup" bounds="[520,48][620,151]" drawing-order="1">
+<node class="android.view.ViewGroup" clickable="true" bounds="[520,48][620,151]" drawing-order="1"/></node></node>
+<node class="android.widget.Button" content-desc="Search" clickable="true" bounds="[520,48][620,151]" drawing-order="6">
+<node class="android.view.ViewGroup" bounds="[520,48][620,151]" drawing-order="1">
+<node text="" class="android.widget.TextView" bounds="[540,68][600,131]" drawing-order="1"/></node></node>
+<node class="android.view.ViewGroup" bounds="[620,48][720,151]" drawing-order="2">
+<node class="android.view.ViewGroup" bounds="[620,48][720,151]" drawing-order="1">
+<node class="android.view.ViewGroup" clickable="true" bounds="[620,48][720,151]" drawing-order="1"/></node></node>
+<node class="android.widget.Button" content-desc="Sort notes by" clickable="true" bounds="[620,48][720,151]" drawing-order="7">
+<node class="android.view.ViewGroup" bounds="[620,48][720,151]" drawing-order="1">
+<node text="" class="android.widget.TextView" bounds="[640,68][700,131]" drawing-order="1"/></node></node></node>
+<node class="android.widget.ScrollView" scrollable="true" bounds="[0,151][720,1392]" drawing-order="6">
+<node class="android.view.ViewGroup" bounds="[0,151][720,694]" drawing-order="1">
+<node class="android.view.ViewGroup" bounds="[0,151][720,258]" drawing-order="1">
+<node class="android.widget.Button" content-desc="1. Welcome to Joplin!" clickable="true" bounds="[0,151][720,258]" drawing-order="1">
+<node text="1. Welcome to Joplin!" class="android.widget.TextView" bounds="[32,183][688,226]" drawing-order="1"/></node></node>
+<node class="android.view.ViewGroup" bounds="[32,258][688,260]" drawing-order="2"/>
+<node class="android.view.ViewGroup" bounds="[0,260][720,367]" drawing-order="3">
+<node class="android.widget.Button" content-desc="2. Importing and exporting notes" clickable="true" bounds="[0,260][720,367]" drawing-order="1">
+<node text="2. Importing and exporting notes" class="android.widget.TextView" bounds="[32,292][688,335]" drawing-order="1"/></node></node>
+<node class="android.view.ViewGroup" bounds="[32,367][688,369]" drawing-order="4"/>
+<node class="android.view.ViewGroup" bounds="[0,369][720,476]" drawing-order="5">
+<node class="android.widget.Button" content-desc="3. Synchronising your notes" clickable="true" bounds="[0,369][720,476]" drawing-order="1">
+<node text="3. Synchronising your notes" class="android.widget.TextView" bounds="[32,401][688,444]" drawing-order="1"/></node></node>
+<node class="android.view.ViewGroup" bounds="[32,476][688,478]" drawing-order="6"/>
+<node class="android.view.ViewGroup" bounds="[0,478][720,585]" drawing-order="7">
+<node class="android.widget.Button" content-desc="4. Tips" clickable="true" bounds="[0,478][720,585]" drawing-order="1">
+<node text="4. Tips" class="android.widget.TextView" bounds="[32,510][688,553]" drawing-order="1"/></node></node>
+<node class="android.view.ViewGroup" bounds="[32,585][688,587]" drawing-order="8"/>
+<node class="android.view.ViewGroup" bounds="[0,587][720,694]" drawing-order="9">
+<node class="android.widget.Button" content-desc="5. Joplin Privacy Policy" clickable="true" bounds="[0,587][720,694]" drawing-order="1">
+<node text="5. Joplin Privacy Policy" class="android.widget.TextView" bounds="[32,619][688,662]" drawing-order="1"/></node></node></node></node>
+<node resource-id="fab-container" class="android.view.ViewGroup" bounds="[588,1260][700,1372]" drawing-order="9">
+<node resource-id="fab" class="android.widget.Button" content-desc="Add new" clickable="true" bounds="[588,1260][700,1372]" drawing-order="1">
+<node resource-id="fab-content" class="android.view.ViewGroup" bounds="[588,1260][700,1372]" drawing-order="1">
+<node resource-id="cross-fade-icon-current" class="android.view.ViewGroup" bounds="[620,1292][668,1340]" drawing-order="1">
+<node text="" class="android.widget.TextView" bounds="[620,1292][668,1340]" drawing-order="1"/></node></node></node></node></node>
+<node resource-id="menu-wrapper" class="android.view.ViewGroup" bounds="[0,48][500,1392]" drawing-order="1">
+<node class="android.view.ViewGroup" bounds="[0,48][500,1392]" drawing-order="2"/>
+<node class="android.widget.ScrollView" scrollable="true" bounds="[0,48][498,948]" drawing-order="3">
+<node class="android.view.ViewGroup" bounds="[0,48][498,430]" drawing-order="1">
+<node class="android.widget.Button" content-desc="All notes" clickable="true" bounds="[0,80][498,152]" drawing-order="1">
+<node text="" class="android.widget.TextView" bounds="[32,93][84,139]" drawing-order="1"/>
+<node text="All notes" class="android.widget.TextView" bounds="[84,94][466,137]" drawing-order="2"/></node>
+<node class="android.view.ViewGroup" bounds="[0,182][498,184]" drawing-order="2"/>
+<node text="" class="android.widget.TextView" bounds="[32,227][84,273]" drawing-order="3"/>
+<node text="Notebooks" class="android.view.View" bounds="[84,228][466,271]" drawing-order="4"/>
+<node class="android.widget.Button" content-desc="👋, Welcome!" clickable="true" bounds="[0,286][498,358]" drawing-order="5">
+<node text="👋" class="android.widget.TextView" bounds="[32,300][86,343]" drawing-order="1"/>
+<node text="Welcome!" class="android.widget.TextView" content-desc="Welcome!" bounds="[106,300][466,343]" drawing-order="2"/></node>
+<node class="android.widget.Button" content-desc="Trash" clickable="true" bounds="[0,358][498,430]" drawing-order="6">
+<node text="" class="android.widget.TextView" bounds="[32,370][86,417]" drawing-order="1"/>
+<node text="Trash" class="android.widget.TextView" content-desc="Trash" bounds="[106,372][466,415]" drawing-order="2"/></node></node></node>
+<node class="android.view.ViewGroup" bounds="[0,978][498,980]" drawing-order="4"/>
+<node class="android.widget.Button" content-desc="New Notebook" clickable="true" bounds="[0,1010][498,1082]" drawing-order="5">
+<node text="" class="android.widget.TextView" bounds="[32,1023][84,1069]" drawing-order="1"/>
+<node text="New Notebook" class="android.widget.TextView" bounds="[84,1024][466,1067]" drawing-order="2"/></node>
+<node class="android.widget.Button" content-desc="Tags" clickable="true" bounds="[0,1082][498,1154]" drawing-order="6">
+<node text="" class="android.widget.TextView" bounds="[32,1095][84,1141]" drawing-order="1"/>
+<node text="Tags" class="android.widget.TextView" bounds="[84,1096][466,1139]" drawing-order="2"/></node>
+<node class="android.widget.Button" content-desc="Configuration" clickable="true" bounds="[0,1154][498,1226]" drawing-order="7">
+<node text="" class="android.widget.TextView" bounds="[32,1167][84,1213]" drawing-order="1"/>
+<node text="Configuration" class="android.widget.TextView" bounds="[84,1168][466,1211]" drawing-order="2"/></node>
+<node class="android.view.ViewGroup" bounds="[0,1256][498,1258]" drawing-order="8"/>
+<node class="android.widget.Button" content-desc="Synchronize" clickable="true" bounds="[0,1288][498,1360]" drawing-order="9">
+<node class="android.view.ViewGroup" bounds="[32,1301][84,1347]" drawing-order="1">
+<node text="" class="android.widget.TextView" bounds="[32,1301][84,1347]" drawing-order="1"/></node>
+<node text="Synchronize" class="android.widget.TextView" bounds="[84,1302][466,1345]" drawing-order="2"/></node></node></node></node></node></node></node></node></node></node></node></node></hierarchy>

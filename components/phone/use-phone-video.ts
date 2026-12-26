@@ -45,6 +45,8 @@ export function usePhoneVideo(id: string, live: boolean, quality: string, canvas
       onOpen: () => { recorder.streamStarted(); setStarting(true); },
       onPacket(packet) { if (recorder.observe(packet)) setRecordingFull(true); },
       onAudio(packet) { audio.current?.push(packet); },
+      canMove: () => !recorder.active(),
+      wantsSound: () => recorder.active() || (audio.current?.playing() ?? false),
       onFrame(frame) {
         const element = canvas.current;
         if (!element) return false;
@@ -82,6 +84,7 @@ export function usePhoneVideo(id: string, live: boolean, quality: string, canvas
   }
   function startRecording() {
     setRecordingFull(false); setRecordingSince(recorder.start());
+    connection.current?.soundChanged();
     // A static screen sends no frames, and the next keyframe can be seconds away. Ask for one now,
     // and wake the screen so the encoder sends it (see the wakeup note in scrcpy-hub.mjs).
     send({ type: "keyframe" });
@@ -90,6 +93,7 @@ export function usePhoneVideo(id: string, live: boolean, quality: string, canvas
   /** Ends the recording and returns the MP4, or null when no frame arrived. */
   function stopRecording() {
     const blob = recorder.finish();
+    connection.current?.soundChanged();
     setRecordingSince(null); setRecordingFull(false);
     return blob;
   }
@@ -99,6 +103,7 @@ export function usePhoneVideo(id: string, live: boolean, quality: string, canvas
     if (!player) return;
     if (soundOn) player.stop(); else player.start();
     setSoundOn(!soundOn);
+    connection.current?.soundChanged();
   }
   return { supported, active, soundOn, canPlaySound, toggleSound, stopped, painted, starting, stats, send, lastFrameAt, reportFallback, capabilities, clipboard, directBlocked,
     recordingSince, recordingFull, startRecording, stopRecording,
