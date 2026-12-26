@@ -313,6 +313,21 @@ test("snapshot: one read is enough when the video shows a still screen, and neve
   await live.close();
 });
 
+test("snapshot: a missing first window root still needs a stable tree even with quiet video", async () => {
+  const { live, state } = phone(() => "home");
+  state.now = 10_000; state.videoAt = 1;
+  await live.snapshot();
+  const session = state.session!, read = session.read;
+  session.read = async () => {
+    session.read = read;
+    throw new Error("UI reader: IllegalStateException");
+  };
+  const start = state.now;
+  assert.equal(text(await live.snapshot()), "home");
+  assert.ok(state.now - start >= 500);
+  await live.close();
+});
+
 test("snapshot: a screen that never stops still gives a tree", async () => {
   const { live, state } = phone(ms => `timer ${ms}`);
   assert.match(text(await live.snapshot())!, /^timer/);

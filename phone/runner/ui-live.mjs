@@ -320,9 +320,9 @@ export function createLiveUi({ adb, open, dump, videoAt = () => undefined, input
     await available();
     let last, version, same = 0, tries = 0, failing = 0;
     const answer = () => ({ ...last, tries, ms: now() - started });
-    // A video that runs already shows whether the screen is still: no new picture for SNAP_STILL_MS before this read,
-    // and none until the first tree. Then one read is enough. A new picture, also one that our own connection
-    // causes, takes the normal way, which compares trees for SNAP_STILL_MS.
+    // UiAutomation can briefly return no window root when it reconnects on an idle launcher.
+    // That also happens while an app opens. Only skip the settling wait if the very first
+    // attempt succeeds and the video stays quiet through that read.
     const picture = videoAt();
     const quiet = picture !== undefined && started - picture >= SNAP_STILL_MS && started - inputAt() >= SNAP_INPUT_MS;
     if (started >= failedUntil) {
@@ -453,7 +453,7 @@ export function createLiveUi({ adb, open, dump, videoAt = () => undefined, input
     } catch (error) {
       if (error?.start) failed(); // Each start pushes the jar and opens a process: not again at once.
       throw error;
-    } finally { if (!foreground) closeLater(); } // Each sample moves the time, else the reader restarts every 15 s.
+    } finally { if (!foreground) closeLater(); } // Each sample moves the time, otherwise the idle timer closes the reader.
   }
 
   return { read: priority(read), snapshot: priority(snapshot), sample, sampleDone, hold, close,
