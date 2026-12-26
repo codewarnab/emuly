@@ -556,8 +556,8 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
           signal: AbortSignal.any([entry.abort.signal, read?.signal ?? AbortSignal.timeout(path === "/boot" ? BOOT_REQUEST_MS : path === "/stop" ? 180_000 : path === "/talkback" ? 60_000 : 20_000)]) });
         // Consume before releasing the lease: a slow image must not lose its bridge to the idle timer.
         const bytes = await response.arrayBuffer();
-        // /ui errors are JSON with a hint for the agent (ui-tree.mjs): pass them through.
-        const jsonError = (path === "/ui" || path === "/talkback") && response.headers.get("content-type")?.includes("application/json");
+        // These routes return fixed JSON errors that the API translates into agent guidance.
+        const jsonError = (path === "/screenshot" || path === "/ui" || path === "/talkback") && response.headers.get("content-type")?.includes("application/json");
         if (!response.ok && !jsonError) throw new RunnerResponseError(`Runner ${path} returned ${response.status}.`);
         if (path === "/tap" || path === "/key" || path === "/talkback") { observations?.input(phone); activity?.mark(phone); }
         const forwarded: Record<string, string> = { "content-type": response.headers.get("content-type") ?? "application/json" };

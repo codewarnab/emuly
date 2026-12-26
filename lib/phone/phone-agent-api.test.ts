@@ -482,6 +482,38 @@ test("screenshot checks scale and says which scale came back", async () => {
   assert.equal((await api.screenshot(get(`${path}?scale=3`), stored.id)).status, 400);
 });
 
+test("screenshot failures preserve fixed runner reasons while old runners keep the general error", async () => {
+  let reply = Response.json({ error: "Android is not ready. Start the phone first.", errorCode: "not_ready", reason: "no_device" }, { status: 409 });
+  const { api } = fixture({ user: async () => ({ id: 7, authKind: "agent" }), screenshot: async () => reply });
+  const path = `/v1/phones/${stored.id}/screenshot`;
+  const notReady = await api.screenshot(get(path), stored.id);
+  assert.equal(notReady.status, 409);
+  assert.deepEqual(await notReady.json(), { error: "phone_not_ready", reason: "no_device",
+    message: "Android is not ready. Start the phone first.", next_action: "Start the phone, wait for Android to be ready, then retry the screenshot." });
+
+  reply = Response.json({ error: "Screenshot timed out. Retry.", errorCode: "runner_error", reason: "timeout" }, { status: 504 });
+  const timeout = await api.screenshot(get(path), stored.id);
+  assert.equal(timeout.status, 504);
+  assert.deepEqual(await timeout.json(), { error: "request_failed", reason: "timeout", message: "Screenshot timed out. Retry.",
+    next_action: "Retry the screenshot once." });
+
+  reply = Response.json({ error: "Screenshot could not be captured. Retry.", errorCode: "runner_error", reason: "unknown" }, { status: 502 });
+  const unknown = await api.screenshot(get(path), stored.id);
+  assert.equal(unknown.status, 502);
+  assert.deepEqual(await unknown.json(), { error: "request_failed", reason: "unknown", message: "Screenshot could not be captured. Retry.",
+    next_action: "Retry the screenshot once." });
+
+  reply = Response.json({ error: "raw adb output must not pass through", errorCode: "runner_error", reason: "untrusted_reason" }, { status: 502 });
+  const badReason = await api.screenshot(get(path), stored.id);
+  assert.equal(badReason.status, 502);
+  assert.deepEqual(await badReason.json(), { error: "request_failed", message: "The screenshot failed. Retry." });
+
+  reply = Response.json({ error: "Phone operation failed.", errorCode: "runner_error" }, { status: 500 });
+  const old = await api.screenshot(get(path), stored.id);
+  assert.equal(old.status, 502);
+  assert.deepEqual(await old.json(), { error: "request_failed", message: "The screenshot failed. Retry." });
+});
+
 test("ui passes all=1, keeps the runner's hint, and asks an old runner to update", async () => {
   const calls: boolean[] = [];
   let reply = Response.json({ package: "com.example", count: 1, nodes: [{ text: "OK", tap: [1, 2] }] });
