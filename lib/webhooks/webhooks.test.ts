@@ -362,6 +362,10 @@ test("phone operations enqueue actual lifecycle events once, preserving stop rea
     // The poller sends one hours.auto_stopped for each auto-stop run (see poller tests).
     assert.equal(events().filter(event => event.type === "hours.auto_stopped").length, 0);
     assert.equal(events().at(-1)?.data.reason, "hours_budget");
+    f.advance(60_000); await service.start(1, id); space.state = "Available"; await service.sync(1);
+    await service.idleStop(1, id); space.state = "Shutdown"; await service.sync(1);
+    assert.equal(events().at(-1)?.type, "phone.stopped");
+    assert.equal(events().at(-1)?.data.reason, "idle");
     f.advance(60_000); refuseStart = true;
     await assert.rejects(service.start(1, id));
     assert.equal(events().at(-1)?.type, "phone.error");
