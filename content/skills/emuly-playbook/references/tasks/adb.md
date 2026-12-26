@@ -101,7 +101,12 @@ phone; a second one gets **409** and should be retried after the first finishes.
 - `ran: true`: adb ran, but the result could not come back (for example **413** `output_too_large`).
 - `ran: "unknown"`: the command may have run (**504** `adb_timeout`, or a lost reply with
   **502** `adb_failed`). Do not repeat an action blindly. Check the phone first, for example
-  with a screenshot, or retry with the same `Idempotency-Key`.
+  with a screenshot, or retry with the same `Idempotency-Key`. A timeout message names the
+  `timeout_s` you asked for and the max (120, or 300 for installs and bugreports): the command
+  was stopped and may be half-done, and files it was writing may be incomplete. For a longer
+  shell command, raise `timeout_s` or run it in the background with
+  `["shell", "nohup sh -c '<command>' > /data/local/tmp/out.txt 2>&1 &"]`, then read
+  `/data/local/tmp/out.txt`. For an `input` timeout, screenshot first.
 
 **Retry key:** send an `Idempotency-Key` header (1 to 100 letters, digits, `_ . : -`) with an
 action that must not run twice, such as a `tap`, `swipe`, `text` or `install`. Use a new key

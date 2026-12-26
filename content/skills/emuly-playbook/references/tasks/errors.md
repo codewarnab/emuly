@@ -23,8 +23,13 @@ The adb command failed on the phone, or its reply was lost. Read `ran`. With `ra
 screen first (`fix`). Send the command again only if the change is not there, with an `Idempotency-Key`.
 
 ## adb_timeout
-The adb command took longer than `timeout_s`. It may still have run (`ran: "unknown"`): follow `fix`. For a
-slow command, send a larger `timeout_s`.
+The adb command took longer than `timeout_s` (the message names that limit and the max for the command:
+120, or 300 for `install`, `install-multiple` and `bugreport`). It was stopped and may be half-done;
+files it was writing may be incomplete (`ran: "unknown"`). Check the phone before retrying, and follow
+`fix`. For a slow shell command, send a larger `timeout_s` up to the max, or run it in the background:
+`["shell", "nohup sh -c '<command>' > /data/local/tmp/out.txt 2>&1 &"]`, then read
+`/data/local/tmp/out.txt`. For an `input` timeout, take a screenshot first and send it again only if
+the change is not there.
 
 ## adb_unavailable
 adb on the phone is not ready, often just after boot. Wait `retry_after`, then retry.

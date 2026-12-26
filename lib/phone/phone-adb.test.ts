@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { adbArguments, adbResult, adbTimeout, isDownload, isScreencap } from "./phone-adb-contract.ts";
+import { adbArguments, adbResult, adbTimeout, adbTimeoutMessage, isDownload, isScreencap } from "./phone-adb-contract.ts";
 
 test("adb accepts the allowlisted commands and the file commands", () => {
   const allowed: [string[], number?][] = [
@@ -160,6 +160,25 @@ test("adb timeout defaults, caps and rejects fractional values", () => {
   for (const value of [0, -1, 121, 1.5, "30", null]) assert.throws(() => adbTimeout(value), /timeout_s/);
   assert.throws(() => adbTimeout(121, ["shell", "id"]), /timeout_s/);
   assert.throws(() => adbTimeout(301, ["install", "@file0"]), /timeout_s/);
+});
+
+test("adb timeout message names the asked limit and what to do next", () => {
+  const shell = adbTimeoutMessage(30, ["shell", "sleep 60"]);
+  assert.match(shell, /timed out after 30 s \(your timeout_s limit; max 120/);
+  assert.doesNotMatch(shell, /32 s/);
+  assert.match(shell, /stopped and may be half-done; files it was writing may be incomplete/);
+  assert.match(shell, /Check the phone before retrying/);
+  assert.match(shell, /nohup sh -c '<command>' > \/data\/local\/tmp\/out\.txt 2>&1 &/);
+  assert.match(shell, /read \/data\/local\/tmp\/out\.txt/);
+
+  const input = adbTimeoutMessage(5, ["shell", "input", "tap", "1", "2"]);
+  assert.match(input, /timed out after 5 s/);
+  assert.match(input, /may have run\. Take a screenshot first/);
+  assert.doesNotMatch(input, /nohup/);
+  assert.match(adbTimeoutMessage(30, ["shell", "input tap 1 2"]), /screenshot first/);
+
+  assert.match(adbTimeoutMessage(300, ["install", "-r", "@file0"]), /max 300/);
+  assert.match(adbTimeoutMessage(30, ["bugreport"]), /max 300/);
 });
 
 test("screenshot and download detection only match their exact calls", () => {

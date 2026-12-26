@@ -18,7 +18,7 @@ import { liveQualities, qualities } from "./scrcpy-protocol.mjs";
 import { createApps, CHUNK_SIZE } from "./apps.mjs";
 import { startAgentDeviceProxy } from "./agent-device-proxy.mjs";
 import { pullSize, ADB_DOWNLOAD_MAX_BYTES, ADB_FILES_MAX, ADB_OUTPUT_MAX_BYTES, ADB_UPLOAD_MAX_BYTES,
-  adbArguments, adbTimeout, isDownload, isScreencap, planInputText } from "./adb-protocol.mjs";
+  adbArguments, adbTimeout, adbTimeoutMessage, isDownload, isScreencap, planInputText } from "./adb-protocol.mjs";
 import { AppError } from "./apk-download.mjs";
 import { createAdbReplay } from "./adb-replay.mjs";
 import { HttpError, createKeyedAdb, createTextRoute, idempotencyKey } from "./routes.mjs";
@@ -85,14 +85,14 @@ let adbBusy = false;
 let adbDumps = 0;
 
 /** Run one caller-supplied adb call. A non-zero exit is data, not a transport failure. */
-function adbCapture(args, { timeout, binary }) {
+function adbCapture(args, { timeout, binary, limitSeconds, guideArgs }) {
   return new Promise((resolve, reject) => {
     execFile(ADB, ["-s", SERIAL, ...args], { timeout, maxBuffer: ADB_OUTPUT_MAX_BYTES, encoding: binary ? "buffer" : "utf8" },
       (error, stdout, stderr) => {
         if (error?.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") {
           return reject(new HttpError(413, "adb output was larger than 5 MB. Narrow the command.", true));
         }
-        if (error?.killed) return reject(new HttpError(504, `adb timed out after ${Math.round(timeout / 1000)} s. The command may have run.`, "unknown"));
+        if (error?.killed) return reject(new HttpError(504, adbTimeoutMessage(limitSeconds ?? Math.round(timeout / 1000), guideArgs ?? args), "unknown"));
         if (error?.code === "ENOENT") return reject(new HttpError(503, "adb is not available in this codespace.", false));
         resolve({ exitCode: error ? (typeof error.code === "number" ? error.code : 1) : 0,
           stdout, stderr: Buffer.isBuffer(stderr) ? stderr.toString("utf8") : stderr });
@@ -276,7 +276,7 @@ async function runAdb(request, directory) {
     const text = planInputText(request.args);
     if (text) {
       const result = "paste" in text.run ? await paste(text.run.paste, request.seconds)
-        : await adbCapture(text.run.shell, { timeout: request.seconds * 1000 + 2000, binary: false })
+        : await adbCapture(text.run.shell, { timeout: request.seconds * 1000 + 2000, binary: false, limitSeconds: request.seconds, guideArgs: request.args })
           .then(({ exitCode, stdout, stderr }) => ({ exit_code: exitCode, stdout, stderr }));
       return { ...result, input_text: text.report };
     }
@@ -298,7 +298,7 @@ async function runAdb(request, directory) {
         const size = await pullSize(args[1], async du => (await adbCapture(du, { timeout: 30_000, binary: false })).stdout);
         if (size !== undefined && size > ADB_DOWNLOAD_MAX_BYTES) throw new HttpError(413, "The file or folder on the phone is larger than 100 MB.");
       }
-      const result = await adbCapture(command, { timeout: request.seconds * 1000 + 2000, binary: false });
+      const result = await adbCapture(command, { timeout: request.seconds * 1000 + 2000, binary: false, limitSeconds: request.seconds, guideArgs: request.args });
       if (result.exitCode !== 0) throw new HttpError(502, result.stderr || `adb ${bugreport ? "bugreport" : "pull"} failed.`, true);
       let path = target;
       if (bugreport) {
@@ -314,7 +314,7 @@ async function runAdb(request, directory) {
       return { file: await readFile(path), filename: bugreport ? `bugreport-${SERIAL}.zip` : safeFilename(args[1], "device-file"),
         type: "application/octet-stream" };
     }
-    const result = await adbCapture(args, { timeout: request.seconds * 1000 + 2000, binary: request.binary || isScreencap(args) });
+    const result = await adbCapture(args, { timeout: request.seconds * 1000 + 2000, binary: request.binary || isScreencap(args), limitSeconds: request.seconds, guideArgs: request.args });
     if ((request.binary || isScreencap(args)) && result.exitCode !== 0) {
       throw new HttpError(502, result.stderr || "adb screenshot failed.", true);
     }

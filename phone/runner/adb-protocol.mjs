@@ -250,6 +250,26 @@ export function adbArguments(value, fileCount = 0) {
 }
 
 /**
+ * The 504 message for a timed-out adb call. `seconds` is the limit the agent asked for
+ * (timeout_s, default 30), not the runner's internal grace period on top of it.
+ * @param {number} seconds @param {string[]} [args] @returns {string}
+ */
+export function adbTimeoutMessage(seconds, args = []) {
+  const long = ["install", "install-multiple", "bugreport"].includes(args[0] ?? "");
+  const max = long ? ADB_TIMEOUT_LONG_MAX_S : ADB_TIMEOUT_MAX_S;
+  const input = args[0] === "text" || (args[0] === "shell" && (args[1] === "input" || /^input\b/.test(args[1] ?? "")));
+  if (input) {
+    return `adb timed out after ${seconds} s (your timeout_s limit; max ${max} for this command). `
+      + "The input may have run. Take a screenshot first and send it again only if the change is not there.";
+  }
+  return `adb timed out after ${seconds} s (your timeout_s limit; max ${max} for this command). `
+    + "The command was stopped and may be half-done; files it was writing may be incomplete. "
+    + "Check the phone before retrying. For a longer command, raise timeout_s up to the max, or run it "
+    + "in the background: [\"shell\", \"nohup sh -c '<command>' > /data/local/tmp/out.txt 2>&1 &\"], "
+    + "then read /data/local/tmp/out.txt.";
+}
+
+/**
  * @param {unknown} value
  * @param {string[]} [args]
  * @returns {number}
