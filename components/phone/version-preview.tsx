@@ -1,9 +1,9 @@
 import { ANDROID_VERSIONS } from "@/lib/shared/phone-images";
 import p from "./device-preview.module.css";
 
-type Support = "yes" | "part" | "no";
+export type Support = "yes" | "part" | "no";
 /** What differs between the images. Keep in step with "Android version" in content/skills/emuly-playbook/SKILL.md. */
-const FACTS: Record<number, { year: number; arm: Support; talkback: Support }> = {
+export const FACTS: Record<number, { year: number; arm: Support; talkback: Support }> = {
   16: { year: 2025, arm: "yes", talkback: "yes" },
   15: { year: 2024, arm: "yes", talkback: "part" },
   14: { year: 2023, arm: "yes", talkback: "yes" },
@@ -11,7 +11,7 @@ const FACTS: Record<number, { year: number; arm: Support; talkback: Support }> =
   12: { year: 2021, arm: "yes", talkback: "no" },
   11: { year: 2020, arm: "yes", talkback: "no" },
 };
-const MARKS: Record<Support, string> = { yes: "m3 8.5 3.2 3L13 4.5", part: "M3.5 8h9", no: "m4.5 4.5 7 7m0-7-7 7" };
+export const MARKS: Record<Support, string> = { yes: "m3 8.5 3.2 3L13 4.5", part: "M3.5 8h9", no: "m4.5 4.5 7 7m0-7-7 7" };
 
 function Fact({ label, support }: { label: string; support: Support }) {
   return <li data-support={support}>
