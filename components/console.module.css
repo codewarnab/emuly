@@ -628,6 +628,14 @@
 .emptyOr { color: var(--dim); font-size: 13px; }
 .emptyActions > button:last-child, .emptyActions > :last-child button { background: transparent; color: var(--text); border: 1px solid var(--line); }
 .emptyActions > button:last-child:hover, .emptyActions > :last-child button:hover { background: var(--panel2); color: var(--text); }
+/* Phones: two buttons of one width, with the text as a divider between them. */
+@media (max-width: 680px) {
+  .emptyPhones { padding: 40px 20px 24px; }
+  .emptyActions { flex-direction: column; align-items: stretch; gap: 14px; }
+  .emptyActions > button, .emptyActions > :last-child button { justify-content: center; width: 100%; min-height: 48px; }
+  .emptyOr { display: flex; align-items: center; gap: 12px; }
+  .emptyOr::before, .emptyOr::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+}
 /* Info tip */
 .infoTip { position: relative; display: inline-flex; vertical-align: middle; margin-left: 4px; }
 .infoTip > button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--dim); cursor: help; }
