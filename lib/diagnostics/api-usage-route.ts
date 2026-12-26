@@ -53,6 +53,10 @@ export function withApiUsage<C>(route: (request: Request, context: C) => Respons
         const read = response.clone().json().then((body: { error?: unknown; errorCode?: unknown; reason?: unknown }) => {
           const reason = `ui_unavailable_${String(body?.reason)}`;
           if (body?.error === "ui_unavailable" && (apiPatterns as readonly string[]).includes(reason)) usage.pattern(reason as ApiPattern);
+          const screenshotReason = `screenshot_failed_${String(body?.reason)}`;
+          if (/^\/v1\/phones\/[^/]+\/screenshot\/?$/.test(pathname) && (apiPatterns as readonly string[]).includes(screenshotReason)) {
+            usage.pattern(screenshotReason as ApiPattern);
+          }
           return errorOf(body?.errorCode ?? body?.error);
         }, () => "other")
           .then(error => usage.record({ method: request.method, pathname, headers: request.headers, status: response.status, durationMs, error }, caller));
