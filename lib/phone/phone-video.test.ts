@@ -1,7 +1,7 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { issueStreamTicket, takeStreamTicket } from "./phone-stream-ticket.ts";
-import { avcCodec, screenPoint, videoPacket } from "./phone-video.ts";
+import { avcCodec, createPointerTracker, MAX_TOUCH_POINTERS, screenPoint, videoPacket } from "./phone-video.ts";
 import { readFileSync } from "node:fs";
 import { controlMessage, DeviceMessages, liveQualities, SCRCPY_VERSION, ScrcpyPackets } from "../../phone/runner/scrcpy-protocol.mjs";
 
@@ -101,6 +101,55 @@ test("screen coordinates use the displayed image bounds and clamp captured drags
   const rect = { left: 10, top: 20, width: 180, height: 320 };
   assert.deepEqual(screenPoint(100, 180, rect, 720, 1280), { x: 360, y: 640, width: 720, height: 1280 });
   assert.deepEqual(screenPoint(-1, 900, rect, 720, 1280), { x: 0, y: 1279, width: 720, height: 1280 });
+});
+
+test("pointer tracker handles two simultaneous pointers, cancelled drags, ID reuse, ten-pointer limit, scaled margins, and tap fallback", () => {
+  const tracker = createPointerTracker();
+  // Scaled 720x1280 screen displayed at 180x320 with margins (left: 40, top: 60).
+  const bounds = { rect: { left: 40, top: 60, width: 180, height: 320 }, width: 720, height: 1280 };
+
+  // Tap fallback when video is inactive.
+  assert.deepEqual(tracker.down(101, 130, 220, bounds, false), { type: "tap", x: 360, y: 640 });
+  assert.equal(tracker.size(), 0);
+  assert.deepEqual(tracker.tap(130, 220, bounds, false), [{ type: "tap", x: 360, y: 640 }]);
+
+  // Two simultaneous pointers get distinct touch IDs (0 and 1) and clamp outside margins.
+  assert.deepEqual(tracker.down(101, 40, 60, bounds, true), {
+    type: "touch", action: "down", pointer: 0, x: 0, y: 0, width: 720, height: 1280,
+  });
+  assert.deepEqual(tracker.down(102, 130, 220, bounds, true), {
+    type: "touch", action: "down", pointer: 1, x: 360, y: 640, width: 720, height: 1280,
+  });
+  assert.deepEqual(tracker.move(101, 20, 500, bounds), {
+    type: "touch", action: "move", pointer: 0, x: 0, y: 1279, width: 720, height: 1280,
+  });
+
+  // A cancelled drag emits cancel for that pointer and frees its ID for reuse.
+  assert.deepEqual(tracker.cancel(101, 50, 70, bounds), {
+    type: "touch", action: "cancel", pointer: 0, x: 40, y: 40, width: 720, height: 1280,
+  });
+  assert.equal(tracker.move(101, 60, 80, bounds), undefined);
+  assert.deepEqual(tracker.down(103, 130, 220, bounds, true), {
+    type: "touch", action: "down", pointer: 0, x: 360, y: 640, width: 720, height: 1280,
+  });
+
+  // Releasing pointer 102 and filling up to the 10-pointer limit.
+  assert.deepEqual(tracker.up(102, 130, 220, bounds), {
+    type: "touch", action: "up", pointer: 1, x: 360, y: 640, width: 720, height: 1280,
+  });
+  for (let id = 200; id < 200 + MAX_TOUCH_POINTERS - 1; id++) {
+    const down = tracker.down(id, 130, 220, bounds, true);
+    assert.equal(down?.type, "touch");
+  }
+  assert.equal(tracker.size(), MAX_TOUCH_POINTERS);
+  assert.equal(tracker.down(999, 130, 220, bounds, true), undefined);
+  assert.deepEqual(tracker.tap(130, 220, bounds, true), []);
+
+  // cancelAll cancels every active pointer and clears the tracker.
+  const cancelled = tracker.cancelAll(720, 1280);
+  assert.equal(cancelled.length, MAX_TOUCH_POINTERS);
+  assert.ok(cancelled.every(m => m.action === "cancel" && m.width === 720 && m.height === 1280));
+  assert.equal(tracker.size(), 0);
 });
 
 test("live viewers cannot ask for the native quality", () => {

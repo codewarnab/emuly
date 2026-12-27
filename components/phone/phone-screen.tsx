@@ -6,7 +6,7 @@ import { AgentOverlay } from "@/components/phone/agent-overlay";
 import { ScreenElements } from "@/components/phone/screen-elements";
 import { pngConnection } from "@/components/phone/png-connection";
 import { MAX_TEXT, textToSend } from "@/components/phone/phone-text-input";
-import { screenPoint, phoneKeys } from "@/lib/phone/phone-video";
+import { createPointerTracker, phoneKeys, screenPoint, type ScreenBounds } from "@/lib/phone/phone-video";
 import { copyText, useToast } from "@/components/ui/ui-provider";
 import { Button } from "@/components/ui/button";
 import s from "@/components/phone/phone-screen.module.css";
@@ -76,7 +76,7 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
   const router = useRouter();
   const stage = useRef<HTMLDivElement>(null);
   const pressed = useRef(new Set<string>());
-  const pointers = useRef(new Map<number, number>());
+  const pointers = useRef(createPointerTracker());
   const activeVideo = useRef(false);
   activeVideo.current = video.active;
   const image = useRef<HTMLImageElement>(null);
@@ -203,26 +203,25 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
     } catch { setError("Phone input failed. Try again."); }
     finally { inputBusy.current = false; setInputPending(false); }
   }
-  function position(event: { clientX: number; clientY: number }) {
+  function screenBounds(): ScreenBounds | undefined {
     const element = showCanvas ? canvas.current : image.current;
-    if (!element) return;
+    if (!element) return undefined;
     const width = showCanvas ? canvas.current!.width : image.current!.naturalWidth;
     const height = showCanvas ? canvas.current!.height : image.current!.naturalHeight;
-    return screenPoint(event.clientX, event.clientY, element.getBoundingClientRect(), width, height);
+    return { rect: element.getBoundingClientRect(), width, height };
   }
   /** Taps a point given as a part (0 to 1) of the screen. For a screen element used without a pointer. */
   function tapAt(x: number, y: number) {
-    const rect = (showCanvas ? canvas.current : image.current)?.getBoundingClientRect();
-    if (!rect || !fresh) return;
-    const event = { clientX: rect.left + x * rect.width, clientY: rect.top + y * rect.height }, point = position(event);
-    if (!point) return;
+    const bounds = screenBounds();
+    if (!bounds || !fresh) return;
+    const event = { clientX: bounds.rect.left + x * bounds.rect.width, clientY: bounds.rect.top + y * bounds.rect.height };
+    const messages = pointers.current.tap(event.clientX, event.clientY, bounds, video.active);
+    if (messages.length === 0) return;
     ripple(event);
-    if (!video.active) { void input({ type: "tap", x: point.x, y: point.y }); return; }
-    const used = new Set(pointers.current.values());
-    const pointer = Array.from({ length: 10 }, (_, i) => i).find(i => !used.has(i));
-    if (pointer === undefined) return;
-    video.send({ type: "touch", action: "down", pointer, ...point });
-    video.send({ type: "touch", action: "up", pointer, ...point });
+    for (const message of messages) {
+      if (message.type === "tap") void input(message);
+      else video.send(message);
+    }
   }
   // Mouse hover, as scrcpy's own window sends it: Android then shows hover states, such as app
   // icons that grow under the mouse. At most one hover for each animation frame (about 60 a second).
@@ -263,7 +262,7 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
   // uneven (a trackpad sends many small events at irregular times). Now the page adds the wheel
   // movement up and sends a part of what is left once each animation frame, so the list glides and
   // slows down, like a finger scroll.
-  const wheelLeft = useRef({ dx: 0, dy: 0, point: undefined as ReturnType<typeof position>, frame: 0 });
+  const wheelLeft = useRef({ dx: 0, dy: 0, point: undefined as ReturnType<typeof screenPoint> | undefined, frame: 0 });
   function wheelStep() {
     const left = wheelLeft.current;
     left.frame = 0;
@@ -276,8 +275,9 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
     if (left.dx || left.dy) left.frame = requestAnimationFrame(wheelStep);
   }
   wheel.current = event => {
-    const point = position(event);
-    if (!point || !video.active) return;
+    const bounds = screenBounds();
+    if (!bounds || !video.active) return;
+    const point = screenPoint(event.clientX, event.clientY, bounds.rect, bounds.width, bounds.height);
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 3 : event.deltaMode === 2 ? 1 / 16 : 100;
     const left = wheelLeft.current;
@@ -385,30 +385,30 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
       onPointerDown={event => {
         if (event.pointerType === "touch") event.currentTarget.focus();
         else textInput.current?.focus({ preventScroll: true });
-        const point = position(event);
-        if (!point || !fresh) return;
+        const bounds = screenBounds();
+        if (!bounds || !fresh) return;
         ripple(event);
-        if (!video.active) { void input({ type: "tap", x: point.x, y: point.y }); return; }
-        if (pointers.current.size >= 10) return;
-        const used = new Set(pointers.current.values());
-        const pointer = Array.from({ length: 10 }, (_, i) => i).find(i => !used.has(i))!;
-        pointers.current.set(event.pointerId, pointer);
+        const message = pointers.current.down(event.pointerId, event.clientX, event.clientY, bounds, video.active);
+        if (!message) return;
+        if (message.type === "tap") { void input(message); return; }
         event.currentTarget.setPointerCapture(event.pointerId);
-        event.preventDefault(); video.send({ type: "touch", action: "down", pointer, ...point });
+        event.preventDefault();
+        video.send(message);
       }} onPointerMove={event => {
-        const pointer = pointers.current.get(event.pointerId), point = position(event);
-        if (pointer !== undefined && point) video.send({ type: "touch", action: "move", pointer, ...point });
-        else if (point && event.pointerType === "mouse" && event.buttons === 0) hover(point);
+        const bounds = screenBounds();
+        const message = pointers.current.move(event.pointerId, event.clientX, event.clientY, bounds);
+        if (message) video.send(message);
+        else if (bounds && event.pointerType === "mouse" && event.buttons === 0) {
+          hover(screenPoint(event.clientX, event.clientY, bounds.rect, bounds.width, bounds.height));
+        }
       }} onPointerLeave={event => {
         if (event.pointerType === "mouse") hoverExit();
       }} onPointerUp={event => {
-        const pointer = pointers.current.get(event.pointerId), point = position(event);
-        if (pointer !== undefined && point) video.send({ type: "touch", action: "up", pointer, ...point });
-        pointers.current.delete(event.pointerId);
+        const message = pointers.current.up(event.pointerId, event.clientX, event.clientY, screenBounds());
+        if (message) video.send(message);
       }} onPointerCancel={event => {
-        const pointer = pointers.current.get(event.pointerId), point = position(event);
-        if (pointer !== undefined && point) video.send({ type: "touch", action: "cancel", pointer, ...point });
-        pointers.current.delete(event.pointerId);
+        const message = pointers.current.cancel(event.pointerId, event.clientX, event.clientY, screenBounds());
+        if (message) video.send(message);
       }} onKeyDown={event => {
         if (!video.active || event.nativeEvent.isComposing || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v")) return;
         const meta = (event.shiftKey ? 1 : 0) | (event.altKey ? 2 : 0) | (event.ctrlKey ? 4096 : 0) | (event.metaKey ? 65536 : 0);
@@ -437,9 +437,9 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
         if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
         for (const key of pressed.current) video.send({ type: "key", key, action: "up" });
         pressed.current.clear();
-        for (const pointer of pointers.current.values()) video.send({ type: "touch", action: "cancel", pointer, x: 0, y: 0,
-          width: canvas.current?.width ?? 1, height: canvas.current?.height ?? 1 });
-        pointers.current.clear();
+        for (const message of pointers.current.cancelAll(canvas.current?.width ?? 1, canvas.current?.height ?? 1)) {
+          video.send(message);
+        }
       }}>
       <textarea ref={textInput} className={s.textInput} aria-hidden="true" tabIndex={-1} autoComplete="off"
         autoCorrect="off" autoCapitalize="off" spellCheck={false} />
