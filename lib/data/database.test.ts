@@ -168,3 +168,54 @@ test("migrations preserve v1 phones, credentials, sessions and history; defaults
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("older phone record keeps preset, Google Play choice, and saved settings across migration and restart", () => {
+  const directory = mkdtempSync(join(tmpdir(), "emuly-phone-compat-"));
+  const filename = join(directory, "compat.db");
+  let database = new DatabaseSync(filename);
+  try {
+    // Load schema at v50 (after device_preset and play_store columns were added, before newer columns).
+    const v50 = 50;
+    for (const migration of MIGRATIONS.slice(0, v50)) database.exec(migration);
+    database.exec(`PRAGMA user_version = ${v50}`);
+    database.prepare(`INSERT INTO users (id, github_id, login, token_cipher, token_scopes, created_at, last_seen_at)
+      VALUES (1, 101, 'compat-user', ?, 'codespace', '2026-11-01', '2026-11-01')`).run(Buffer.from("sealed-token"));
+    database.prepare(`INSERT INTO user_settings (user_id, default_idle_min, auto_keep, auto_stop_before_empty)
+      VALUES (1, 45, 1, 1)`).run();
+    database.prepare(`INSERT INTO phones (id, user_id, codespace_name, codespace_id, repo_full_name, machine, state,
+      created_at, idle_timeout_min, device_preset, play_store)
+      VALUES ('phone-legacy-1', 1, 'cs-legacy-1', '999', 'fixture/play', 'standardLinux32gb', 'stopped',
+      '2026-11-10', 120, 'pixel_9', 1)`).run();
+    database.close();
+
+    // Migrate to latest schema, then simulate a process restart by reopening read/write-gated.
+    database = openDatabase(filename);
+    assert.equal(database.prepare("PRAGMA user_version").get()?.user_version, MIGRATIONS.length);
+    database.close();
+    database = openDatabase(filename, false);
+
+    const phoneRow = database.prepare(
+      "SELECT id, state, idle_timeout_min, device_preset, play_store FROM phones WHERE id = 'phone-legacy-1'"
+    ).get() as Record<string, unknown>;
+    assert.deepEqual({ ...phoneRow }, {
+      id: "phone-legacy-1",
+      state: "stopped",
+      idle_timeout_min: 120,
+      device_preset: "pixel_9",
+      play_store: 1,
+    });
+
+    const settingsRow = database.prepare(
+      "SELECT user_id, default_idle_min, auto_keep, auto_stop_before_empty FROM user_settings WHERE user_id = 1"
+    ).get() as Record<string, unknown>;
+    assert.deepEqual({ ...settingsRow }, {
+      user_id: 1,
+      default_idle_min: 45,
+      auto_keep: 1,
+      auto_stop_before_empty: 1,
+    });
+  } finally {
+    database.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

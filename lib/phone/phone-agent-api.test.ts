@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createPhoneAgentApi, waitResult } from "./phone-agent-api.ts";
+import { createPhoneApi } from "./phone-api.ts";
 import { PhoneInputError } from "./phone-mutations.ts";
 import { RunnerTimeoutError } from "./runner-errors.ts";
 import { AGENT_DEVICE_UNAVAILABLE } from "./agent-device.ts";
@@ -805,4 +806,92 @@ test("recording errors distinguish stale IDs, old runners and retryable pinned r
   const value = await frame.json();
   assert.equal(value.retryable, true);
   assert.equal(value.next_request.path, path + "frame?id=" + id + "&event=1");
+});
+
+// Compatibility fixture: CLI create request captured from bin/emuly.mjs at commit afa673b when optional fields are omitted.
+test("older CLI create request omitting newer options uses documented defaults and rejects invalid inputs", async () => {
+  const createdCalls: { userId: number; options: Record<string, unknown> }[] = [];
+  const phoneApi = createPhoneApi({
+    user: async () => ({ id: 7, login: "octocat", authKind: "agent" }),
+    service: {
+      create: async (userId, options) => {
+        createdCalls.push({ userId, options: { ...options } });
+        return "phone-compat-1";
+      },
+      keep: async (_userId, id) => id,
+    },
+    template: playStore => ({ repository: playStore ? "org/play" : "org/base", repositoryId: playStore ? 2 : 1 }),
+    usage: async () => ({ allowance_core_hours: 120, used_core_hours: 0, running: [], hours_left_at_current_rate: null, month: "2026-12", estimated: true }),
+    defaults: async () => ({ default_machine: null, default_idle_min: 30 }),
+    baseUrl: () => "https://emuly.test",
+  });
+
+  // 1. Minimal request ({}) from an older CLI omitting idle_timeout_min, device_preset, and play_store.
+  const minimalRes = await phoneApi.create(post("/v1/phones", {}));
+  assert.equal(minimalRes.status, 201);
+  const minimalBody = await minimalRes.json();
+  assert.equal(minimalBody.id, "phone-compat-1");
+  assert.equal(minimalBody.status, "starting");
+  assert.equal(minimalBody.wait, "/v1/phones/phone-compat-1?wait_for=ready&timeout_s=60");
+  assert.equal(createdCalls[0].userId, 7);
+  assert.equal(createdCalls[0].options.idleTimeoutMin, 30);
+  assert.equal(createdCalls[0].options.devicePreset, "generic");
+  assert.equal(createdCalls[0].options.playStore, false);
+
+  // 2. Request specifying only idle_timeout_min (omitting device_preset and play_store).
+  const idleOnlyRes = await phoneApi.create(post("/v1/phones", { idle_timeout_min: 60 }));
+  assert.equal(idleOnlyRes.status, 201);
+  assert.equal(createdCalls[1].options.idleTimeoutMin, 60);
+  assert.equal(createdCalls[1].options.devicePreset, "generic");
+  assert.equal(createdCalls[1].options.playStore, false);
+
+  // 3. Invalid inputs remain rejected.
+  for (const badBody of [
+    { idle_timeout_min: 1 },
+    { device_preset: "unknown_preset" },
+    { play_store: "yes" },
+    { location: "us-east" },
+  ]) {
+    const badRes = await phoneApi.create(post("/v1/phones", badBody));
+    assert.equal(badRes.status, 400);
+    assert.equal((await badRes.json()).error, "invalid_input");
+  }
+});
+
+test("older client can read status and wait for readiness when phone records include extra fields", async () => {
+  const extendedPhone = {
+    ...stored,
+    device_preset: "pixel_9",
+    play_store: 1,
+    writable_system: 1,
+    boot_note: "restarted",
+    disk_free_mb: 2048,
+    disk_total_mb: 8192,
+    disk_checked_at: new Date().toISOString(),
+  };
+  const { api } = fixture({
+    phone: async (_userId, id) => (id === stored.id ? extendedPhone : undefined),
+  });
+
+  const readRes = await api.read(get(`/v1/phones/${stored.id}`), stored.id);
+  assert.equal(readRes.status, 200);
+  const readBody = await readRes.json();
+  assert.equal(readBody.id, stored.id);
+  assert.equal(readBody.name, stored.name);
+  assert.equal(readBody.state, "running");
+  assert.equal(readBody.android_state, "ready");
+  assert.equal(readBody.idle_timeout_min, 240);
+  assert.equal(readBody.device_preset, "pixel_9");
+  assert.equal(readBody.play_store, true);
+  assert.equal(readBody.browser_url, `https://emuly.test/app/phones/${stored.id}`);
+  assert.equal(readBody.writable_system, true);
+
+  const waitRes = await api.read(get(`/v1/phones/${stored.id}?wait_for=ready&timeout_s=5`), stored.id);
+  assert.equal(waitRes.status, 200);
+  const waitBody = await waitRes.json();
+  assert.equal(waitBody.done, true);
+  assert.deepEqual(waitBody.wait, { for: "ready", done: true, failed: false, timed_out: false });
+
+  assert.equal((await api.read(get(`/v1/phones/${stored.id}?wait_for=invalid`), stored.id)).status, 400);
+  assert.equal((await api.read(get(`/v1/phones/${stored.id}?wait_for=ready&timeout_s=0`), stored.id)).status, 400);
 });
