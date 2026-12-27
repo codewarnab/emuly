@@ -257,16 +257,19 @@ export function adbArguments(value, fileCount = 0) {
 export function adbTimeoutMessage(seconds, args = []) {
   const long = ["install", "install-multiple", "bugreport"].includes(args[0] ?? "");
   const max = long ? ADB_TIMEOUT_LONG_MAX_S : ADB_TIMEOUT_MAX_S;
-  const input = args[0] === "text" || (args[0] === "shell" && (args[1] === "input" || /^input\b/.test(args[1] ?? "")));
+  const shellLine = args[0] === "shell" ? args.slice(1).join(" ") : "";
+  const input = args[0] === "text" || /(^|[;&|]\s*)input\b/.test(shellLine);
   if (input) {
     return `adb timed out after ${seconds} s (your timeout_s limit; max ${max} for this command). `
       + "The input may have run. Take a screenshot first and send it again only if the change is not there.";
   }
+  const background = args[0] === "shell"
+    ? " For a longer shell command, raise timeout_s up to the max, or run it in the background: "
+      + "[\"shell\", \"nohup sh -c '<command>' > /data/local/tmp/out.txt 2>&1 &\"], then read /data/local/tmp/out.txt."
+    : " Raise timeout_s up to the max for a new attempt.";
   return `adb timed out after ${seconds} s (your timeout_s limit; max ${max} for this command). `
-    + "The command was stopped and may be half-done; files it was writing may be incomplete. "
-    + "Check the phone before retrying. For a longer command, raise timeout_s up to the max, or run it "
-    + "in the background: [\"shell\", \"nohup sh -c '<command>' > /data/local/tmp/out.txt 2>&1 &\"], "
-    + "then read /data/local/tmp/out.txt.";
+    + "The runner stopped waiting; the work may be half-done and files it was writing may be incomplete. "
+    + "Check the phone for unfinished work before starting a new attempt." + background;
 }
 
 /**

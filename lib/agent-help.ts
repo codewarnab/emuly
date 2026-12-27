@@ -126,6 +126,14 @@ const INDEX_CODES = new Set(["invalid_input", "method_not_allowed"]);
 
 /** A lost adb reply: the command may have run. A plain retry could tap or type twice. */
 function ranUnknown(out: Record<string, unknown>, id: string, code: string, headers: Headers) {
+  // A shell timeout (message has no screenshot advice): repeating, even keyed, replays the cached
+  // 504 and never runs with a larger timeout_s. Check unfinished work, then a new attempt/new key.
+  if (code === "adb_timeout" && typeof out.message === "string" && out.message.includes("unfinished work")) {
+    out.hint ??= "Check the phone for unfinished work before starting a new attempt. Do not repeat this request with the same Idempotency-Key: it replays this timeout. A new attempt needs a new key, and can raise timeout_s or run in the background as the message says.";
+    out.if_fix_fails ??= { send_again: true, new_idempotency_key: true };
+    out.max_retries ??= 1;
+    return;
+  }
   if (IDEMPOTENCY_KEY.test(headers.get("idempotency-key") ?? "")) {
     // The runner keeps the first result per key for 10 minutes, so the same key does not run it again.
     out.fix ??= { same_request: true, same_idempotency_key: true };

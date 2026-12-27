@@ -166,8 +166,8 @@ test("adb timeout message names the asked limit and what to do next", () => {
   const shell = adbTimeoutMessage(30, ["shell", "sleep 60"]);
   assert.match(shell, /timed out after 30 s \(your timeout_s limit; max 120/);
   assert.doesNotMatch(shell, /32 s/);
-  assert.match(shell, /stopped and may be half-done; files it was writing may be incomplete/);
-  assert.match(shell, /Check the phone before retrying/);
+  assert.match(shell, /runner stopped waiting; the work may be half-done and files it was writing may be incomplete/);
+  assert.match(shell, /Check the phone for unfinished work/);
   assert.match(shell, /nohup sh -c '<command>' > \/data\/local\/tmp\/out\.txt 2>&1 &/);
   assert.match(shell, /read \/data\/local\/tmp\/out\.txt/);
 
@@ -177,6 +177,9 @@ test("adb timeout message names the asked limit and what to do next", () => {
   assert.doesNotMatch(input, /nohup/);
   assert.match(adbTimeoutMessage(30, ["shell", "input tap 1 2"]), /screenshot first/);
 
+  assert.match(adbTimeoutMessage(30, ["shell", "sleep 10 && input tap 1 2"]), /screenshot first/);
+  assert.doesNotMatch(adbTimeoutMessage(30, ["shell", "sleep 10 && input tap 1 2"]), /nohup/);
+  assert.doesNotMatch(adbTimeoutMessage(300, ["install", "-r", "@file0"]), /nohup/);
   assert.match(adbTimeoutMessage(300, ["install", "-r", "@file0"]), /max 300/);
   assert.match(adbTimeoutMessage(30, ["bugreport"]), /max 300/);
 });

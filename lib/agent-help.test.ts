@@ -99,6 +99,14 @@ test("a lost adb reply (ran unknown) never gets a plain retry", () => {
     assert.equal(keyed.max_retries, 2);
     assert.ok(!JSON.stringify(keyed).includes("tap-1"), "the key is never echoed");
   }
+  // Shell timeout: no screenshot fix, no same-key repeat (that replays the cached 504).
+  for (const headers of [curl, { ...curl, "idempotency-key": "shell-1" }]) {
+    const shell = addAgentHelp({ error: "adb_timeout", message: "adb timed out after 30 s. Check the phone for unfinished work.", ran: "unknown" }, ctx(504, "/v1/phones/p-1/adb", headers));
+    assert.equal(shell.fix, undefined);
+    assert.deepEqual(shell.if_fix_fails, { send_again: true, new_idempotency_key: true });
+    assert.match(String(shell.hint), /unfinished work/);
+    assert.match(String(shell.hint), /replays this timeout/);
+  }
   const notRun = addAgentHelp({ error: "request_failed", message: "x", ran: false }, ctx(502, "/v1/phones/p-1/adb", curl));
   assert.equal(notRun.retry_after, 3);
   assert.equal(notRun.max_retries, 1);

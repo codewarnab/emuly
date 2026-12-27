@@ -24,7 +24,7 @@ screen first (`fix`). Send the command again only if the change is not there, wi
 
 ## adb_timeout
 The adb command took longer than `timeout_s` (the message names that limit and the max for the command:
-120, or 300 for `install`, `install-multiple` and `bugreport`). It was stopped and may be half-done;
+120, or 300 for `install`, `install-multiple` and `bugreport`). The runner stopped waiting; work may be half-done and
 files it was writing may be incomplete (`ran: "unknown"`). Check the phone before retrying, and follow
 `fix`. For a slow shell command, send a larger `timeout_s` up to the max, or run it in the background:
 `["shell", "nohup sh -c '<command>' > /data/local/tmp/out.txt 2>&1 &"]`, then read
