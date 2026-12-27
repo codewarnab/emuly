@@ -355,6 +355,9 @@ The install stopped while it ran. It may or may not be installed. List apps befo
 ## unsupported_abi
 The APK does not support this phone's processor. Use a universal APK.
 
+## unsupported_action
+This phone does not support the requested action. Updating the runner will not add it; use the suggested alternative in the message if one is available.
+
 ## unsupported_sdk
 The APK needs another Android version. Use an APK for this phone's Android version.
 

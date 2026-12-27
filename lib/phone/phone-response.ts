@@ -99,6 +99,50 @@ export function runnerUpdateMessage(id: string, what: string): string {
   return `${what} needs a newer phone runner. POST /v1/phones/${id}/apps/update and repeat it until it returns {"status":"ready"}, then retry. If it fails, stop and start the phone.`;
 }
 
+export type AppsActionUnavailableReason = "unsupported" | "runner_update_required" | "unavailable" | "forbidden";
+
+export type AppsActionErrorInput = {
+  phoneId: string;
+  action: string;
+  reason: AppsActionUnavailableReason;
+  /** Plain-language alternative, supplied only when the caller is allowed to use it. */
+  alternative?: string;
+};
+
+export type FormattedPhoneError = {
+  status: number;
+  body: { error: string; message: string };
+};
+
+/**
+ * Formats an Apps unavailability error from a feature check without running permission or capability lookups.
+ * Keeps unsupported actions, outdated runners, temporary outages, and permission denials distinct.
+ */
+export function formatAppsActionError({ phoneId, action, reason, alternative }: AppsActionErrorInput): FormattedPhoneError {
+  if (reason === "runner_update_required") {
+    return { status: 503, body: { error: "runner_update_required", message: runnerUpdateMessage(phoneId, action) } };
+  }
+  if (reason === "unavailable") {
+    return { status: 503, body: { error: "unavailable", message: `${action} is temporarily unavailable on this phone. Try again shortly.` } };
+  }
+  if (reason === "forbidden") {
+    return { status: 403, body: { error: "forbidden", message: `${action} is not allowed for this caller.` } };
+  }
+  const suggestion = alternative?.trim();
+  return {
+    status: 422,
+    body: {
+      error: "unsupported_action",
+      message: suggestion ? `${action} is not supported on this phone. ${suggestion}` : `${action} is not supported on this phone.`,
+    },
+  };
+}
+
+export function formatAppsActionResponse(input: AppsActionErrorInput): Response {
+  const { status, body } = formatAppsActionError(input);
+  return Response.json(body, { status });
+}
+
 export function parseRunnerUpdate(value: unknown): { status: "ready" | "working" } {
   const result = object(value);
   requireField(result.status === "ready" || result.status === "working");

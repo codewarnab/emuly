@@ -17,7 +17,7 @@ export const ERROR_CODES = [
   "timeline_unavailable", "event_out_of_range", "frame_out_of_range", "frame_busy", "frame_timeout", "frame_unavailable", "redirect_limit", "relay_quota_exceeded", "request_failed",
   "runner_update_required", "signature_mismatch", "slow_down", "split_apk", "staging_full", "storage_full", "talkback_failed", "talkback_off", "timeout",
   "too_large", "too_many_notes", "tools_unavailable", "transfer_timeout", "ui_failed", "ui_unavailable", "unauthorized",
-  "unavailable", "uncertain_outcome", "unsupported_abi", "unsupported_sdk", "upload_failed", "upload_too_large",
+  "unavailable", "uncertain_outcome", "unsupported_abi", "unsupported_action", "unsupported_sdk", "upload_failed", "upload_too_large",
   "verification_failed", "version_downgrade", "web_page",
 ] as const;
 
