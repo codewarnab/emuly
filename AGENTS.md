@@ -74,6 +74,7 @@ Run one test file: `node --expose-gc --conditions=react-server --test --experime
 - Files that `node --test` loads must use relative imports with `.ts` extensions. The `@/` alias works only in Next.
 - **Runner:** when you change `phone/runner/`, raise `RUNNER_VERSION` in `phone/runner/contracts.mjs` (the server and the runner both read it there). For a scrcpy upgrade, change `SCRCPY_VERSION` in `phone/runner/scrcpy-protocol.mjs` and the release and SHA in `phone/scripts/setup.sh`. After a change in `phone/ui-reader/UiReader.java`, run `phone/ui-reader/build.sh` (Linux, with `javac` and the Android SDK).
 - **Skill:** when you change `content/skills/` or `content/agent/`, raise `AGENT_RUNBOOK_VERSION` in `lib/agent-runbook.ts`.
+- **Three-surface sync:** when a `/v1` or CLI feature ships, update all three surfaces together: `lib/v1-api-spec.ts` (API spec and examples), `bin/emuly.mjs` (CLI flags and help), and `content/skills/emuly-playbook/` (agent instructions, plus the `AGENT_RUNBOOK_VERSION` bump in `lib/agent-runbook.ts`).
 - Never log tokens, secrets, OAuth codes or user IPs. Encrypt new secret columns with `seal` from `lib/auth/crypto.ts` and add them to `lib/auth/reencrypt.ts`.
 - Ask GitHub for no OAuth scope beyond `codespace`.
 - **PR images and videos:** put them only in the `pr-assets` branch, in a folder `pr<number>/` (for example `pr66/demo.gif`). Never make a new branch for assets. Never commit them to `dev` or `main`. Link them as `https://raw.githubusercontent.com/codewarnab/emuly/pr-assets/pr<number>/<file>`.

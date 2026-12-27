@@ -16,8 +16,9 @@ Use the first rule that fits:
    until Android is ready (see below).
 3. **No phone exists.** Create one with `POST /v1/phones` and body `{"idle_timeout_min":30}`
    (or `240` for a long task), then wait until Android is ready (see below). The body takes only
-   `idle_timeout_min`, `device_preset` and `play_store`. Any other key, such as `location`, gets **400**
-   `invalid_input` with that `field`. Emuly picks the region from your IP address.
+   `idle_timeout_min`, `device_preset` and `play_store` (in the CLI: `emuly create --idle <minutes> --preset <id> --play-store`).
+   Any other key, such as `location`, gets **400** `invalid_input` with that `field`. Emuly picks the region from your IP address.
+   To check which actions a phone supports once the `details` field ships, read `GET /v1/phones/<id>` and inspect `details` instead of assuming unshipped commands.
 
 A create returns **201** with the `id`, a `wait` path and `open_phone`. A start returns **202** with `status: "starting"`, a `wait` path and `open_phone`. If the phone is already
 ready, it returns **200** with `status: "ready"`, and nothing changes. Call

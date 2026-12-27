@@ -148,3 +148,35 @@ test("the CLI's copies of server values stay equal", async () => {
   const usage = cli.match(/Usage: emuly talkback <phone> ([\w|]+)/)![1].split("|");
   assert.deepEqual(usage, [...TALKBACK_ACTIONS]);
 });
+
+test("phone create options and examples stay in sync across API spec, CLI, and playbook", () => {
+  const create = findRoute("POST /v1/phones")!;
+  const bodyFields = new Set(create.body!.map(f => f.name));
+  assert.deepEqual([...bodyFields].sort(), ["device_preset", "idle_timeout_min", "play_store"]);
+
+  const cli = readFileSync("bin/emuly.mjs", "utf8");
+  const usageLine = cli.match(/Usage: emuly create ([^\n"]+)/)?.[1] ?? "";
+  for (const flag of ["--play-store", "--preset", "--idle"]) {
+    assert.ok(usageLine.includes(flag), `CLI create usage includes ${flag}`);
+  }
+  const createFn = cli.slice(cli.indexOf("async function create("), cli.indexOf("async function cert("));
+  for (const field of bodyFields) {
+    assert.ok(createFn.includes(`body.${field}`), `CLI create sets body.${field}`);
+  }
+
+  const phonesDoc = readFileSync(join(SKILL, "references/tasks/phones.md"), "utf8");
+  for (const field of bodyFields) {
+    assert.ok(phonesDoc.includes(`\`${field}\``), `phones.md documents ${field}`);
+  }
+  const docExampleMatch = phonesDoc.match(/POST \/v1\/phones` and body `(\{[^`]+\})`/);
+  assert.ok(docExampleMatch, "phones.md includes a JSON body example for POST /v1/phones");
+  const docExample = JSON.parse(docExampleMatch![1]) as Record<string, unknown>;
+  for (const key of Object.keys(docExample)) {
+    assert.ok(bodyFields.has(key), `phones.md example field ${key} exists on POST /v1/phones`);
+  }
+
+  for (const routeKeyName of ["GET /v1/phones", "GET /v1/phones/{id}"]) {
+    const replyText = JSON.stringify(findRoute(routeKeyName)!.reply);
+    assert.ok(replyText.includes("android_state"), `${routeKeyName} reply uses android_state`);
+  }
+});

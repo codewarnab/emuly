@@ -1780,8 +1780,9 @@ const usage = `Usage: emuly <command>
           One TalkBack step: on, next, previous, activate, scroll_forward, back, focus x y,
           off, status and more. Prints JSON with what TalkBack said.
   create  emuly create [--play-store] [--preset <id>] [--idle <minutes>]
-          Make a new phone (a new codespace; it uses core-hours). --play-store adds Google Play
-          and has no root. Prints the new phone id as JSON. Then wait: emuly api "GET /v1/phones/{id}"
+          Make a new phone (a new codespace; it uses core-hours). Maps to POST /v1/phones
+          (play_store, device_preset, idle_timeout_min). --play-store adds Google Play
+          and has no root. Prints the new phone id as JSON. Then wait: emuly api "GET /v1/phones/{id}?wait_for=ready"
   system  emuly system <phone> [status] | writable on|off
           Boot Android with a writable /system, or back to read-only. Each change
           restarts Android. While on, every phone read shows warnings.
