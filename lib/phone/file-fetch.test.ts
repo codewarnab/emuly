@@ -37,15 +37,16 @@ test("Phone paths: shared storage or /data/local/tmp, plain characters, a file n
   assert.equal(fetchDest("/data/local/tmp/x.bin"), "/data/local/tmp/x.bin");
 });
 
-type Options = { files?: Set<string>; body?: Buffer; downloadError?: Error; pushError?: Error; ready?: boolean };
+type Options = { files?: Set<string>; body?: Buffer; downloadError?: Error; pushError?: Error; ready?: boolean; existsError?: Error };
 async function setup(options: Options = {}) {
   const root = await mkdtemp(join(tmpdir(), "emuly-fetch-test-"));
   const files = options.files ?? new Set<string>();
   const pushed: { dest: string; bytes: Buffer }[] = [];
   const logs: string[] = [];
   const body = options.body ?? Buffer.from("hello phone");
-  const fetches = await createFileFetches({ root, booted: async () => options.ready ?? true,
-    exists: async dest => files.has(dest),
+  const state: { ready: boolean; existsError: Error | undefined } = { ready: options.ready ?? true, existsError: options.existsError };
+  const fetches = await createFileFetches({ root, booted: async () => state.ready,
+    exists: async dest => { if (state.existsError) throw state.existsError; return files.has(dest); },
     push: async (local, dest) => { if (options.pushError) throw options.pushError; pushed.push({ dest, bytes: await readFile(local) }); files.add(dest); },
     download: (async (_url: string, { write, signal }: { write: (b: Buffer, t: number | null) => Promise<void>; signal: AbortSignal }) => {
       if (options.downloadError) throw options.downloadError;
@@ -54,7 +55,7 @@ async function setup(options: Options = {}) {
       return { url: _url, bytes: body.length, contentType: "application/json" };
     }) as never,
     log: line => logs.push(line) });
-  return { root, fetches, pushed, logs, files, body, done: async () => { await fetches.idle(); await rm(root, { recursive: true, force: true }); } };
+  return { root, fetches, pushed, logs, files, body, state, done: async () => { await fetches.idle(); await rm(root, { recursive: true, force: true }); } };
 }
 const start = (extra: Record<string, unknown> = {}) => ({ key: randomUUID(), url: "https://files.example/data.json?token=SECRET", dest: "/sdcard/Download/data.json", ...extra });
 
@@ -135,6 +136,80 @@ test("Limits: input checks, a phone that is not ready, and 6 starts a minute", a
   const idle = await setup({ ready: false });
   try { await assert.rejects(idle.fetches.create(start()), (error: { code: string }) => error.code === "phone_not_ready"); }
   finally { await idle.done(); }
+});
+
+test("Concurrent creates: one starts, the rest get operation_active", async () => {
+  const t = await setup();
+  try {
+    const results = await Promise.allSettled(Array.from({ length: 10 }, (_, index) =>
+      t.fetches.create(start({ dest: `/sdcard/Download/concurrent-${index}.json` }))));
+    const fulfilled = results.filter(result => result.status === "fulfilled");
+    const rejected = results.filter((result): result is PromiseRejectedResult => result.status === "rejected");
+    assert.equal(fulfilled.length, 1);
+    assert.equal(rejected.length, 9);
+    for (const result of rejected) assert.equal(result.reason.code, "operation_active");
+    await t.fetches.idle();
+  } finally { await t.done(); }
+});
+
+test("Concurrent creates: the same key returns one fetch, another input gets key_conflict", async () => {
+  const t = await setup();
+  try {
+    const input = start();
+    const same = await Promise.all([t.fetches.create(input), t.fetches.create(input)]);
+    assert.equal(same[0].id, same[1].id);
+    await t.fetches.idle();
+    t.files.clear();
+    const other = start({ dest: "/sdcard/Download/key-a.json" });
+    const results = await Promise.allSettled([
+      t.fetches.create(other),
+      t.fetches.create({ ...other, dest: "/sdcard/Download/key-b.json" }),
+    ]);
+    const fulfilled = results.filter(result => result.status === "fulfilled");
+    const rejected = results.filter((result): result is PromiseRejectedResult => result.status === "rejected");
+    assert.equal(fulfilled.length, 1);
+    assert.equal(rejected.length, 1);
+    assert.equal(rejected[0].reason.code, "key_conflict");
+    await t.fetches.idle();
+  } finally { await t.done(); }
+});
+
+test("A failed check frees the place for the next create", async () => {
+  const t = await setup({ files: new Set(["/sdcard/Download/data.json"]) });
+  try {
+    t.state.ready = false;
+    await assert.rejects(t.fetches.create(start()), (error: { code: string }) => error.code === "phone_not_ready");
+    t.state.ready = true;
+    await assert.rejects(t.fetches.create(start()), (error: { code: string }) => error.code === "dest_exists");
+    t.files.clear();
+    const job = await t.fetches.create(start());
+    await t.fetches.idle();
+    assert.equal(t.fetches.status(job.id).stage, "done");
+  } finally { await t.done(); }
+});
+
+test("An exists error frees the place for the next create", async () => {
+  const t = await setup({ existsError: new Error("adb failed") });
+  try {
+    await assert.rejects(t.fetches.create(start()), /adb failed/);
+    t.state.existsError = undefined;
+    const job = await t.fetches.create(start());
+    await t.fetches.idle();
+    assert.equal(t.fetches.status(job.id).stage, "done");
+  } finally { await t.done(); }
+});
+
+test("Concurrent storage_full failures stay storage_full, not operation_active", async () => {
+  const root = await mkdtemp(join(tmpdir(), "emuly-fetch-test-"));
+  const fetches = await createFileFetches({ root, booted: async () => true, exists: async () => false,
+    push: async () => {}, maxBytes: 1024 ** 4, log: () => {} });
+  try {
+    const results = await Promise.allSettled([fetches.create(start()), fetches.create(start())]);
+    for (const result of results) {
+      assert.equal(result.status, "rejected");
+      assert.equal((result as PromiseRejectedResult).reason.code, "storage_full");
+    }
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 test("A runner restart deletes temp files that a killed runner left", async () => {

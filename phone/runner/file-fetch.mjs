@@ -45,6 +45,14 @@ export async function createFileFetches({ root, booted, exists, push, lookup, do
   const records = new Map();
   const jobs = new Map();
   const starts = [];
+  let mutation = Promise.resolve();
+  /** Serializes create() so checks and reservation cannot interleave.
+   * @template T @param {() => Promise<T>} work @returns {Promise<T>} */
+  const locked = work => {
+    const result = mutation.then(work);
+    mutation = result.catch(() => {});
+    return result;
+  };
 
   function view(record) {
     const { id, key: _key, fingerprint: _fingerprint, ...rest } = record;
@@ -112,36 +120,38 @@ export async function createFileFetches({ root, booted, exists, push, lookup, do
   }
 
   return {
-    async create(input) {
-      if (!input || typeof input !== "object") fail(400, "invalid_input", "Send JSON {key, url, dest}.");
-      if (typeof input.key !== "string" || !/^[0-9a-f-]{36}$/.test(input.key)) fail(400, "invalid_input", "key must be a UUID.");
-      const url = httpsUrl(input.url);
-      const dest = fetchDest(input.dest);
-      if (input.sha256 !== undefined && (typeof input.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(input.sha256)))
-        fail(400, "invalid_input", "sha256 must be 64 lowercase hex characters.");
-      if (input.overwrite !== undefined && typeof input.overwrite !== "boolean") fail(400, "invalid_input", "overwrite must be true or false.");
-      const fingerprint = createHash("sha256").update(JSON.stringify([url.href, dest, input.sha256 ?? null, input.overwrite === true])).digest("hex");
-      const previous = [...records.values()].find(item => item.key === input.key);
-      if (previous) {
-        if (previous.fingerprint !== fingerprint) fail(409, "key_conflict", "This key belongs to another fetch. Use a new key.");
-        return view(previous);
-      }
-      if ([...records.values()].some(item => !fetchFinished(item.stage)))
-        fail(409, "operation_active", "Another file fetch is running. Wait for it or cancel it.");
-      while (starts.length && now() - starts[0] > 60_000) starts.shift();
-      if (starts.length >= 6) fail(429, "rate_limit", "Too many file fetches. Try again in a minute.");
-      if (!(await booted())) fail(409, "phone_not_ready", "Android is not ready. Start the phone first.");
-      const disk = await statfs(root);
-      if (disk.bavail * disk.bsize < RESERVE + maxBytes) fail(507, "storage_full", "The codespace does not have enough free disk space.");
-      // Fail fast; the push checks again, because the file can appear while the download runs.
-      if (input.overwrite !== true && await exists(dest)) fail(409, "dest_exists", `${dest} already exists. Send "overwrite": true to replace it.`);
-      starts.push(now());
-      const at = new Date(now()).toISOString();
-      const record = { id: randomUUID(), key: input.key, fingerprint, url_host: url.hostname, dest, stage: "downloading",
-        bytes_received: 0, total_bytes: null, created_at: at, updated_at: at };
-      records.set(record.id, record);
-      launch(record, { url: url.href, sha256: input.sha256, overwrite: input.overwrite === true });
-      return view(record);
+    create(input) {
+      return locked(async () => {
+        if (!input || typeof input !== "object") fail(400, "invalid_input", "Send JSON {key, url, dest}.");
+        if (typeof input.key !== "string" || !/^[0-9a-f-]{36}$/.test(input.key)) fail(400, "invalid_input", "key must be a UUID.");
+        const url = httpsUrl(input.url);
+        const dest = fetchDest(input.dest);
+        if (input.sha256 !== undefined && (typeof input.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(input.sha256)))
+          fail(400, "invalid_input", "sha256 must be 64 lowercase hex characters.");
+        if (input.overwrite !== undefined && typeof input.overwrite !== "boolean") fail(400, "invalid_input", "overwrite must be true or false.");
+        const fingerprint = createHash("sha256").update(JSON.stringify([url.href, dest, input.sha256 ?? null, input.overwrite === true])).digest("hex");
+        const previous = [...records.values()].find(item => item.key === input.key);
+        if (previous) {
+          if (previous.fingerprint !== fingerprint) fail(409, "key_conflict", "This key belongs to another fetch. Use a new key.");
+          return view(previous);
+        }
+        if ([...records.values()].some(item => !fetchFinished(item.stage)))
+          fail(409, "operation_active", "Another file fetch is running. Wait for it or cancel it.");
+        while (starts.length && now() - starts[0] > 60_000) starts.shift();
+        if (starts.length >= 6) fail(429, "rate_limit", "Too many file fetches. Try again in a minute.");
+        if (!(await booted())) fail(409, "phone_not_ready", "Android is not ready. Start the phone first.");
+        const disk = await statfs(root);
+        if (disk.bavail * disk.bsize < RESERVE + maxBytes) fail(507, "storage_full", "The codespace does not have enough free disk space.");
+        // Fail fast; the push checks again, because the file can appear while the download runs.
+        if (input.overwrite !== true && await exists(dest)) fail(409, "dest_exists", `${dest} already exists. Send "overwrite": true to replace it.`);
+        starts.push(now());
+        const at = new Date(now()).toISOString();
+        const record = { id: randomUUID(), key: input.key, fingerprint, url_host: url.hostname, dest, stage: "downloading",
+          bytes_received: 0, total_bytes: null, created_at: at, updated_at: at };
+        records.set(record.id, record);
+        launch(record, { url: url.href, sha256: input.sha256, overwrite: input.overwrite === true });
+        return view(record);
+      });
     },
     status: id => view(get(id)),
     list: () => ({ fetches: [...records.values()].map(view) }),
