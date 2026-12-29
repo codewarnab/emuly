@@ -192,8 +192,10 @@ Use the first way that you can.
 
 ## TalkBack: test what a screen reader user hears
 
-Taps and swipes through adb do not move TalkBack focus. Use the TalkBack route. Each reply gives
-`spoken`: the text TalkBack said for that step (`null` when it said nothing).
+Taps and swipes through adb do not move TalkBack focus. Use the TalkBack route.
+If `speech_text` is false, send `off`, then `on`. Check that `speech_text` is true before continuing.
+A gesture can still run without speech text. Check focus before repeating it.
+When speech text works, `spoken` gives the words for that step (`null` when TalkBack said nothing).
 
 ```sh
 POST /v1/phones/<id>/talkback {"action":"on"}        # reply: speech_text true, engine, voice

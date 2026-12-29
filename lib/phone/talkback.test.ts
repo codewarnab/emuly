@@ -1,11 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:net";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TALKBACK_ACTIONS, talkbackRatePercent } from "../../phone/runner/contracts.mjs";
-import { TOUCH_MAX, createConsole, frame, gesture, logTime, onScript, readState, spokenText, toTouch } from "../../phone/runner/talkback.mjs";
+import { TALKBACK_PREFS, TALKBACK_SERVICE, TOUCH_MAX, createConsole, frame, gesture, logTime, onScript, readState, spokenText, toTouch } from "../../phone/runner/talkback.mjs";
 
 const SCREEN = { width: 720, height: 1440 };
 /** The [x, y] of each line that places finger `slot`, in touch units. */
@@ -116,9 +118,65 @@ test("a logcat -v epoch line gives its device time and its spoken text", () => {
 });
 
 test("the state read gives on, engine, rate and pid, and a missing pid is undefined", () => {
-  assert.deepEqual(readState("com.google.android.marvin.talkback/x\ncom.k2fsa.sherpa.onnx.tts.engine\n150\n4321\n"),
-    { on: true, engine: "com.k2fsa.sherpa.onnx.tts.engine", rate: 1.5, pid: "4321" });
-  assert.deepEqual(readState("null\nnull\nnull\n\n"), { on: false, engine: null, rate: 1, pid: undefined });
+  assert.deepEqual(readState(`${TALKBACK_SERVICE}\ncom.k2fsa.sherpa.onnx.tts.engine\n150\n4321\n1\n`),
+    { on: true, speech_text: true, engine: "com.k2fsa.sherpa.onnx.tts.engine", rate: 1.5, pid: "4321" });
+  assert.deepEqual(readState("null\nnull\nnull\n\n"), { on: false, speech_text: false, engine: null, rate: 1, pid: undefined });
+});
+
+const bash = process.platform === "win32" ? "C:/Program Files/Git/bin/bash.exe" : "bash";
+test("the on script checks the XML after Android restores a backup", {
+  skip: process.platform === "win32" && !existsSync(bash), timeout: 15_000,
+}, async () => {
+  const dir = await mkdtemp(join(tmpdir(), "tb-prefs-"));
+  try {
+    await writeFile(join(dir, "prefs.xml"), '<map><string name="keep">value</string></map>');
+    // Simulate a write interrupted by force-stop. Android restores the backup during the restart.
+    const script = `
+      pm() { :; }
+      settings() { if [ "$1" = get ]; then echo "${TALKBACK_SERVICE}"; fi; }
+      logcat() { echo "TalkBackService: Enabling service gesture detection"; }
+      pidof() { echo 4321; }
+      su() { shift; if [ "$1" != chown ]; then "$@"; fi; }
+      am() { if [ ! -e stopped ]; then touch stopped; cp prefs.xml prefs.xml.bak; fi; }
+      sleep() { if [ "$1" = 1 ] && [ -f prefs.xml.bak ]; then mv prefs.xml.bak prefs.xml; fi; }
+      ${onScript().replaceAll(TALKBACK_PREFS, "prefs.xml")}
+      ${onScript(true).replaceAll(TALKBACK_PREFS, "prefs.xml")}
+      grep -q 'name="keep"' prefs.xml
+    `;
+    const lines = execFileSync(bash, ["-c", script], { cwd: dir, encoding: "utf8" }).trim().split("\n");
+    assert.equal(readState(lines.slice(0, 5).join("\n")).speech_text, false);
+    assert.equal(readState(lines.slice(5).join("\n")).speech_text, true);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("TalkBack retries a lost log setting once and reports when speech stays unavailable", async () => {
+  const { createTalkback } = await import("../../phone/runner/talkback-route.mjs");
+  const enabled = TALKBACK_SERVICE;
+  const missing = `${enabled}\nengine\n100\n4321\n0`;
+  const ready = `${enabled}\nengine\n100\n4321\n1`;
+  for (const [first, second, expected] of [
+    [missing, ready, true],
+    [missing, missing, false],
+    ["null\nengine\n100\n4321\n1", ready, true],
+    [`${enabled}\nengine\n100\n\n1`, ready, true],
+    [ready, ready, true],
+  ] as const) {
+    let attempts = 0;
+    const adb = async (args: string[]) => {
+      if (args[1].startsWith("pm path")) return "yes";
+      if (args[1].startsWith("date")) return "1";
+      return ++attempts === 1 ? first : second;
+    };
+    const talkback = createTalkback({ adb, adbPath: process.execPath, espeakApk: undefined, piperApk: undefined, screenChanged: () => {} });
+    try {
+      const reply = await talkback.run({ action: "on" });
+      assert.equal(attempts, first === ready ? 1 : 2);
+      assert.equal(reply.on, true);
+      assert.equal(reply.speech_text, expected);
+      if (expected) assert.equal(reply.hint, undefined);
+      else assert.match(reply.hint, /off.*on/);
+    } finally { talkback.reset(); }
+  }
 });
 
 test("a failed Piper install is tried once per runner; the next on goes straight to eSpeak", async () => {

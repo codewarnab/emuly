@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { EMULATOR_SERIAL, TALKBACK_RATE, talkbackRatePercent } from "./contracts.mjs";
 import {
-  ACTIONS, DISABLE_SCRIPT, ESPEAK_PACKAGE, PIPER_PACKAGE, STATE_SCRIPT, TALKBACK_PACKAGE,
+  ACTIONS, DISABLE_SCRIPT, ESPEAK_PACKAGE, PIPER_PACKAGE, STATE_SCRIPT,
   createConsole, gesture, logTime, onScript, play, readState, spokenText,
 } from "./talkback.mjs";
 import { HttpError } from "./routes.mjs";
@@ -24,6 +24,7 @@ const IDLE_MS = 10 * 60_000;
  */
 const ON_BUDGET_MS = 58_000;
 const ON_SCRIPT_MS = 25_000;
+const speechHint = "TalkBack speech text is unavailable. Send off, then on, and check speech_text before continuing.";
 /**
  * How long "on" waits for the Piper install (measured: about 10 s). A longer install goes on in the
  * background. Worst case: 12 s Piper + 15 s eSpeak + 5 s voice data + 25 s script = 57 s.
@@ -169,13 +170,16 @@ export function createTalkback({ adb, adbPath, espeakApk, piperApk, screenChange
       if (piper.state === "installing") engineNote ??= "The Piper voice is still installing. eSpeak speaks now. Send {\"action\":\"status\"}; when voice.piper is installed, send off, then on.";
       else engineNote ??= "The Piper voice is not available. eSpeak speaks.";
     }
-    const out = await adb(["shell", `${onScript()}; sleep 1; echo pid=$(pidof ${TALKBACK_PACKAGE})`], { timeout: ON_SCRIPT_MS });
-    // Labeled lines: a missing value (no preferences file, no pid) cannot shift the others.
-    const field = name => out.match(new RegExp(`^${name}=(.*)$`, "m"))?.[1]?.trim() ?? "";
-    const [level, engine, pid] = [field("level"), field("engine"), field("pid")];
-    await startReader(/^\d+$/.test(pid) ? pid : undefined);
-    isOn = true;
-    return { on: true, speech_text: level === "1", engine: engine && engine !== "null" ? engine : null, voice: voice({ report: true }), ...(engineNote ? { engine_note: engineNote } : {}) };
+    const attempt = async (retry, timeout) => readState(await adb(["shell", onScript(retry, Math.floor(timeout / 1000) - 3)], { timeout }));
+    let state = await attempt(false, Math.min(35_000, start + ON_BUDGET_MS - Date.now() - 5000));
+    // Leave time for the reader's clock check. Never repeat the voice installs.
+    const remaining = start + ON_BUDGET_MS - Date.now() - 5000;
+    if (!state.speech_text && remaining >= 6000) state = await attempt(true, Math.min(remaining, ON_SCRIPT_MS));
+    isOn = state.on;
+    if (state.speech_text) await startReader(state.pid);
+    else stopReader();
+    return { on: isOn, speech_text: state.speech_text, engine: state.engine, voice: voice({ report: true }),
+      ...(!state.speech_text ? { hint: speechHint } : {}), ...(engineNote ? { engine_note: engineNote } : {}) };
   }
 
   async function turnOff() {
@@ -189,7 +193,7 @@ export function createTalkback({ adb, adbPath, espeakApk, piperApk, screenChange
   async function status() {
     const state = readState(await adb(["shell", STATE_SCRIPT], { timeout: 5000 }));
     isOn = state.on;
-    return { on: state.on, engine: state.engine, voice: voice(), rate: state.rate, last_spoken: lastSpoken };
+    return { on: state.on, speech_text: state.speech_text, engine: state.engine, voice: voice(), rate: state.rate, last_spoken: lastSpoken };
   }
 
   /** The speech rate of every TTS voice. Piper and eSpeak obey it at once: no TalkBack restart. */
@@ -205,7 +209,7 @@ export function createTalkback({ adb, adbPath, espeakApk, piperApk, screenChange
     const state = readState(await adb(["shell", STATE_SCRIPT], { timeout: 5000 }));
     isOn = state.on;
     if (!isOn) throw new HttpError(409, "TalkBack is off. Send {\"action\":\"on\"} first.", false);
-    await startReader(state.pid);
+    if (state.speech_text) await startReader(state.pid);
     const screenSize = await screen();
     const point = action === "focus" ? { x: Number(x), y: Number(y) } : undefined;
     if (point && !(point.x >= 0 && point.x < screenSize.width && point.y >= 0 && point.y < screenSize.height)) {
@@ -215,6 +219,7 @@ export function createTalkback({ adb, adbPath, espeakApk, piperApk, screenChange
     const sent = Date.now();
     await play(consoleLink, gesture(action, screenSize, point));
     screenChanged();
+    if (!state.speech_text) return { speech_text: false, hint: speechHint };
     const texts = await heard(sent);
     return { spoken: texts.length ? texts.join(" ") : null };
   }

@@ -129,14 +129,19 @@ export const PIPER_PACKAGE = "com.k2fsa.sherpa.onnx.tts.engine";
 export const ESPEAK_PACKAGE = "com.reecedunn.espeak";
 export const ENABLE_SCRIPT = `settings put secure enabled_accessibility_services ${TALKBACK_SERVICE}; settings put secure accessibility_enabled 1`;
 export const DISABLE_SCRIPT = "settings put secure enabled_accessibility_services ''; settings put secure accessibility_enabled 0";
-/** One read for status and gestures: services, engine, rate (percent) and TalkBack's pid, one per line. */
-export const STATE_SCRIPT = `settings get secure enabled_accessibility_services; settings get secure tts_default_synth; settings get secure tts_default_rate; pidof ${PACKAGE} || true`;
+// Android restores the .bak over our edit if a preferences write was interrupted.
+const level = '<string name="pref_log_level">2</string>';
+const logging = `! su 0 test -e ${TALKBACK_PREFS}.bak && su 0 grep -Fq '${level}' ${TALKBACK_PREFS} 2>/dev/null`;
+/** Keep a blank line for a missing pid so the log flag cannot be mistaken for one. */
+export const STATE_SCRIPT = `settings get secure enabled_accessibility_services; settings get secure tts_default_synth; settings get secure tts_default_rate; echo "$(pidof ${PACKAGE})"; if [ "$waiting" != 1 ] && ${logging}; then echo 1; else echo 0; fi`;
 
 /** Pure: the STATE_SCRIPT output. */
 export function readState(out) {
-  const [services = "", engine = "", percent = "", pid = ""] = out.split("\n").map(s => s.trim());
-  return { on: services.includes("talkback"), engine: engine && engine !== "null" ? engine : null,
-    rate: /^\d+$/.test(percent) ? Number(percent) / 100 : 1, pid: /^\d+$/.test(pid) ? pid : undefined };
+  const [services = "", engine = "", percent = "", pid = "", logged] = out.split("\n").map(s => s.trim());
+  const on = services.split(":").includes(TALKBACK_SERVICE);
+  const running = /^\d+$/.test(pid);
+  return { on, speech_text: on && running && logged === "1", engine: engine && engine !== "null" ? engine : null,
+    rate: /^\d+$/.test(percent) ? Number(percent) / 100 : 1, pid: running ? pid : undefined };
 }
 
 /** Pure: the device time (ms) of a `logcat -v epoch` line, or undefined. */
@@ -150,18 +155,33 @@ export function logTime(logLine) {
  * setting in its own preferences. Root (`su`, userdebug image) writes it once; it stays in user data.
  * The Piper voice becomes the speech engine when installed, else eSpeak NG (phone/scripts/setup.sh).
  */
-export function onScript() {
+export function onScript(retry = false, budgetSeconds = 22) {
   const enable = ENABLE_SCRIPT, disable = DISABLE_SCRIPT;
+  // Check again after force-stop. If it interrupted a write, let Android recover the backup on restart.
+  const complete = `! su 0 test -e $F.bak && su 0 grep -q '<map>' $F 2>/dev/null && su 0 grep -q '</map>' $F 2>/dev/null`;
   return [
+    `F=${TALKBACK_PREFS}; deadline=$((SECONDS + ${budgetSeconds})); waiting=${retry ? 1 : 0}`,
+    ...(retry ? [disable] : []),
     `pm grant ${PACKAGE} android.permission.POST_NOTIFICATIONS 2>/dev/null`,
     `if pm path ${PIPER_PACKAGE} >/dev/null 2>&1; then settings put secure tts_default_synth ${PIPER_PACKAGE}; elif pm path ${ESPEAK_PACKAGE} >/dev/null 2>&1; then settings put secure tts_default_synth ${ESPEAK_PACKAGE}; fi`,
-    `F=${TALKBACK_PREFS}`,
-    // First start: TalkBack makes its preferences file. On a new phone this can take 10 s, so wait up to 12 s. Then stop it, add the level, and start it again.
-    // Stop it again after the edit: a process that restarted during the edit keeps the old level in memory.
-    `if ! su 0 grep -q pref_log_level $F 2>/dev/null; then ${enable}; for i in $(seq 1 24); do su 0 test -f $F && break; sleep 0.5; done; ${disable}; am force-stop ${PACKAGE};`
-      + ` su 0 sed -i 's#<map>#<map><string name="pref_log_level">2</string>#' $F; su 0 chown $(su 0 stat -c %u:%g $F) $F; am force-stop ${PACKAGE}; fi`,
+    `if ! ( ${logging} ); then waiting=1; ${enable};`
+      + ` for i in $(seq 1 ${retry ? 4 : 24}); do [ "$SECONDS" -ge "$deadline" ] && break; ${complete} && break; sleep 0.5; done;`
+      + ` ${disable}; am force-stop ${PACKAGE};`
+      + ` if ${complete} && ! su 0 grep -q pref_log_level $F; then`
+      + ` su 0 sed -i 's#<map>#<map>${level}#' $F; su 0 chown $(su 0 stat -c %u:%g $F) $F; fi;`
+      + ` am force-stop ${PACKAGE}; fi`,
+    'since=$(date +%s.%3N)',
     enable,
-    "echo level=$(su 0 grep -c pref_log_level $F 2>/dev/null); echo engine=$(settings get secure tts_default_synth)",
+    "sleep 1",
+    // The PID can survive off/on. Only a new gesture-ready event belongs to this attempt.
+    // Filter on Android so no log text crosses adb. An interrupted write can still be restored here.
+    `while [ "$waiting" = 1 ] && [ "$SECONDS" -lt "$deadline" ]; do`
+      + ` settings get secure enabled_accessibility_services | grep -Fq '${TALKBACK_SERVICE}' || break;`
+      + ` pid=$(pidof ${PACKAGE});`
+      + ` if [ -n "$pid" ] && logcat -d -b main --pid="$pid" -T "$since" | grep -q 'TalkBackService: Enabling service gesture detection';`
+      + ` then waiting=0; break; fi;`
+      + ` sleep 0.25; done`,
+    STATE_SCRIPT,
   ].join("; ");
 }
 
