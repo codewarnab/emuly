@@ -66,9 +66,10 @@ test("total time and stage time are separate, and an unknown time is null", () =
     ["a stuck setup retry", { ...setup, state_detail: "Installing", last_started_at: ago(37 * MIN), setup_retried_at: ago(16 * MIN) }, 37 * MIN, 16 * MIN, /after 16 min\. This is longer/],
     ["warm start: Android boots", boot(40, 15), 40, 15, null],
     // /boot ends after 240 s, and each sync that joins the boot writes a new android_started_at.
-    ["a joined boot after 8 min", boot(8 * MIN, 2), 8 * MIN, 2, /after 8 min\. This is normal/],
-    ["a joined boot after 16 min", boot(16 * MIN, 200), 16 * MIN, 200, /after 16 min\. This is longer/],
-    ["a joined boot after 40 min", boot(40 * MIN, 30), 40 * MIN, 30, /after 40 min\. This is longer/],
+    ["a joined boot", boot(8 * MIN, 2, { boot_started_at: ago(7 * MIN), boot_started_for: ago(2) }), 8 * MIN, 7 * MIN, /after 8 min\. This is normal/],
+    ["a boot joined long after the start", boot(90 * MIN, 2, { boot_started_at: ago(6 * MIN), boot_started_for: ago(2) }), 6 * MIN, 6 * MIN, /after 6 min\. This is normal/],
+    ["Retry boot in the same start, with the start of the failed boot still stored",
+      boot(40 * MIN, 30, { boot_started_at: ago(38 * MIN), boot_started_for: ago(25 * MIN) }), 40 * MIN, 30, /after 40 min\. This is longer/],
     ["just before slow", boot(5 * MIN - 1, 5), 5 * MIN - 1, 5, null],
     ["slow", boot(5 * MIN, 5), 5 * MIN, 5, /after 5 min\. This is normal/],
     ["just before very slow", boot(15 * MIN - 1, 5), 15 * MIN - 1, 5, /after 14 min\. This is normal/],

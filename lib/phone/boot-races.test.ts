@@ -210,6 +210,28 @@ test("a ready whose /health check ends after a failed Stop does not hide the fai
   assert.equal(f.phone().android_error, STOP_UNCONFIRMED);
 });
 
+test("a late boot.failed of the first boot.sh does not end the boot that a sync joined, and the total counts from the first start", async t => {
+  const f = raceFixture(t);
+  const { boot, attempt: first } = await f.start();
+  // The first boot.sh failed, but its answer was lost. The next sync joins, and the runner runs boot.sh again.
+  boot.fail();
+  (await f.next("/health")).answer({ booted: false });
+  await f.settled();
+  f.advance(10_000);
+  await f.service.sync(1);
+  const joined = await f.next("/boot");
+  const second = String(f.phone().android_started_at);
+  assert.equal(await finishBoot(f.database, { userId: 1, id: PHONE, attempt: first, booted: false }, f.now()), "stale");
+  assert.equal(f.phone().android_state, "booting");
+  f.advance(30_000);
+  const { health, result } = await f.ready(second);
+  health.answer({ booted: true });
+  assert.equal(await result, "applied");
+  assert.deepEqual(f.readyEvents(), ["Android ready (took 40 s)"]);
+  joined.answer({ booted: true });
+  await f.settled();
+});
+
 test("a failed boot does not move the idle clock or the ready time", async t => {
   const f = raceFixture(t);
   const { boot, attempt } = await f.start();

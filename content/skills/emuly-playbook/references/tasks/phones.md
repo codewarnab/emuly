@@ -40,8 +40,7 @@ Other stages: `stopping`, `stopped`, `failed`, `stop_failed` (the last stop was 
 and `keeping` (Emuly renews the phone's storage, then stops it by itself: wait for `stopped`, then start).
 `elapsed_s` is the time of the whole start. `stage_elapsed_s` is the time in the current stage. Each is
 `null` when Emuly does not know it. A new boot on a phone that was ready starts both again. `stage_elapsed_s` can
-also start again while `elapsed_s` goes on: Emuly connects again to a slow boot, or someone retries a failed boot
-soon after the start.
+also start again while `elapsed_s` goes on: someone retries a failed boot soon after the start.
 `ready_at` is the time Android became ready. After 5 min, `note` and `hint` say if the wait is
 normal and what to do next. When Emuly tries a failed setup again, those 5 min count from the new try. Follow `hint`.
 

@@ -9,8 +9,9 @@ import { rm } from "node:fs/promises";
 import { openDatabase } from "../data/database.ts";
 import { listPhones, findPhone, phoneCard } from "./phones.ts";
 import { phoneStatus } from "./phone-status.ts";
+import { bootStartedAt } from "./boot-start.ts";
 
-test("phone lists, cards, and detail share persisted setup failure and handle records without attempts", async () => {
+test("phone lists, cards, and detail share persisted setup failure and handle records without attempts", async t => {
   const directory = mkdtempSync(join(tmpdir(), "emuly-status-"));
   const previousPath = process.env.EMULY_DB;
   process.env.EMULY_DB = join(directory, "test.db");
@@ -31,6 +32,14 @@ test("phone lists, cards, and detail share persisted setup failure and handle re
     database.exec("DELETE FROM phone_setup_attempts; UPDATE phones SET state_detail = 'Phone setup failed. Historical wording.';");
     assert.equal((await findPhone(1, "phone-aaaa"))!.setup_failed, 0);
     assert.equal(phoneStatus((await listPhones(1))[0]).kind, "booting");
+    // A subtest, because the process has only one test database.
+    await t.test("the list and the detail read the start of a boot that a sync joined", async () => {
+      const [start, attempt] = ["2026-11-08T10:00:00.000Z", "2026-11-08T10:04:00.000Z"];
+      database.prepare("UPDATE phones SET state = 'running', android_state = 'booting', android_started_at = ?, boot_started_at = ?, boot_started_for = ?")
+        .run(attempt, start, attempt);
+      assert.equal(bootStartedAt((await findPhone(1, "phone-aaaa"))!), start);
+      assert.equal(bootStartedAt((await listPhones(1))[0]), start);
+    });
   } finally {
     asyncDb().close();
     database.close();

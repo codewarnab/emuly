@@ -33,6 +33,9 @@ export type Phone = {
   keeping: number;
   android_state: string;
   android_started_at: string | null;
+  /** The start of the boot, and its attempt. Read them with bootStartedAt (lib/phone/boot-start.ts). */
+  boot_started_at?: string | null;
+  boot_started_for?: string | null;
   android_error: string | null;
   /** When Android last became ready (lib/phone/boot-finish.ts). */
   android_ready_at?: string | null;
@@ -67,7 +70,7 @@ const setupRetriedAt = `CASE WHEN (state = 'booting' OR (state = 'running' AND a
       FROM events WHERE phone_id = phones.id AND ts >= coalesce(phones.last_started_at, phones.created_at)) END`;
 
 const columns = `id, codespace_name, machine, state, state_detail, created_at, retention_at, idle_timeout_min,
-  last_started_at, last_stopped_at, cores, retention_min, android_state, android_started_at, android_error, android_ready_at, boot_note, device_preset, play_store, last_activity_at, location, runner_version, writable_system, writable_system_at,
+  last_started_at, last_stopped_at, cores, retention_min, android_state, android_started_at, boot_started_at, boot_started_for, android_error, android_ready_at, boot_note, device_preset, play_store, last_activity_at, location, runner_version, writable_system, writable_system_at,
   image_version, disk_free_mb, disk_total_mb, disk_checked_at,
   EXISTS(SELECT 1 FROM phone_keeps WHERE phone_id = phones.id) AS keeping,
   EXISTS(SELECT 1 FROM phone_setup_attempts WHERE phone_id = phones.id AND failed = 1) AS setup_failed,

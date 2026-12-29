@@ -1,5 +1,6 @@
 import type { Client } from "@libsql/client";
 import { transaction } from "../data/async-database.ts";
+import { bootStartedAt, type StoredBoot } from "./boot-start.ts";
 import { BOOT_FAILED_DETAIL } from "./phone-stage.ts";
 
 /**
@@ -27,11 +28,9 @@ export function parseBootNote(value: unknown): BootNote | undefined {
 export type BootOutcome = {
   userId: number;
   id: string;
-  /** The boot attempt: phones.android_started_at written when this boot started. */
+  /** The boot attempt: phones.android_started_at written when this attempt started. A sync that joins the boot begins a new attempt (boot-start.ts). */
   attempt: string;
   booted: boolean;
-  /** Start of the first try, for "took N s"; a retry that joins a running boot keeps it. */
-  firstStarted?: string;
   /** From the runner; written as its own event so users and agents see why the boot took longer. */
   note?: BootNote;
 };
@@ -53,11 +52,13 @@ export async function finishBoot(database: Client, outcome: BootOutcome, now: nu
     const result = await queries.execute({ sql: `UPDATE phones SET android_state = ?, android_error = ?, boot_note = ?,
       last_activity_at = CASE WHEN ? THEN ? ELSE last_activity_at END,
       android_ready_at = CASE WHEN ? THEN ? ELSE android_ready_at END
-      WHERE user_id = ? AND id = ? AND state = 'running' AND android_state = 'booting' AND android_started_at = ?`,
+      WHERE user_id = ? AND id = ? AND state = 'running' AND android_state = 'booting' AND android_started_at = ?
+      RETURNING android_started_at, boot_started_at, boot_started_for`,
     args: [state, booted ? null : BOOT_FAILED_DETAIL, outcome.note ?? null, booted ? 1 : 0, new Date(now).toISOString(),
       booted ? 1 : 0, new Date(now).toISOString(), userId, id, attempt] });
-    if (result.rowsAffected) {
-      const took = Math.round((now - Date.parse(outcome.firstStarted ?? attempt)) / 1000);
+    const ended = result.rows[0];
+    if (ended) {
+      const took = Math.round((now - Date.parse(bootStartedAt(ended as StoredBoot) ?? attempt)) / 1000);
       const message = booted ? `Android ready (took ${took} s)` : `Android boot failed: ${BOOT_FAILED_DETAIL}`;
       await queries.execute({ sql: "INSERT INTO events (user_id, phone_id, ts, kind, message) VALUES (?, ?, ?, ?, ?)",
         args: [userId, id, new Date(now).toISOString(), booted ? "step" : "error", redact(message)] });

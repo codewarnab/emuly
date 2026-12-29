@@ -687,4 +687,9 @@ export const MIGRATIONS = [
   );
   CREATE INDEX agent_feedback_user ON agent_feedback(user_id, created_at);
   CREATE UNIQUE INDEX agent_feedback_key ON agent_feedback(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL;`,
+  // The start of the Android boot, and the attempt (android_started_at) that it belongs to. Read both only
+  // through lib/phone/boot-start.ts. They change only in a write that also changes android_started_at, which
+  // the dashboard trigger watches.
+  `ALTER TABLE phones ADD COLUMN boot_started_at TEXT;
+  ALTER TABLE phones ADD COLUMN boot_started_for TEXT;`,
 ];

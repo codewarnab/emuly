@@ -732,6 +732,55 @@ for (const { boot, health, elapsed, expected } of [
   assert.equal(f.phone().android_state, expected);
 });
 
+/** A runner whose /boot call is always cut after 4 minutes. It answers /health, but Android does not come up. */
+const cutBoots = (f: () => Fixture): NonNullable<NonNullable<Options>["runner"]> => async (_user, _id, path) => {
+  if (path === "/health") return Response.json({ booted: false });
+  f().advance(4 * MINUTE);
+  throw new Error("the call is cut");
+};
+
+test("a boot that each sync joins fails 15 minutes after its first start, and the log has one start", async t => {
+  const f: Fixture = fixture(t, { runner: cutBoots(() => f) });
+  f.add("Available", { state: "running", android_state: "idle" });
+  const states: unknown[] = [];
+  for (let call = 0; call < 4; call++) {
+    await f.service.sync(1);
+    await f.settled();
+    states.push(f.phone().android_state);
+  }
+  assert.deepEqual(states, ["booting", "booting", "booting", "failed"]);
+  assert.deepEqual(f.events().filter(message => message === "Android starting"), ["Android starting"]);
+});
+
+test("the start of an older boot never ends a new one", async t => {
+  const old = { boot_started_at: at(-60 * MINUTE), boot_started_for: at(-50 * MINUTE) };
+  // stored row | what begins the new boot
+  const rows: [string, Record<string, string | null>, (f: Fixture) => Promise<unknown>][] = [
+    ["Retry boot", { android_state: "failed", android_started_at: at(-50 * MINUTE) }, f => f.service.retryBoot(1, PHONE)],
+    ["a server with older code begins a boot and writes only android_started_at", { android_state: "booting", android_started_at: at(0) }, f => f.service.sync(1)],
+    ["GitHub restarts the codespace while Android boots", { android_state: "booting", android_started_at: at(-50 * MINUTE) }, async f => {
+      for (const state of ["Unavailable", "Available"]) await f.service.observeCodespace(1, PHONE, { id: 41, name: CODESPACE, state });
+    }],
+  ];
+  for (const [name, columns, begin] of rows) {
+    const f: Fixture = fixture(t, { setup: async () => "ready", runner: cutBoots(() => f) });
+    f.add("Available", { state: "running", ...old, ...columns });
+    await begin(f);
+    await f.settled();
+    assert.equal(f.phone().android_state, "booting", name);
+    for (let call = 0; call < 3; call++) { await f.service.sync(1); await f.settled(); }
+    assert.equal(f.phone().android_state, "failed", `${name}: the new boot has its own limit`);
+  }
+});
+
+test("a boot from before the new columns counts from its last attempt", async t => {
+  const f: Fixture = fixture(t, { runner: cutBoots(() => f) });
+  f.add("Available", { state: "running", android_state: "booting", android_started_at: at(-12 * MINUTE) });
+  await f.service.sync(1);
+  await f.settled();
+  assert.equal(f.phone().android_state, "failed", "16 minutes after the attempt that the old code stored");
+});
+
 for (const [android, leaseHeld, boots] of [
   ["idle", false, 1], ["booting", false, 1], ["booting", true, 0], ["ready", false, 0], ["failed", false, 0], ["stopping", false, 0],
 ] as const) test(`sync of a running phone with Android ${android}${leaseHeld ? " and a boot in progress" : ""} starts ${boots} boot(s)`, async t => {

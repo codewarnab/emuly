@@ -10,6 +10,7 @@ import { PROVIDER_IDLE_MIN, validIdle } from "../shared/idle.ts";
 import { randomBytes } from "node:crypto";
 import { transaction, type DatabaseQueries } from "../data/async-database.ts";
 import { finishBoot, parseBootNote, type BootNote } from "./boot-finish.ts";
+import { bootStartedAt, type StoredBoot } from "./boot-start.ts";
 import { GitHubError, type Codespace, type createGitHubClient } from "../github/github.ts";
 import { assertMutationRate } from "../data/rate-limit.ts";
 import { emitEvent, type EventEmitter } from "../data/events.ts";
@@ -133,16 +134,17 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
       let repairHome = false;
       const claimed = await transaction(database, async queries => {
         if (await busy.held(id, queries)) return false;
-        const before = (await queries.execute({ sql: "SELECT android_state, android_started_at, codespace_name, home_repair FROM phones WHERE user_id = ? AND id = ?", args: [userId, id] })).rows[0];
+        const before = (await queries.execute({ sql: "SELECT android_state, android_started_at, boot_started_at, boot_started_for, codespace_name, home_repair FROM phones WHERE user_id = ? AND id = ?", args: [userId, id] })).rows[0];
         repairHome = Number(before?.home_repair) === 1;
         if (typeof before?.codespace_name === "string") codespaceName = before.codespace_name;
-        // A retry joins a boot that is still running; keep its first start time for the total.
-        const joining = before?.android_state === "booting" && typeof before.android_started_at === "string";
-        if (joining) firstStarted = String(before.android_started_at);
-        const changed = await queries.execute({ sql: `UPDATE phones SET android_state = 'booting', android_started_at = ?, android_error = NULL, boot_note = NULL
-          WHERE user_id = ? AND id = ? AND state = 'running' AND android_state != 'stopping'`, args: [started, userId, id] });
+        // A retry joins a boot that is still running; keep its first start time for the limit and the total.
+        const joined = before?.android_state === "booting" ? bootStartedAt(before as StoredBoot) : null;
+        firstStarted = joined ?? started;
+        const changed = await queries.execute({ sql: `UPDATE phones SET android_state = 'booting', android_started_at = ?, boot_started_at = ?, boot_started_for = ?,
+          android_error = NULL, boot_note = NULL
+          WHERE user_id = ? AND id = ? AND state = 'running' AND android_state != 'stopping'`, args: [started, firstStarted, started, userId, id] });
         if (!changed.rowsAffected) return false;
-        if (!joining) await event(userId, id, "step", "Android starting", queries);
+        if (!joined) await event(userId, id, "step", "Android starting", queries);
         return true;
       });
       if (!claimed) return;
@@ -199,7 +201,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
         return;
       }
       // A runner push event (runner-events.ts) may have ended this boot first; "already" is the same result.
-      const ended = await finishBoot(database, { userId, id, attempt: started, booted, firstStarted, note }, clock(), redact);
+      const ended = await finishBoot(database, { userId, id, attempt: started, booted, note }, clock(), redact);
       const changed = ended !== "stale";
       void diagnostics.finish(operationId, changed ? booted ? "succeeded" : "failed" : "cancelled");
     } finally {

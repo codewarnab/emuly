@@ -1,4 +1,5 @@
 import { bootFailure, type BootFailure } from "./boot-failure.ts";
+import { bootStartedAt, type StoredBoot } from "./boot-start.ts";
 import { SETUP_GIVE_UP_MS, SETUP_RETRY_MS } from "./phone-lifecycle.ts";
 import { phoneStage, type PhoneFacts, type PhoneStage } from "./phone-stage.ts";
 import { slowStartNote, STUCK_BOOT_S } from "./slow-start.ts";
@@ -22,12 +23,11 @@ export type BootProgress = {
   hint?: string;
 };
 
-type BootPhone = PhoneFacts & {
+type BootPhone = PhoneFacts & StoredBoot & {
   id: string;
   codespace_name?: string | null;
   created_at?: string;
   last_started_at?: string | null;
-  android_started_at?: string | null;
   android_ready_at?: string | null;
   setup_retried_at?: string | null;
 };
@@ -73,17 +73,14 @@ const SETUP_LIMIT_MS = SETUP_GIVE_UP_MS + SETUP_RETRY_MS + 5 * 60_000;
  * when the boot began later than any setup can take. Then the total counts from the boot alone, and
  * before a boot it is not known.
  *
- * A retry that joins a boot in progress writes a new android_started_at (performBoot). The stage time
- * then begins again, and the total goes on. So a slow boot is measured by the total, not by the stage.
+ * A retry that joins a boot in progress keeps the start of that boot (bootStartedAt), so no time begins again.
  *
  * A failed setup that Emuly tries again is a new attempt in the same start. The total goes on, but the
  * slow note and hint count from the retry. If not, a retry of a few seconds gets the advice to stop it.
  *
- * Known limits, because the stored columns of a new boot and of a joined boot are the same:
- * - After a failed first boot, Retry boot within SETUP_LIMIT_MS of the start keeps the total of that
- *   start. So the slow note and hint also count from the old start. The stage time is correct.
- * - A boot that is joined later than SETUP_LIMIT_MS after the start counts from the last join. So the
- *   total drops, and the note and hint go away.
+ * Known limit: after a failed first boot, Retry boot within SETUP_LIMIT_MS of the start keeps the total of
+ * that start, because its stored columns look like a first boot after a slow setup. So the slow note and
+ * hint also count from the old start. The stage time is correct.
  */
 export function bootClock(phone: BootPhone, now: number): BootClock {
   const stage = phoneStage(phone);
@@ -97,7 +94,7 @@ export function bootClock(phone: BootPhone, now: number): BootClock {
   const retried = phone.setup_retried_at ?? null;
   if (stage === "emulator_booting") {
     // Any other android_state keeps the time of an older boot.
-    const boot = phone.android_state === "booting" ? phone.android_started_at ?? null : null;
+    const boot = phone.android_state === "booting" ? bootStartedAt(phone) : null;
     const setupTook = (boot ? ms(boot) : now) - ms(start);
     const fromStart = !startIsOver && setupTook >= 0 && setupTook <= SETUP_LIMIT_MS;
     return { total: fromStart ? start : boot, attempt: fromStart ? retried ?? start : boot, stage: boot };
