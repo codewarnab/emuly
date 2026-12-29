@@ -28,7 +28,8 @@
 .footer > :last-child { font-family: var(--mono); }
 .clipboardAnchor { position: relative; }
 /* A popover beside its button, on the side away from the phone, so it never covers the screen.
-   On narrow screens there is no room beside the phone: it floats at the bottom of the window. */
+   On narrow screens there is no room beside the phone: the same card floats in the middle, above the
+   "Slow video?" tag (network-notice.module.css, up to 134px) and the chat button. */
 .clipboardPanel { position: absolute; z-index: 20; top: 50%; left: calc(100% + 10px); transform: translateY(-50%); box-sizing: border-box; width: min(280px, calc(100vw - 32px)); display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 .clipboardHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--dim); font-size: 11px; font-weight: 600; }
 .clipboardClose { padding: 0 4px; border: 0; background: transparent; color: var(--dim); font-size: 16px; line-height: 1; cursor: pointer; }
@@ -153,7 +154,7 @@
 .badge { position: absolute; top: -6px; right: -10px; padding: 1px 5px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 9px; line-height: 14px; letter-spacing: .02em; }
 @media (prefers-reduced-motion: reduce) { .spot { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); } .spotPanel { animation: none; } }
 @media (max-width: 680px) {
-  .clipboardPanel { position: fixed; z-index: 50; top: auto; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; transform: none; box-shadow: 0 12px 40px rgba(0,0,0,.28); }
+  .clipboardPanel { position: fixed; z-index: 50; top: auto; left: 0; right: 0; bottom: calc(144px + env(safe-area-inset-bottom)); margin-inline: auto; transform: none; box-shadow: 0 12px 40px rgba(0,0,0,.28); }
   .spotPanel::after { display: none; }
 }
 
