@@ -119,6 +119,8 @@ emuly_reason() {
   h=$(curl -fsS -m 3 http://127.0.0.1:${PORTS.RUNNER}/health 2>/dev/null | grep -oE '"(version|scripts)":("[^"]*"|[0-9]+)' | tr '\\n' ' ')
   echo "EMULY_REASON $1 health=[$h] want_version=${RUNNER_VERSION} want_scripts=${hash} runners=$(pgrep -fc 'runner/runner.mjs')"
 }
+# Each launch writes .pid and a report removes it. So .failed without .pid is old: an earlier run.sh failed after the report.
+[ -f .pid ] || rm -f .failed
 if [ -f .failed ]; then rm -f .failed .pid; echo EMULY_FAILED; exit 1; fi
 # Wait up to 75 s, below the 90 s tunnel timeout, so this call can report readiness.
 emuly_wait() {
