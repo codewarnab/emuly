@@ -154,7 +154,7 @@
 .badge { position: absolute; top: -6px; right: -10px; padding: 1px 5px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 9px; line-height: 14px; letter-spacing: .02em; }
 @media (prefers-reduced-motion: reduce) { .spot { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); } .spotPanel { animation: none; } }
 @media (max-width: 680px) {
-  .clipboardPanel { position: fixed; z-index: 50; top: auto; left: 0; right: 0; bottom: calc(144px + env(safe-area-inset-bottom)); margin-inline: auto; transform: none; box-shadow: 0 12px 40px rgba(0,0,0,.28); }
+  .clipboardPanel { position: fixed; z-index: 50; top: auto; left: 0; right: 0; bottom: calc(144px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 156px - env(safe-area-inset-bottom)); margin-inline: auto; overflow-y: auto; transform: none; box-shadow: 0 12px 40px rgba(0,0,0,.28); }
   .spotPanel::after { display: none; }
 }
 
