@@ -97,6 +97,23 @@ const SCENARIOS: [string, Scenario][] = [
       } finally { await tab.close(); }
     }
   }],
+  ["dashboard: no sideways scroll and the open info tip stays on the screen at 375 px", async ({ world, browser }) => {
+    const tab = await open(browser, world, "/app", { viewport: { width: 375, height: 812 } });
+    try {
+      const button = tab.page.getByRole("button", { name: "How hours are counted" });
+      await tab.stream(); // The page is interactive now.
+      const over = await tab.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      await button.focus();
+      await tab.page.keyboard.press("Enter");
+      check(await button.getAttribute("aria-expanded") === "true", "Enter does not open the tip");
+      await sleep(300); // The tip's 140 ms transition.
+      const box = await tab.page.getByRole("tooltip").boundingBox();
+      check(box, "the open tip has no box");
+      const left = Math.round(box.x), right = Math.round(box.x + box.width);
+      check(over === 0 && left >= 0 && right <= 375, `sideways scroll ${over} px, open tip at ${left}..${right} of 375 px`);
+      tab.done();
+    } finally { await tab.close(); }
+  }],
   ["install: upload to App installed, then failed, then cancelled, with no page render", async ({ world, sim, browser }) => {
     const tab = await open(browser, world, phonePath(RUN.id, "apps"));
     try {

@@ -8,7 +8,8 @@ export function InfoTip({ label, children }: { label: string; children: React.Re
   const id = useId();
   const root = useRef<HTMLSpanElement>(null);
   const body = useRef<HTMLSpanElement>(null);
-  // The tip is centred on the button. Near the edge of a dialog or a scroll box, that box clips it,
+  // The tip is centred on the button. On a small screen it opens to the left of it.
+  // Near the edge of a dialog or a scroll box, that box clips it,
   // so shift it sideways to stay inside the nearest clipping ancestor (or the window).
   const place = () => {
     const tip = body.current, anchor = root.current;
