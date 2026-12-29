@@ -1,45 +1,54 @@
 #!/usr/bin/env bash
 # Graceful emulator stop. No snapshot is saved: boot.sh runs with -no-snapshot.
-# Pipe-run from a panel host:   gh codespace ssh -c <NAME> -- bash -s < scripts/stop.sh
-# Then stop the codespace from the host:  gh codespace stop -c <NAME>
+# Run it on a phone from another computer:  gh codespace ssh -c <NAME> -- bash emuly/scripts/stop.sh
+# Then stop the codespace from there:       gh codespace stop -c <NAME>
 #
-# Why `adb emu kill`: it asks the emulator console for an orderly shutdown, so
-# Android flushes its data before qemu exits. `android emulator stop` kills qemu
-# immediately. The stop costs about 2 s now that no 2.5 GB ram.bin is written
-# (measured 2026-11-09, issue #15).
+# Why `adb emu kill`: qemu closes its disk files before it exits, in about 2 s.
+# It ends qemu, not Android: Android gets no time to write its data.
 #
-# Exit codes: 0 emulator stopped or not running; 2 qemu still alive.
+# Exit codes: 0 emulator stopped or not running; 2 qemu still alive, or a boot.sh that never started it.
 set -uo pipefail
 
 source "$(dirname "$0")/env.sh"
 ADB="${ADB:-$SDK_DIR/platform-tools/adb}"
-SERIALS=("$EMULATOR_SERIAL" "127.0.0.1:$EMULATOR_ADB_PORT" "127.0.0.1:$((EMULATOR_ADB_PORT + 1))")
+# No step starts after this limit. The last one can add about 11 s: a kill and a pause.
+# The server waits for up to three runner answers of 80 s (STOP_ATTEMPTS).
+LIMIT_S=120
+# qemu exits 1 to 3 s after a kill that works.
+EXIT_LIMIT_S=10
 
-if ! qemu_running; then
-  echo "emulator: not running (nothing to stop)"
-  exit 0
-fi
+boot_running() { pgrep -f "scripts/boot\.s[h]" >/dev/null 2>&1; }
 
-"$ADB" start-server >/dev/null 2>&1 || true
-
-SERIAL=""
-for s in "${SERIALS[@]}"; do
-  if "$ADB" -s "$s" get-state >/dev/null 2>&1; then SERIAL="$s"; break; fi
+killed_at=""
+while [ "$SECONDS" -lt "$LIMIT_S" ]; do
+  running=no; if qemu_running; then running=yes; fi
+  if [ "$running" = no ] && [ -n "$killed_at" ]; then
+    # Do not wait for boot.sh here: its home screen check can still run for 30 s.
+    echo "emulator: fully exited (no snapshot saved)"; exit 0
+  elif [ "$running" = no ] && ! boot_running; then
+    echo "emulator: not running (nothing to stop)"; exit 0
+  elif [ "$running" = no ]; then
+    # boot.sh starts qemu in a moment. An answer now would let the codespace stop under a new emulator
+    # (seen in 2 of 6 early stops, 29 Dec 2026). Do not use its lock file here: an adb server can
+    # inherit that lock and keep it after boot.sh died.
+    :
+  elif [ -z "$killed_at" ]; then
+    # The console port opens some seconds after qemu starts on a cold disk. Until then adb gets
+    # "Connection refused" and exits with 1, so send the kill again. Every other code counts as sent, also
+    # 124 (the console gave no answer in 10 s): SIGTERM below then ends the emulator.
+    timeout 10 "$ADB" -s "$EMULATOR_SERIAL" emu kill
+    [ $? = 1 ] || killed_at=$SECONDS
+  elif [ $((SECONDS - killed_at)) -ge "$EXIT_LIMIT_S" ]; then
+    # A console that has just opened can answer "OK" and still lose the kill, and then it loses every
+    # later kill too (30 Dec 2026: 1 of 11 early stops; 8 minutes of kills did nothing). SIGTERM ended
+    # such an emulator in about 2 s. On a ready phone with saved data, a new file and a new app were still
+    # there after SIGTERM (2 of 2). Not known: what SIGTERM does while a slow exit already runs.
+    echo "WARN: the emulator did not act on the kill; sending SIGTERM"
+    pkill -TERM -f "qemu-system-x86_6[4]"
+    killed_at=$SECONDS
+  fi
+  # Else the emulator shuts down: wait.
+  sleep 1
 done
-if [ -z "$SERIAL" ]; then
-  echo "WARN: qemu alive but no adb state; issuing blind emu kill on 5554"
-  "$ADB" -s "$EMULATOR_SERIAL" emu kill 2>/dev/null || true
-else
-  echo "stopping emulator@$SERIAL (graceful; no snapshot) ..."
-  "$ADB" -s "$SERIAL" emu kill || true
-fi
-
-# qemu must exit before the codespace stops, or Android loses buffered writes
-for _ in $(seq 1 60); do
-  qemu_running || break
-  sleep 2
-done
-qemu_running \
-  && { echo "FATAL: qemu still alive after 120s"; exit 2; }
-echo "emulator: fully exited (no snapshot saved)"
-exit 0
+echo "FATAL: the emulator did not stop in ${LIMIT_S} s"
+exit 2
