@@ -269,6 +269,32 @@ const SCENARIOS: [string, Scenario][] = [
       return "asked at 60-75 s and 120-135 s";
     } finally { await tab.close(); }
   }],
+  ["stop: the timer goes on when a new event comes and GitHub accepts the stop", async ({ world, browser }) => {
+    const event = (secondsAgo: number, message: string) => world.database.execute({
+      sql: "INSERT INTO events (user_id, phone_id, ts, kind, message) VALUES (1, ?, ?, 'step', ?)",
+      args: [RUN.id, new Date(Date.now() - secondsAgo * 1000).toISOString(), message] });
+    const store = (state: string, android: string) => world.database.execute({ sql: "UPDATE phones SET state = ?, android_state = ? WHERE id = ?", args: [state, android, RUN.id] });
+    await event(95, "stop requested");
+    await store("running", "stopping");
+    try {
+      const tab = await open(browser, world, phonePath(RUN.id));
+      try {
+        await tab.page.getByRole("heading", { name: "Stopping Android" }).waitFor({ timeout: 10_000 });
+        await tab.stream();
+        await event(0, "Android graceful stop completed");
+        await store("stopping", "stopping");
+        await tab.page.getByRole("heading", { name: "Stopping the codespace" }).waitFor({ timeout: 10_000 });
+        const timer = await tab.page.getByRole("timer").innerText();
+        check(/^[12] min/.test(timer), `the timer shows "${timer}", 95 s after the stop began`);
+        await tab.page.screenshot({ path: shot("stop-timer") });
+        tab.done();
+        return timer;
+      } finally { await tab.close(); }
+    } finally {
+      await store("running", "ready");
+      await world.database.execute({ sql: "DELETE FROM events WHERE phone_id = ? AND message IN ('stop requested', 'Android graceful stop completed')", args: [RUN.id] });
+    }
+  }],
   ["a stopped phone: the install panel is empty, a push for it changes nothing", async ({ world, sim, browser }) => {
     await world.database.execute({ sql: "UPDATE phones SET state = 'stopped' WHERE id = ?", args: [STOPPED.id] });
     const tab = await open(browser, world, phonePath(STOPPED.id, "apps"));

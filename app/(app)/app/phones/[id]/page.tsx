@@ -7,6 +7,8 @@ import { machineRows } from "../../../../../lib/shared/machine-specs";
 import { controlState, phoneStatus } from "../../../../../lib/phone/phone-status";
 import { androidBootFailed } from "../../../../../lib/phone/phone-stage";
 import { bootClock, bootProgress, STARTING } from "../../../../../lib/phone/boot-progress";
+import { eventRow } from "../../../../../lib/phone/event-row";
+import { stageStart } from "../../../../../lib/phone/stage-start";
 import Loading from "./loading";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -138,8 +140,11 @@ async function StoredPhone({ phone, user, search }: {
                 {!screenReady && <h2>{status.title}</h2>}
         {inProgress && (starting
           ? <AndroidElapsed key={clock.stage ?? clock.total ?? "none"} started={clock.stage} total={clock.total} attempt={clock.attempt} />
-          // A stop, a keep and a failed setup have no stored start time. The newest event is the best one.
-          : history.then(events => <AndroidElapsed key={events?.[0]?.at ?? "none"} started={events?.[0]?.at ?? null} />))}
+          // A stop, a keep and a failed setup have no stored start time. The activity log has it.
+          : history.then(events => {
+            const started = stageStart(stage, events ?? []);
+            return <AndroidElapsed key={started ?? "none"} started={started} />;
+          }))}
         {!screenReady && <p>{phone.state === "error" ? shortMessage(status.description) : status.description}</p>}
         {stage === "failed" && failure?.retry === "user_action" && !noCodespace && <p>Emuly does not retry this automatically.</p>}
         <Suspense fallback={null}>{sync.then(error => error && <SyncNotice error={error} />)}</Suspense>
@@ -160,7 +165,7 @@ async function StoredPhone({ phone, user, search }: {
         {tab === "danger" ? <DangerPanel phoneName={phone.id} /> : tab === "apps" ? <PhoneApps key={phone.id} id={phone.id} ready={screenReady} push={installPushOn(phone.runner_version, runnerEventsUrl(process.env.EMULY_BASE_URL))} /> :
           <Suspense fallback={<p role="status">Loading activity…</p>}>
             {history.then(rows => rows
-              ? <PhoneLog key={phone.id} phoneId={phone.id} rows={rows} running={`Current status: ${status.title}`} />
+              ? <PhoneLog key={phone.id} phoneId={phone.id} rows={rows.map(eventRow)} running={`Current status: ${status.title}`} />
               : <p role="status">The activity log did not load. Reload the page to try again.</p>)}
           </Suspense>}
         </section>

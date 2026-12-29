@@ -19,7 +19,7 @@ test("the dashboard, the API and a ready wait agree on every stored row", () => 
     [{ state: "running", android_state: "ready" }, "running", "Live screen", "ready", "done"],
     [{ state: "running", android_state: "stopping" }, "stopping", "Stopping Android", "stopping", "failed"],
     [{ state: "stopping", android_state: "idle" }, "stopping", "Stopping the codespace", "stopping", "failed"],
-    [{ state: "booting", android_state: "stopping", state_detail: "Installing" }, "stopping", "Stopping the codespace", "stopping", "failed"],
+    [{ state: "booting", android_state: "stopping", state_detail: "Installing" }, "stopping", "Stopping this phone", "stopping", "failed"],
     [{ state: "running", android_state: "failed", android_error: STOP_UNCONFIRMED }, "needsyou", "Stop not confirmed", "stop_failed", "failed"],
     [{ state: "running", android_state: "failed", android_error: "Android boot failed." }, "needsyou", "Android boot failed", "failed", "failed"],
     ...["stopped", "booting", "running", "stopping"].map((state): [PhoneFacts, string, string, string, "failed"] =>
@@ -33,6 +33,10 @@ test("the dashboard, the API and a ready wait agree on every stored row", () => 
     return [stored, kind, title, bootProgress({ id: "p1", ...stored }, 0).stage, wait.done ? "done" : wait.failed ? "failed" : "waits"];
   });
   assert.deepEqual(actual, rows);
+});
+
+test("a stop during a start does not blame GitHub: it also waits for Android", () => {
+  assert.doesNotMatch(phoneStatus({ state: "booting", android_state: "stopping" }).description, /GitHub/);
 });
 
 test("an unconfirmed stop asks for Stop again and does not say that the boot failed", () => {

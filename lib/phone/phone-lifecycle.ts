@@ -112,6 +112,8 @@ export const SETUP_FAILURE_DETAIL = "Phone setup failed. Emuly tries again in ab
 /** The activity messages of a setup attempt. phones.ts finds the start of a retry with them. */
 export const SETUP_STARTED_EVENT = "Phone setup started";
 export const SETUP_FAILED_EVENT = "Phone setup failed.";
+/** The activity message of a request. stage-start.ts finds the start of a stop or a keep with it. */
+export const requestEvent = (operation: string, bulk = false) => `${operation} requested${bulk ? " (batch)" : ""}`;
 /** The state_detail of a setup that failed until the give-up time. Only a new start continues. */
 export const SETUP_GAVE_UP_DETAIL = "Phone setup failed for 1 hour. Emuly stopped the codespace. Start the phone to try again.";
 /** The state_detail of a setup that never finished. Only a new start continues. */

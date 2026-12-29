@@ -5,10 +5,9 @@ import { phoneName } from "../shared/phone-name.ts";
 import { devicePreset, isWide } from "../shared/device-presets.ts";
 import { SETUP_FAILED_EVENT, SETUP_STARTED_EVENT } from "./phone-lifecycle.ts";
 import { phoneStatus } from "./phone-status.ts";
-import { eventRow, type StoredEvent } from "./event-row.ts";
+import type { StoredEvent } from "./event-row.ts";
 
 import type { PhoneRow } from "@/lib/shared/fixtures";
-import type { LogRow } from "../shared/log-row.ts";
 import { regionLabel } from "../shared/regions.ts";
 
 export type Phone = {
@@ -111,8 +110,8 @@ export function phoneCard(phone: Phone): PhoneRow {
   };
 }
 
-export async function phoneEvents(userId: number, id: string): Promise<LogRow[]> {
-  const rows = (await asyncDb().execute({ sql: `SELECT id, ts, kind, message, meta FROM events WHERE user_id = ? AND phone_id = ?
+/** The newest activity of a phone, newest first. eventRow makes a Log tab row of each event. */
+export async function phoneEvents(userId: number, id: string): Promise<StoredEvent[]> {
+  return (await asyncDb().execute({ sql: `SELECT id, ts, kind, message, meta FROM events WHERE user_id = ? AND phone_id = ?
     ORDER BY ts DESC, id DESC LIMIT 50`, args: [userId, id] })).rows as unknown as StoredEvent[];
-  return rows.map(eventRow);
 }

@@ -16,7 +16,7 @@ import { assertMutationRate } from "../data/rate-limit.ts";
 import { emitEvent, type EventEmitter } from "../data/events.ts";
 import type { Client } from "@libsql/client";
 import { createDefinitelyFailed, decideCreation, decideKeep, decidePhoneTransition, decideRequest, decideRunChanges, decideSetupRetry, decideStart, decideStop, isStillBooting,
-  KEEP_MAX_MS, phoneState, SETUP_CHECK_MS, SETUP_FAILED_EVENT, SETUP_FAILURE_DETAIL, SETUP_RETRY_MS, SETUP_STARTED_EVENT, START_PENDING_DETAIL, STOP_GRACE_MS, UNCONFIRMED_CREATION_EXPIRY_MS } from "./phone-lifecycle.ts";
+  KEEP_MAX_MS, phoneState, requestEvent, SETUP_CHECK_MS, SETUP_FAILED_EVENT, SETUP_FAILURE_DETAIL, SETUP_RETRY_MS, SETUP_STARTED_EVENT, START_PENDING_DETAIL, STOP_GRACE_MS, UNCONFIRMED_CREATION_EXPIRY_MS } from "./phone-lifecycle.ts";
 import { candidatePhoneName, PHONE_ID } from "../shared/phone-name.ts";
 import { createDiagnostics, measure, newDiagnosticId } from "../diagnostics/diagnostics.ts";
 import { createStateCounts, stateErrorOf, type StateReason } from "../diagnostics/state-usage.ts";
@@ -414,7 +414,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
       if (!bulk) await assertMutationRate(queries, userId, operation === "create", clock);
       await reserve?.(queries);
       // Bulk and automatic actions must not use up the user's own rate limit.
-      await event(userId, id, "action", `${operation} requested${bulk ? " (batch)" : ""}`, queries);
+      await event(userId, id, "action", requestEvent(operation, bulk), queries);
     });
   }
 

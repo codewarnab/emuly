@@ -23,18 +23,26 @@ const STATUS: Record<PhoneStage, (phone: PhoneFacts) => PhoneStatus> = {
   ready: () => ({ kind: "running", label: "running", title: "Live screen", description: "Android is ready." }),
   keeping: () => ({ kind: "booting", label: "keeping", title: "Keeping this phone",
     description: "Renewing storage retention. The phone will stop again when this finishes." }),
-  // A stop has two parts: Android saves its state, then GitHub stops the codespace.
-  stopping: phone => phone.state === "running"
-    ? { kind: "stopping", label: "stopping", title: "Stopping Android",
-      description: "Saving Android. Then GitHub stops the codespace." }
-    : { kind: "stopping", label: "stopping", title: "Stopping the codespace",
-      description: "Waiting for GitHub to finish stopping this phone." },
+  stopping: stoppingStatus,
   stop_failed: () => ({ kind: "needsyou", label: "stop failed", title: "Stop not confirmed",
     description: "The phone can still be running and using your hours. Choose Stop again." }),
   stopped: () => ({ kind: "stopped", label: "stopped", title: "Phone stopped",
     description: "Wake it to resume the same device." }),
   failed: failedStatus,
 };
+
+/** A stop has two parts: Android saves its state, then GitHub stops the codespace. */
+function stoppingStatus(phone: PhoneFacts): PhoneStatus {
+  switch (phone.state) {
+    case "running": return { kind: "stopping", label: "stopping", title: "Stopping Android",
+      description: "Saving Android. Then GitHub stops the codespace." };
+    // A stop during a start waits until GitHub has started the codespace, and then until Android saves.
+    case "booting": return { kind: "stopping", label: "stopping", title: "Stopping this phone",
+      description: "The phone was still starting, so this can take a few minutes." };
+    default: return { kind: "stopping", label: "stopping", title: "Stopping the codespace",
+      description: "Waiting for GitHub to finish stopping this phone." };
+  }
+}
 
 /** The part that failed: the setup, Android, or the phone itself. */
 function failedStatus(phone: PhoneFacts): PhoneStatus {
