@@ -165,6 +165,7 @@ test("TalkBack retries a lost log setting once and reports when speech stays una
     const adb = async (args: string[]) => {
       if (args[1].startsWith("pm path")) return "yes";
       if (args[1].startsWith("date")) return "1";
+      if (attempts === 2) return ready; // A PID and level can appear after startup timed out.
       return ++attempts === 1 ? first : second;
     };
     const talkback = createTalkback({ adb, adbPath: process.execPath, espeakApk: undefined, piperApk: undefined, screenChanged: () => {} });
@@ -174,7 +175,10 @@ test("TalkBack retries a lost log setting once and reports when speech stays una
       assert.equal(reply.on, true);
       assert.equal(reply.speech_text, expected);
       if (expected) assert.equal(reply.hint, undefined);
-      else assert.match(reply.hint, /off.*on/);
+      else {
+        assert.match(reply.hint, /off.*on/);
+        assert.equal((await talkback.run({ action: "status" })).speech_text, false);
+      }
     } finally { talkback.reset(); }
   }
 });

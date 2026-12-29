@@ -25,11 +25,9 @@ const IDLE_MS = 10 * 60_000;
 const ON_BUDGET_MS = 58_000;
 const ON_SCRIPT_MS = 25_000;
 const speechHint = "TalkBack speech text is unavailable. Send off, then on, and check speech_text before continuing.";
-/**
- * How long "on" waits for the Piper install (measured: about 10 s). A longer install goes on in the
- * background. Worst case: 12 s Piper + 15 s eSpeak + 5 s voice data + 25 s script = 57 s.
- */
-const PIPER_WAIT_MS = 12_000;
+// Cold installs took 20 s on Android 16. Starting eSpeak midway left too little time for TalkBack.
+// The fallback still uses only the remaining voice budget.
+const PIPER_WAIT_MS = 22_000;
 
 /**
  * onSpoken({at, text}) gets each spoken line as it comes, for the recording's subtitles (recording.mjs).
@@ -155,12 +153,14 @@ export function createTalkback({ adb, adbPath, espeakApk, piperApk, screenChange
     return { piper: piper.state ?? "unknown", ...install };
   }
 
+  // A PID and preferences alone cannot prove startup finished after an unsuccessful on.
+  let startupFailed = false;
   async function turnOn() {
     const start = Date.now();
     // Leave the on script its time; the voice steps get the rest of the budget.
     const left = () => start + ON_BUDGET_MS - ON_SCRIPT_MS - Date.now();
     // Piper first. eSpeak only when Piper is not ready, so most phones never get eSpeak.
-    // Clear the wait once Piper answers, so a finished install leaves no 12 s timer behind.
+    // Clear the wait once Piper answers, so a finished install leaves no timer behind.
     let piperWait;
     await Promise.race([ensurePiper(), new Promise(resolve => { piperWait = setTimeout(resolve, PIPER_WAIT_MS); })])
       .finally(() => clearTimeout(piperWait));
@@ -176,6 +176,7 @@ export function createTalkback({ adb, adbPath, espeakApk, piperApk, screenChange
     const remaining = start + ON_BUDGET_MS - Date.now() - 5000;
     if (!state.speech_text && remaining >= 6000) state = await attempt(true, Math.min(remaining, ON_SCRIPT_MS));
     isOn = state.on;
+    startupFailed = !state.speech_text;
     if (state.speech_text) await startReader(state.pid);
     else stopReader();
     return { on: isOn, speech_text: state.speech_text, engine: state.engine, voice: voice({ report: true }),
@@ -190,8 +191,14 @@ export function createTalkback({ adb, adbPath, espeakApk, piperApk, screenChange
     return { on: false };
   }
 
-  async function status() {
+  async function currentState() {
     const state = readState(await adb(["shell", STATE_SCRIPT], { timeout: 5000 }));
+    if (startupFailed) state.speech_text = false;
+    return state;
+  }
+
+  async function status() {
+    const state = await currentState();
     isOn = state.on;
     return { on: state.on, speech_text: state.speech_text, engine: state.engine, voice: voice(), rate: state.rate, last_spoken: lastSpoken };
   }
@@ -206,7 +213,7 @@ export function createTalkback({ adb, adbPath, espeakApk, piperApk, screenChange
 
   /** A gesture (next, previous, activate, focus, ...) and what TalkBack said after it. */
   async function move({ action, x, y }) {
-    const state = readState(await adb(["shell", STATE_SCRIPT], { timeout: 5000 }));
+    const state = await currentState();
     isOn = state.on;
     if (!isOn) throw new HttpError(409, "TalkBack is off. Send {\"action\":\"on\"} first.", false);
     if (state.speech_text) await startReader(state.pid);
@@ -249,6 +256,6 @@ export function createTalkback({ adb, adbPath, espeakApk, piperApk, screenChange
     /** True when the last TalkBack step saw TalkBack on. The /adb reply passes it on for the tap hint. */
     isOn: () => isOn,
     /** A new emulator: the console and the screen size may change. */
-    reset() { consoleLink.close(); stopReader(); size = undefined; isOn = false; },
+    reset() { consoleLink.close(); stopReader(); size = undefined; isOn = false; startupFailed = false; },
   };
 }
