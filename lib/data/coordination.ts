@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { DatabaseQueries } from "./async-database.ts";
+import { instanceofAcrossBundles } from "../shared/instanceof-across-bundles.ts";
 
 export class CoordinationBusyError extends Error {
   override name = "CoordinationBusyError";
   constructor() { super("Another request is already in progress. Try again shortly."); }
 }
+instanceofAcrossBundles(CoordinationBusyError, "CoordinationBusyError");
 
 /** Database time avoids clock skew between application instances. */
 const now = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)";

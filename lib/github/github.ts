@@ -15,6 +15,7 @@
 import "server-only";
 import type { DatabaseQueries } from "../data/async-database.ts";
 import { ssoUrl } from "./github-reason.ts";
+import { instanceofAcrossBundles } from "../shared/instanceof-across-bundles.ts";
 
 /** The only GitHub HTTP transport, including OAuth. Tests supply a fake fetch. */
 export function githubFetch(url: string, init: RequestInit, fetcher: typeof fetch = fetch) {
@@ -62,6 +63,7 @@ export class GitHubError extends Error {
     if (sso !== undefined) this.sso = sso;
   }
 }
+instanceofAcrossBundles(GitHubError, "GitHubError");
 
 function retryDelay(headers: Headers) {
   const retry = headers.get("retry-after");
