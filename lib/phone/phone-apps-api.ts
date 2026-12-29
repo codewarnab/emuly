@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { phoneNotReady } from "./phone-not-ready.ts";
 import { unknownRouteBody } from "../v1-routes.ts";
 import { crossOrigin } from "../auth/origin.ts";
-import { APK_CHUNK_BYTES, APK_MAX_BYTES, installFinished } from "./phone-apps-contract.ts";
+import { INSTALL_ABIS, APK_CHUNK_BYTES, APK_MAX_BYTES, installFinished } from "./phone-apps-contract.ts";
 import type { AppsPath, AppsRequest } from "./phone-link.ts";
 import type { sharedAppAdmission } from "./app-admission.ts";
 import { readAgentNote } from "./agent-note.ts";
@@ -240,6 +240,8 @@ export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmissi
             bad(400, "sha256 must be the SHA-256 of the APK in hex, for an upload only.", { field: "sha256" });
           }
           if (input.allowDowngrade !== undefined && typeof input.allowDowngrade !== "boolean") bad(400, "allowDowngrade must be true or false.", { field: "allowDowngrade" });
+          if (input.grantPermissions !== undefined && typeof input.grantPermissions !== "boolean") bad(400, "grantPermissions must be true or false.", { field: "grantPermissions" });
+          if (input.abi !== undefined && !INSTALL_ABIS.has(input.abi)) bad(400, "Unknown ABI.", { field: "abi", allowed: [...INSTALL_ABIS] });
           // Check the whole body before the claim: a bad request must not touch the slot of an install that runs.
           if (sharedAdmission) {
             if (!await sharedAdmission.claim(identity.id, id, input.key)) bad(429, "Two installations are already active. Refresh their status first.");
@@ -251,9 +253,10 @@ export function createPhoneAppsApi({ user, phone, runner, upgrade, sharedAdmissi
           if ((!previous || previous.key !== input.key) && [...admission.values()].filter(item => item.userId === identity.id).length >= 2) bad(429, "Two installations are already active. Refresh their status first.");
           admission.set(admissionId, { userId: identity.id, key: input.key, expires: Date.now() + 1_800_000 });
           }
-          const downgrade = input.allowDowngrade === true ? { allowDowngrade: true } : {};
-          options.json = input.source === "upload" ? { source: "upload", key: input.key, filename: input.filename, totalBytes: input.totalBytes, ...(input.sha256 ? { sha256: input.sha256 } : {}), ...downgrade }
-            : { source: "url", key: input.key, url: input.url, ...downgrade };
+          const flags = { ...(input.allowDowngrade ? { allowDowngrade: true } : {}),
+            ...(input.grantPermissions ? { grantPermissions: true } : {}), ...(input.abi ? { abi: input.abi } : {}) };
+          options.json = input.source === "upload" ? { source: "upload", key: input.key, filename: input.filename, totalBytes: input.totalBytes, ...(input.sha256 ? { sha256: input.sha256 } : {}), ...flags }
+            : { source: "url", key: input.key, url: input.url, ...flags };
         }
       }
       const response = await runner(identity.id, id, `/${route}` as AppsPath, options);

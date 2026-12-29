@@ -78,6 +78,13 @@ test("APK chunks are idempotent, preserve byte order, reject conflicts and produ
     const created = await apps.create({ source: "upload", key, filename: "test.apk", totalBytes: 6 });
     assert.equal((await apps.create({ source: "upload", key, filename: "test.apk", totalBytes: 6 })).id, created.id);
     await assert.rejects(apps.create({ source: "upload", key, filename: "other.apk", totalBytes: 6 }));
+    const record = JSON.parse(await readFile(join(root, created.id, "operation.json"), "utf8"));
+    assert.equal(record.fingerprint, createHash("sha256").update(JSON.stringify(["upload", ["test.apk", 6], false])).digest("hex"));
+    const retry = { source: "upload", key, filename: "test.apk", totalBytes: 6 };
+    assert.equal((await apps.create({ ...retry, grantPermissions: false })).id, created.id);
+    for (const flags of [{ grantPermissions: true }, { abi: "arm64-v8a" }])
+      await assert.rejects(apps.create({ ...retry, ...flags }), { code: "key_conflict" });
+    await assert.rejects(apps.create({ ...retry, abi: "x86; echo bad" }), { code: "invalid_input" });
     const put = (value: string, offset: number) => apps.content(created.id, Buffer.from(value), offset, createHash("sha256").update(value).digest("hex"));
     assert.equal((await put("abc", 0)).bytesReceived, 3);
     assert.equal((await put("abc", 0)).bytesReceived, 3);
@@ -223,6 +230,7 @@ test("A repeat install with the same sha256 reuses the kept APK; chunks still wo
     const sdk = join(directory, "sdk");
     await mkdir(join(sdk, "build-tools", "36.0.0"), { recursive: true });
     let installs = 0;
+    const installArgs: string[][] = [];
     const apps = await createApps({ root: join(directory, "operations"), sdk,
       run: async (command: string, args: string[]) => {
         if (command === "readlink") return "/usr/lib/jvm/java-21-openjdk/bin/java\n";
@@ -230,7 +238,7 @@ test("A repeat install with the same sha256 reuses the kept APK; chunks still wo
         return "";
       },
       adb: async (args: string[]) => {
-        if (args[0] === "install") { installs++; return "Success\n"; }
+        if (args[0] === "install") { installs++; installArgs.push(args.slice(0, -1)); return "Success\n"; }
         return `package:com.example.fixture versionCode:${installs ? 2 : 1}\n`;
       }, booted: async () => true, exclusive: async (work: () => Promise<unknown>) => work() });
     const sha256 = createHash("sha256").update("apk").digest("hex");
@@ -246,16 +254,20 @@ test("A repeat install with the same sha256 reuses the kept APK; chunks still wo
     // The first install has no kept copy, so it sends chunks.
     const first = await upload(sha256);
     assert.equal(first.cached, undefined);
+    const stored = JSON.parse(await readFile(join(directory, "operations", first.id, "operation.json"), "utf8"));
+    assert.equal(stored.fingerprint, createHash("sha256").update(JSON.stringify(["upload", ["fixture.apk", 3], false, sha256])).digest("hex"));
     await apps.content(first.id, Buffer.from("apk"), 0, sha256);
     await apps.complete(first.id);
     assert.equal((await settled(first.id)).stage, "succeeded");
     // Same sha256: the answer offers the kept copy, and complete with no chunks installs it.
-    const repeat = await upload(sha256);
+    const repeat = await apps.create({ source: "upload", key: randomUUID(), filename: "fixture.apk", totalBytes: 3, sha256,
+      grantPermissions: true, abi: "arm64-v8a", allowDowngrade: true });
     assert.equal(repeat.cached, true);
     assert.match(repeat.hint, /complete/);
     await apps.complete(repeat.id);
     assert.equal((await settled(repeat.id)).stage, "succeeded");
     assert.equal(installs, 2);
+    assert.deepEqual(installArgs, [["install", "-r"], ["install", "-r", "-d", "-g", "--abi", "arm64-v8a"]]);
     // The agent may still send the chunks.
     const again = await upload(sha256);
     assert.equal(again.cached, true);

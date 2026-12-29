@@ -508,3 +508,23 @@ test("a ticket from GET ?direct=1 is logged as late only before the first byte",
     assert.equal(late.length, want, JSON.stringify(setup));
   }
 });
+
+test("app-installs validates flags before forwarding upload and URL requests", async () => {
+  const calls: unknown[] = [];
+  const api = createPhoneAppsApi({ user: async () => ({ id: 1 }), phone: () => ({ state: "running", android_state: "ready" }),
+    runner: async (_, __, ___, options) => { calls.push(options.json); return Response.json({ error: "busy" }, { status: 503 }); } });
+  const key = "11111111-1111-4111-8111-111111111111";
+  const post = (body: object) => api(request("POST", JSON.stringify(body)), "one", ["app-installs"]);
+  const upload = { source: "upload", key, filename: "app.apk", totalBytes: 100 };
+  for (const flags of [{ abi: "arm64-v8a; id" }, { abi: "unknown" }, { grantPermissions: "yes" }]) {
+    const response = await post({ ...upload, ...flags });
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).field, Object.keys(flags)[0]);
+  }
+  assert.equal(calls.length, 0);
+  for (const input of [upload, { source: "url", key, url: "https://example.com/app.apk" }]) {
+    const body = { ...input, grantPermissions: true, abi: "arm64-v8a", allowDowngrade: true };
+    await post(body);
+    assert.deepEqual(calls.pop(), body);
+  }
+});

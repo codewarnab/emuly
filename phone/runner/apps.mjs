@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { constants, createReadStream } from "node:fs";
 import { AppError, fail, apkUrl, downloadApk } from "./apk-download.mjs";
 
-import { APK_MAX_BYTES as MAX_APK, APK_CHUNK_BYTES as CHUNK_SIZE, installFinished as terminal } from "./apps-protocol.mjs";
+import { INSTALL_ABIS as knownAbis, APK_MAX_BYTES as MAX_APK, APK_CHUNK_BYTES as CHUNK_SIZE, installFinished as terminal } from "./apps-protocol.mjs";
 import { LOCAL_SERVER_URL, localServerUrls } from "./links-protocol.mjs";
 // Keep runner consumers compatible with the existing export names.
 export { MAX_APK, CHUNK_SIZE };
@@ -41,7 +41,6 @@ const errors = [
 ];
 
 // Badging can include app-controlled lines. Ignore ambiguous metadata and never echo arbitrary text.
-const knownAbis = new Set(["armeabi", "armeabi-v7a", "arm64-v8a", "x86", "x86_64", "riscv64", "mips", "mips64"]);
 function nativeAbis(lines) {
   const fields = lines.filter(line => line.startsWith("native-code:"));
   if (!fields.length) return [];
@@ -339,7 +338,8 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
       await timed(record.id, "ready_check", guardReady);
       await locked(async () => { signal.throwIfAborted(); record.stage = "installing"; await save(record); });
       // Cancellation cannot race past the persisted installing transition.
-      try { await adb(["install", "-r", ...(record.allowDowngrade ? ["-d"] : []), ...(record.testOnly ? ["-t"] : []), file(record.id)], { timeout: 300_000 }); }
+      try { await adb(["install", "-r", ...(record.allowDowngrade ? ["-d"] : []), ...(record.testOnly ? ["-t"] : []),
+        ...(record.grantPermissions ? ["-g"] : []), ...(record.abi ? ["--abi", record.abi] : []), file(record.id)], { timeout: 300_000 }); }
       catch (error) {
         if (!error.killed && /INSTALL_(?:FAILED|PARSE_FAILED)/.test(String(error.stdout) + String(error.stderr))) {
           await finish(record, "failed", safeFailure(error)); return;
@@ -377,11 +377,17 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
       const allowDowngrade = input.allowDowngrade === true;
       if (input.sha256 !== undefined && (input.source !== "upload" || !validSha(input.sha256))) fail(400, "invalid_input", "sha256 must be the lowercase SHA-256 of the APK.");
       const declaredSha = input.source === "upload" ? input.sha256 : undefined;
-      // Without sha256 the fingerprint stays as it was, so retries from older clients still match.
-      const fingerprint = createHash("sha256").update(JSON.stringify([input.source, input.source === "url" ? input.url : [input.filename, input.totalBytes], allowDowngrade, ...(declaredSha ? [declaredSha] : [])])).digest("hex");
+      if (input.grantPermissions !== undefined && typeof input.grantPermissions !== "boolean") fail(400, "invalid_input", "grantPermissions must be true or false.");
+      if (input.abi !== undefined && !knownAbis.has(input.abi)) fail(400, "invalid_input", "Unknown ABI.");
+      const flags = { ...(input.grantPermissions ? { grantPermissions: true } : {}), ...(input.abi ? { abi: input.abi } : {}) };
+      // Append only non-default options so older keys still match, with or without a digest.
+      const identity = [input.source, input.source === "url" ? input.url : [input.filename, input.totalBytes], allowDowngrade];
+      if (declaredSha) identity.push(declaredSha);
+      if (input.grantPermissions || input.abi) identity.push(flags);
+      const fingerprint = createHash("sha256").update(JSON.stringify(identity)).digest("hex");
       const previous = [...records.values()].find(item => item.key === input.key);
       if (previous) {
-        if (previous.fingerprint !== fingerprint) fail(409, "key_conflict", "This request key belongs to another file.");
+        if (previous.fingerprint !== fingerprint) fail(409, "key_conflict", "This request key belongs to another file or different install options.");
         return view(previous);
       }
       const active = [...records.values()].find(item => !terminal(item.stage));
@@ -396,7 +402,7 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
       await stagingSpace(input.source === "upload" ? input.totalBytes : MAX_APK);
       const record = { id: randomUUID(), key: input.key, fingerprint, source: input.source,
         filename: input.source === "upload" ? String(input.filename ?? "APK").replace(/[\x00-\x1f\x7f]/g, "").slice(0, 150) : apkUrl(input.url).hostname,
-        stage: input.source === "upload" ? "uploading" : "downloading", bytesReceived: 0, allowDowngrade,
+        stage: input.source === "upload" ? "uploading" : "downloading", bytesReceived: 0, allowDowngrade, ...flags,
         totalBytes: input.source === "upload" ? input.totalBytes : null, chunks: [], createdAt: new Date().toISOString() };
       if (declaredSha) {
         record.declaredSha = declaredSha;

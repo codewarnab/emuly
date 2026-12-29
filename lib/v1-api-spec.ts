@@ -4,7 +4,7 @@
  * `v1-api-spec.test.ts` checks it against the route files in `app/v1/` and the skill pages.
  * See docs/api-discovery-plan.md. Plain objects: no schema package.
  */
-import { TALKBACK_ACTIONS } from "../phone/runner/contracts.mjs";
+import { INSTALL_ABIS, TALKBACK_ACTIONS } from "../phone/runner/contracts.mjs";
 import { IDLE_MAX, IDLE_MIN } from "./shared/idle.ts";
 
 export type FieldType = "string" | "integer" | "number" | "boolean" | "array" | "object";
@@ -214,6 +214,8 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
       { name: "url", type: "string", note: "source url: a direct HTTPS link to the APK." },
       { name: "filename", type: "string", note: "source upload." }, { name: "totalBytes", type: "integer", note: "source upload." },
       { name: "sha256", type: "string", note: "source upload: 64 hex characters." },
+      { name: "grantPermissions", type: "boolean", note: "Grant runtime permissions at install time (adb install -g). Default false." },
+      { name: "abi", type: "string", values: [...INSTALL_ABIS], note: "Choose the native ABI (adb install --abi)." },
       { name: "allowDowngrade", type: "boolean", note: "Install an older version over a newer one (adb install -d). Default false." }],
     query: [{ name: "direct", type: "string", values: ["1"], note: "source upload: also return a direct chunk ticket, for PUTs straight to the phone. Always send it: after 10 relay uploads a day, an upload without it gets 429 direct_upload_required. The answer has relay.spent when those 10 are used: emuly install then sends through gh if the direct url is blocked." }],
     example: { source: "url", key: "6f1c2d1e-8a7b-4c4d-9e2f-0a1b2c3d4e5f", url: "https://example.com/app.apk" }, docs: APPS },

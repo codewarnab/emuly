@@ -58,6 +58,7 @@ const INLINE_MAX = 4 * 1024 * 1024;
 /** One chunk of a chunked APK upload. */
 const APK_CHUNK_BYTES = 4 * 1024 * 1024;
 /** The `adb install` options that the runner allows. */
+const INSTALL_ABIS = new Set(["armeabi", "armeabi-v7a", "arm64-v8a", "x86", "x86_64", "riscv64", "mips", "mips64"]);
 const INSTALL_FLAGS = new Set(["-r", "-t", "-g", "-d", "--abi"]);
 // contracts:end
 
@@ -381,6 +382,9 @@ async function emulyFetch(path, init) {
     // The API names the next step in `fix` (lib/agent-help.ts). People and agents read it on stderr.
     if (init.recording && typeof value.next_action === "string") console.error(value.next_action);
     const fix = value?.fix;
+    if (value.error === "runner_update_required" && init.installPhone) {
+      throw new Error(`APK not installed. Run emuly update-runner ${init.installPhone} until it returns {"status":"ready"}, then retry the install with the same flags.`);
+    }
     if (fix && typeof fix.method === "string" && typeof fix.path === "string") console.error(`emuly: next: ${fix.method} ${fix.path}`);
     throw Object.assign(new Error(value.message ?? value.error ?? `Emuly returned ${response.status}.`), { status: response.status, body: value });
   }
@@ -1192,11 +1196,20 @@ async function uploadApk(base, operation, bytes) {
  * One APK through the Apps endpoint in 4 MiB chunks, then poll until the install ends. The ways, in order: the copy on
  * the phone, straight to the phone, Emuly's relay, and gh once today's relay uploads are used.
  */
-async function installByChunks(id, path, bytes, allowDowngrade) {
+async function installByChunks(id, path, bytes, flags) {
   const base = `/v1/phones/${id}/app-installs`;
+  const grantPermissions = flags.includes("-g");
+  const abi = flags.includes("--abi") ? flags[flags.indexOf("--abi") + 1] : undefined;
   const json = body => ({ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const sha256 = createHash("sha256").update(bytes).digest("hex");
-  let operation = await emulyFetch(`${base}?direct=1`, json({ source: "upload", key: randomUUID(), filename: basename(path), totalBytes: bytes.length, sha256, ...(allowDowngrade ? { allowDowngrade: true } : {}) }));
+  const request = json({ source: "upload", key: randomUUID(), filename: basename(path), totalBytes: bytes.length, sha256,
+    ...(flags.includes("-d") ? { allowDowngrade: true } : {}), ...(grantPermissions ? { grantPermissions } : {}), abi });
+  let operation = await emulyFetch(`${base}?direct=1`, { ...request, installPhone: id });
+  // Older servers silently strip unknown fields. Even a cached APK needs /complete to install.
+  if ((grantPermissions && operation.grantPermissions !== true) || (abi && operation.abi !== abi)) {
+    await emulyFetch(`${base}/${operation.id}/cancel`, { method: "POST" }).catch(() => {});
+    throw new Error("APK not installed. The server or phone did not confirm the install flags. Update Emuly and the phone runner, then retry.");
+  }
   // The port can open just after the first answer. For a large APK, one more question is cheaper than the relay.
   if (!operation.direct && !operation.cached && bytes.length > DIRECT_PUT_MAX) {
     const fresh = await emulyFetch(`${base}/${operation.id}?direct=1`, { method: "GET", timeoutMs: 30_000 }).catch(() => ({}));
@@ -1228,6 +1241,8 @@ async function install(args) {
     if (word === "--abi") {
       const abi = rest[++i];
       if (!abi || abi.startsWith("-")) throw new Error(`--abi needs a value, for example --abi arm64-v8a. ${usage}`);
+      if (!INSTALL_ABIS.has(abi)) throw new Error(`Unknown --abi. Choose one of ${[...INSTALL_ABIS].join(", ")}.`);
+      if (flags.includes("--abi")) throw new Error("Use --abi only once.");
       flags.push(word, abi);
     } else if (word.startsWith("-")) flags.push(word);
     else paths.push(word);
@@ -1257,7 +1272,7 @@ async function install(args) {
 
   // GitHub's port proxy (app.github.dev) refuses a body over 16 MiB with an HTML 413 (measured 6 Dec 2026: 16 MiB
   // passes, 17 MiB fails). One larger APK goes in 4 MiB chunks: straight to the phone, else through Emuly.
-  if (total > DIRECT_PUT_MAX && files.length === 1) return done(await installByChunks(id, files[0].path, files[0].bytes, installFlags.includes("-d")));
+  if (total > DIRECT_PUT_MAX && files.length === 1) return done(await installByChunks(id, files[0].path, files[0].bytes, installFlags));
   if (total > DIRECT_PUT_MAX) throw new Error(`These files are ${total} bytes together. GitHub's port proxy takes at most 16 MiB in one request, and install-multiple needs one request. Install one APK at a time, or use a smaller split.`);
 
   let ticket;
@@ -1268,7 +1283,7 @@ async function install(args) {
   } catch (error) {
     if (error.body?.error !== "direct_upload_unavailable" || files.length > 1) throw error;
     console.error("emuly install: the direct upload is not available. Using the Apps endpoint.");
-    return done(await installByChunks(id, files[0].path, files[0].bytes, installFlags.includes("-d")));
+    return done(await installByChunks(id, files[0].path, files[0].bytes, installFlags));
   }
   let response;
   try {
@@ -1278,14 +1293,14 @@ async function install(args) {
     // The PUT never reached the phone (app.github.dev is blocked here, for example), so the ticket was not used.
     if (files.length > 1) throw new Error(`The direct upload to the phone failed: ${error.message}`);
     console.error("emuly install: the phone's direct URL is not reachable. Using the Apps endpoint.");
-    return done(await installByChunks(id, files[0].path, files[0].bytes, installFlags.includes("-d")));
+    return done(await installByChunks(id, files[0].path, files[0].bytes, installFlags));
   }
   let result = {};
   try { result = await response.json(); } catch {}
   // A 413 with no JSON comes from GitHub's port proxy, before the runner: the ticket was not used, so chunks can follow.
   if (response.status === 413 && !result.error && files.length === 1) {
     console.error("emuly install: GitHub's port proxy refused the upload as too large. Sending it in 4 MiB chunks.");
-    return done(await installByChunks(id, files[0].path, files[0].bytes, installFlags.includes("-d")));
+    return done(await installByChunks(id, files[0].path, files[0].bytes, installFlags));
   }
   if (response.status === 413 && !result.error) throw new Error("GitHub's port proxy refused the upload as too large (over 16 MiB in one request). Install one APK at a time.");
   if (!response.ok) throw new Error(result.message ?? result.error ?? `The phone returned ${response.status}.`);
@@ -1333,6 +1348,11 @@ async function unlink(args) {
   if (!phone) throw new Error("Usage: emuly unlink <phone> [port]");
   const query = port ? `?port=${encodeURIComponent(port)}` : "";
   emit(await api("DELETE", `/v1/phones/${encodeURIComponent(phone)}/links${query}`));
+}
+
+async function updateRunner(args) {
+  if (args.length !== 1 || !args[0]) throw new Error("Usage: emuly update-runner <phone>");
+  emit(await api("POST", `/v1/phones/${encodeURIComponent(args[0])}/apps/update`, {}));
 }
 
 /** `emuly api`: the GET /v1 index, or one route with an example body. */
@@ -1777,6 +1797,7 @@ const usage = `Usage: emuly <command>
           emuly proxy <phone> status | off
   unlink  emuly unlink <phone> [port]   Remove one link, or all links of the phone
   links   emuly links <phone>           List the links of the phone as JSON
+  update-runner emuly update-runner <phone>    Update the phone runner. Repeat until ready.
   api     emuly api ["METHOD /path"]    List every /v1 route, or one route in full
   recording emuly recording <phone> start [--timeline [--no-text]] | status | stop [--id ID] | discard [--id ID]
             emuly recording <phone> timeline [--id ID] [--after N] [--limit N] [--json]
@@ -1796,12 +1817,12 @@ const usage = `Usage: emuly <command>
   stream  emuly stream <phone> [--quality bot|saver|auto] [--seconds N]
           The live screen as raw H.264 on stdout, read-only. Pipe it to a player or decoder:
           emuly stream <phone> | ffplay -fflags nobuffer -flags low_delay -f h264 -`;
-const commands = { up, login, doctor, install, link, dev, proxy, unlink, links: listLinks, system, cert, create, api: apiIndex, recording, talkback, stream };
+const commands = { up, login, doctor, install, link, dev, proxy, unlink, links: listLinks, system, cert, create, "update-runner": updateRunner, api: apiIndex, recording, talkback, stream };
 const [command, ...args] = process.argv.slice(2);
 // Help is checked over command and args together, so `emuly --help` exits 0 too.
 const wantHelp = [command, ...args].some(a => a === "--help" || a === "-h");
 // The agent commands talk to the Emuly server, so each one also checks for a newer CLI in parallel.
-const AGENT_COMMANDS = new Set(["install", "link", "dev", "proxy", "unlink", "links", "system", "cert", "create", "api", "recording", "talkback", "stream"]);
+const AGENT_COMMANDS = new Set(["install", "link", "dev", "proxy", "unlink", "links", "system", "cert", "create", "update-runner", "api", "recording", "talkback", "stream"]);
 if (!command || !Object.hasOwn(commands, command) || wantHelp) {
   console.log(usage);
   // An unknown command can mean this copy is old. The update makes new commands appear on the next run.

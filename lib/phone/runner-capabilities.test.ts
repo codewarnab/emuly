@@ -65,3 +65,19 @@ test("apps/open with restart or clear_data needs a runner with appReset", async 
   assert.equal((await runner(7, "p2", "/apps/open", { json: { packageId: "com.example.app", restart: true } })).status, 200);
   assert.deepEqual(paths, ["/apps/open", "/apps/open"]);
 });
+
+test("app-installs refuses flags before calling an old runner", async () => {
+  const calls: string[] = [];
+  const runner = appsRunnerGate({ get: async (_, id) => id === "old" ? ["apkUpload"] : ["apkUpload", "apkInstallFlags"] },
+    async (_, id) => { calls.push(id); return new Response("ok"); });
+  for (const json of [{ grantPermissions: true }, { abi: "x86_64" }]) {
+    const refused = await runner(7, "old", "/app-installs", { json });
+    assert.equal(refused.status, 503);
+    const body = await refused.json();
+    assert.equal(body.errorCode, "runner_update_required");
+    assert.match(body.error, /APK not installed.*apps\/update/);
+    assert.ok((await runner(7, "new", "/app-installs", { json })).ok);
+  }
+  assert.ok((await runner(7, "old", "/app-installs", { json: {} })).ok);
+  assert.deepEqual(calls, ["new", "new", "old"]);
+});

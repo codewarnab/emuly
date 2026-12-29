@@ -47,6 +47,7 @@ const INLINE_MAX = 4 * 1024 * 1024;
 /** One chunk of a chunked APK upload. */
 const APK_CHUNK_BYTES = 4 * 1024 * 1024;
 /** The `adb install` options that the runner allows. */
+const INSTALL_ABIS = new Set(["armeabi", "armeabi-v7a", "arm64-v8a", "x86", "x86_64", "riscv64", "mips", "mips64"]);
 const INSTALL_FLAGS = new Set(["-r", "-t", "-g", "-d", "--abi"]);
 // contracts:end
 
@@ -69,7 +70,7 @@ const TALKBACK_RATE = /** @type {const} */ ({ min: 0.5, max: 4 });
 const talkbackRatePercent = rate => typeof rate === "number" && rate >= TALKBACK_RATE.min && rate <= TALKBACK_RATE.max ? Math.round(rate * 100) : undefined;
 
 /** The runner reports this in /health. A server with another number updates the runner. */
-const RUNNER_VERSION = 122;
+const RUNNER_VERSION = 123;
 
 export { PORTS, RESERVED_PORTS, EMULATOR_SERIAL, runnerHost, FRAME, RELAY_CHUNK, CLOSE, FATAL_STATUSES,
-  INLINE_MAX, APK_CHUNK_BYTES, INSTALL_FLAGS, RUNNER_VERSION, TALKBACK_ACTIONS, TALKBACK_RATE, talkbackRatePercent, isCodespaceName };
+  INLINE_MAX, APK_CHUNK_BYTES, INSTALL_FLAGS, INSTALL_ABIS, RUNNER_VERSION, TALKBACK_ACTIONS, TALKBACK_RATE, talkbackRatePercent, isCodespaceName };
