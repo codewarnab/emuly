@@ -1,7 +1,6 @@
 import { phoneHref } from "@/lib/shared/keyboard";
 import Link from "next/link";
 import { PhoneCardMenu } from "@/components/phone/phone-card-menu";
-import { Button } from "@/components/ui/button";
 import s from "@/components/console.module.css";
 import { PILL_LABEL } from "@/components/ui/pill";
 import c from "@/components/phone/phone-card.module.css";
@@ -39,7 +38,7 @@ export function Thumb({ dim, sbRight = "5G", id, ready, wide }: { dim?: boolean;
 const META_ICONS: Record<string, LucideIcon> = { Machine: Cpu, Region: MapPin, System: Wrench };
 
 /** One phone on the Phones page: a small device that shows the phone's state, its specs and its two main actions. */
-export function PhoneCard({ phone, controlState, retention, codespace = null, showScreen = false }: { phone: PhoneRow; on?: boolean; showScreen?: boolean; controlState?: string; retention?: Retention | null; codespace?: string | null }) {
+export function PhoneCard({ phone, controlState, retention, codespace = null, showScreen = false }: { phone: PhoneRow; on?: boolean; showScreen?: boolean; controlState: string; retention?: Retention | null; codespace?: string | null }) {
   const noCodespace = controlState === "error" && !codespace;
   const status = phone.meta.find(([key]) => key === "Status")?.[1];
   const facts = phone.meta.filter(([key]) => key !== "Status");
@@ -77,10 +76,9 @@ export function PhoneCard({ phone, controlState, retention, codespace = null, sh
           <Clock size={13} aria-hidden /><span>{retention.message}</span>
           {retention.canKeep && controlState !== "keeping" && <KeepPhone id={phone.id} />}
         </div>}
-        <p id={`controls-${phone.id}`} className={s.srOnly}>Phone controls are not connected yet. Your codespace keeps the phone when stopped.</p>
         <div className={c.foot}>
           {noCodespace ? <span className={c.hint}>Use ⋯ to delete it.</span>
-            : controlState ? <PhoneMutation id={phone.id} state={controlState} /> : <Button tiny variant="ghost" disabled aria-describedby={`controls-${phone.id}`}>{phone.state === "stopped" ? "Wake" : "Stop"}</Button>}
+            : <PhoneMutation id={phone.id} state={controlState} />}
           <Link href={phoneHref(phone.id)} className={c.open}>Open phone<ArrowRight size={15} aria-hidden /></Link>
         </div>
       </div>

@@ -85,6 +85,10 @@ const SCENARIOS: [string, Scenario][] = [
       const tab = await open(browser, world, "/app", { viewport });
       try {
         await tab.page.getByText("running", { exact: true }).first().waitFor({ timeout: 10_000 });
+        // What a screen reader gets from each card. The controls work, so no card may say that they do not.
+        const cards = await Promise.all((await tab.page.getByRole("article").all()).map(card => card.ariaSnapshot()));
+        check(cards.length === 2 && cards.every(card => /button "(Stop|Wake)"/.test(card)), `${cards.length} cards, each needs a Stop or Wake button`);
+        check(!cards.some(card => /not connected/i.test(card)), "a card tells screen readers that its controls are not connected");
         await tab.page.screenshot({ path: shot(`app-${label}`), fullPage: true });
         await tab.page.goto(world.base + phonePath(RUN.id, "apps"));
         await appsPanel(tab.page).waitFor({ timeout: 10_000 });
