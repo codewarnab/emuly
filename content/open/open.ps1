@@ -139,7 +139,7 @@ function Install-Zip([string]$name, [string]$url, [string]$dest, [string]$label)
 function Stop-Tree($process) { try { & taskkill.exe /T /F /PID $process.Id 2>&1 | Out-Null } catch {} }
 function Find-Exe([string]$dir, [string]$name) { Get-ChildItem $dir -Recurse -Filter $name -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName }
 
-$tunnel = $null; $serial = $null; $adb = $null; $savedToken = $env:GH_TOKEN; $errLog = $null
+$tunnel = $null; $ping = $null; $serial = $null; $adb = $null; $savedToken = $env:GH_TOKEN; $errLog = $null
 try {
   Write-Host ''
   Write-Host "$($G.ask)  Emuly " -NoNewline -ForegroundColor Cyan; Write-Host $Phone -ForegroundColor White
@@ -383,12 +383,22 @@ try {
   Done 'Close the window or press Ctrl+C here to end. Keyboard and clipboard work in the window.'
   # A tunnel alone may not count as use for GitHub. Run a short command each minute while the window is open.
   # Emuly still stops the phone when Android sees no touch or key for its idle time.
-  $nextPing = (Get-Date).AddSeconds(60)
+  # One ping at a time: a slow gh can take more than a minute. One warning per run of failures, with no gh output.
+  $nextPing = (Get-Date).AddSeconds(60); $pingFailures = 0
   while (-not $window.HasExited) {
     if ($tunnel.HasExited) { Fail 'The tunnel closed. The phone may have gone to sleep.'; break }
-    if ((Get-Date) -ge $nextPing) {
-      $nextPing = (Get-Date).AddSeconds(60)
-      try { Start-Process $gh -WindowStyle Hidden -ArgumentList @('codespace', 'ssh', '-c', $space, '--', 'echo', 'emuly-awake') | Out-Null } catch {}
+    $pingDone = $null
+    if ($ping -and $ping.HasExited) { $pingDone = $ping.ExitCode -eq 0; $ping = $null }
+    # A ping that hangs (for example after the computer slept) ends here and counts as failed on the next turn.
+    elseif ($ping -and (Get-Date) -ge $pingLimit) { Stop-Tree $ping }
+    elseif (-not $ping -and (Get-Date) -ge $nextPing) {
+      $nextPing = (Get-Date).AddSeconds(60); $pingLimit = (Get-Date).AddSeconds(180)
+      try { $ping = Start-Process $gh -PassThru -WindowStyle Hidden -ErrorAction Stop -ArgumentList @('codespace', 'ssh', '-c', $space.name, '--', 'echo', 'emuly-awake') } catch { $pingDone = $false }
+    }
+    if ($pingDone) { $pingFailures = 0 }
+    elseif ($pingDone -eq $false) {
+      $pingFailures++
+      if ($pingFailures -eq 3) { Warn "The keep-awake ping failed 3 times in a row. If the phone stops, wake it on the page: $PageUrl" }
     }
     Start-Sleep -Milliseconds 500
   }
@@ -403,6 +413,7 @@ try {
   Write-Host ''
 } finally {
   if ($serial -and $adb) { & $adb disconnect $serial 2>&1 | Out-Null }
+  if ($ping -and -not $ping.HasExited) { Stop-Tree $ping }
   if ($tunnel -and -not $tunnel.HasExited) { Stop-Tree $tunnel }
   if ($errLog) { Remove-Item $errLog, "$errLog.out" -ErrorAction SilentlyContinue }
   $env:GH_TOKEN = $savedToken
