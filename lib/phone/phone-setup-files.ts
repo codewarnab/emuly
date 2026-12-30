@@ -44,6 +44,7 @@ export const SETUP_FILES: readonly (readonly [SetupFileGroup, string])[] = [
   ["androidRunner", "runner/apps-protocol.mjs"],
   ["androidRunner", "runner/adb-protocol.mjs"],
   ["androidRunner", "runner/adb-replay.mjs"],
+  ["runner", "runner/screen-routes.mjs"],
   ["androidRunner", "runner/routes.mjs"],
   ["androidRunner", "runner/apk-download.mjs"],
   ["runner", "runner/safe-download.mjs"],
