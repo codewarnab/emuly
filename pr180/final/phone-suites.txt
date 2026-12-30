@@ -1,0 +1,91 @@
+## p1-main-124 (main, 13:39:17 UTC) PASS
+PASS | /health on the phone | 7612 ms | {"version":124,"booted":true,"play_store":false,"api_level":36,"features":28,"qemu":"1003"}
+PASS | app list | 822 ms | 0 apps
+PASS | link install | 27524 ms | de.markusfisch.android.binaryeye
+PASS | APK upload | 20665 ms | org.fossify.math
+PASS | app open | 5941 ms | in front
+PASS | app open, clear_data | 3403 ms | opened
+PASS | tap | 371 ms | exit 0
+PASS | screenshot | 1246 ms | 64398 bytes
+PASS | file fetch | 1297 ms | done, 
+PASS | stream ticket and live video | 10133 ms | 42 video packets, 131606 bytes, direct
+PASS | 20 app lists and 20 stream tickets | 5591 ms | /health asked 0 times
+
+## p2-play-before-update, runner 124 (a, 13:39:40 UTC) PASS
+PASS | /health on the phone | 7086 ms | {"version":124,"booted":true,"play_store":true,"api_level":36,"features":28,"qemu":"972"}
+PASS | app list | 1304 ms | 0 apps
+PASS | link install | 11588 ms | de.markusfisch.android.binaryeye
+PASS | APK upload | 10376 ms | org.fossify.math
+PASS | app open | 6251 ms | in front
+PASS | app open, clear_data | 4497 ms | opened
+PASS | tap | 509 ms | exit 0
+PASS | screenshot | 1188 ms | 61960 bytes
+PASS | file fetch | 1389 ms | done, 
+PASS | stream ticket and live video | 12380 ms | 122 video packets, 460492 bytes, direct
+PASS | 20 app lists and 20 stream tickets | 8100 ms | /health asked 0 times
+
+## p1-after-update (b, 13:48:05 UTC) PASS
+PASS | /health on the phone | 6003 ms | {"version":125,"booted":true,"device":{"state":"ready"},"configuration":{"play_store":false,"api_level":36},"play_store":false,"api_level":36,"features":28,"qemu":"1003"}
+PASS | app list | 650 ms | 0 apps
+PASS | link install | 4233 ms | de.markusfisch.android.binaryeye
+PASS | APK upload | 12096 ms | org.fossify.math
+PASS | app open | 4477 ms | in front
+PASS | app open, clear_data | 2472 ms | opened
+PASS | tap | 218 ms | exit 0
+PASS | screenshot | 839 ms | 66551 bytes
+PASS | file fetch | 356 ms | done, 
+PASS | stream ticket and live video | 12241 ms | 67 video packets, 205669 bytes, direct
+PASS | 20 app lists and 20 stream tickets | 3905 ms | /health asked 0 times
+
+## p2-play-after-update (a, 13:47:56 UTC) PASS
+PASS | /health on the phone | 6032 ms | {"version":125,"booted":true,"device":{"state":"ready"},"configuration":{"play_store":true,"api_level":36},"play_store":true,"api_level":36,"features":28,"qemu":"972"}
+PASS | app list | 644 ms | 0 apps
+PASS | link install | 4309 ms | de.markusfisch.android.binaryeye
+PASS | APK upload | 4591 ms | org.fossify.math
+PASS | app open | 4505 ms | in front
+PASS | app open, clear_data | 2120 ms | opened
+PASS | tap | 248 ms | exit 0
+PASS | screenshot | 898 ms | 66131 bytes
+PASS | file fetch | 1325 ms | done, 
+PASS | stream ticket and live video | 10020 ms | 137 video packets, 490933 bytes, direct
+PASS | 20 app lists and 20 stream tickets | 5241 ms | /health asked 0 times
+
+## p2-play-after-wake (a, 13:51:28 UTC) PASS
+PASS | /health on the phone | 6229 ms | {"version":125,"booted":true,"device":{"state":"ready"},"configuration":{"play_store":true,"api_level":36},"play_store":true,"api_level":36,"features":28,"qemu":"272"}
+PASS | app list | 856 ms | 0 apps
+PASS | link install | 10442 ms | de.markusfisch.android.binaryeye
+PASS | APK upload | 7819 ms | org.fossify.math
+PASS | app open | 5968 ms | in front
+PASS | app open, clear_data | 4407 ms | opened
+PASS | tap | 578 ms | exit 0
+PASS | screenshot | 827 ms | 66673 bytes
+PASS | file fetch | 1365 ms | done, 
+PASS | stream ticket and live video | 10040 ms | 104 video packets, 385239 bytes, direct
+PASS | 20 app lists and 20 stream tickets | 8017 ms | /health asked 0 times
+
+## p1-after-wake (a, 13:53:58 UTC) PASS
+PASS | /health on the phone | 6955 ms | {"version":125,"booted":true,"device":{"state":"ready"},"configuration":{"play_store":false,"api_level":36},"play_store":false,"api_level":36,"features":28,"qemu":"281"}
+PASS | app list | 867 ms | 0 apps
+PASS | link install | 22587 ms | de.markusfisch.android.binaryeye
+PASS | APK upload | 9277 ms | org.fossify.math
+PASS | app open | 5130 ms | in front
+PASS | app open, clear_data | 3902 ms | opened
+PASS | tap | 398 ms | exit 0
+PASS | screenshot | 1210 ms | 67066 bytes
+PASS | file fetch | 1327 ms | done, 
+PASS | stream ticket and live video | 10023 ms | 47 video packets, 169691 bytes, direct
+PASS | 20 app lists and 20 stream tickets | 3505 ms | /health asked 2 times
+
+## p3-fresh-125 (a, 14:02:12 UTC) PASS
+PASS | /health on the phone | 6199 ms | {"version":125,"booted":true,"device":{"state":"ready"},"configuration":{"play_store":false,"api_level":36},"play_store":false,"api_level":36,"features":28,"qemu":"964"}
+PASS | app list | 309 ms | 0 apps
+PASS | link install | 5354 ms | de.markusfisch.android.binaryeye
+PASS | APK upload | 7842 ms | org.fossify.math (CLI, 0 direct chunks, 0 relay)
+PASS | app open | 5292 ms | in front
+PASS | app open, clear_data | 3784 ms | opened
+PASS | tap | 271 ms | exit 0
+PASS | screenshot | 1009 ms | 61933 bytes
+PASS | file fetch | 266 ms | done, 
+PASS | stream ticket and live video | 10029 ms | 50 video packets, 149280 bytes, direct
+PASS | 20 app lists and 20 stream tickets | 4135 ms | /health asked 0 times
+

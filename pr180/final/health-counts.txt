@@ -1,0 +1,12 @@
+round 1: 20 app lists | asks 2 | {"200":20} | 4108 ms
+round 1: 20 dashboard lists | asks 0 | {"200":20} | 3039 ms
+round 1: 20 stream tickets | asks 0 | {"200":20} | 343 ms
+round 2: 20 app lists | asks 0 | {"200":20} | 3009 ms
+round 2: 20 dashboard lists | asks 0 | {"200":20} | 3025 ms
+round 2: 20 stream tickets | asks 0 | {"200":20} | 323 ms
+round 3: 20 app lists | asks 0 | {"200":20} | 3006 ms
+round 3: 20 dashboard lists | asks 0 | {"200":20} | 3088 ms
+round 3: 20 stream tickets | asks 0 | {"200":20} | 275 ms
+fileFetch in the list: 0
+one 133.5 MB upload with the CLI | asks 3 | succeeded org.mozilla.fennec_fdroid (CLI, 32 direct chunks, 0 relay)  | 84676 ms
+fileFetch back: 1

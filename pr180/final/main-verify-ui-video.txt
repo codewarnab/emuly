@@ -1,0 +1,3 @@
+FAIL video: the screen stays when the events read fails, on an open page and on a new one (8673 ms) - locator.waitFor: Timeout 8000ms exceeded.
+FAIL  video: the screen stays when the events read fails, on an open page and on a new one                  8.7 s 
+8/9 passed in 51.0 s. Log: .verify/ui.jsonl, screenshots: .verify/ui/

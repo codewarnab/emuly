@@ -1,0 +1,33 @@
+
+== 1. Old runner without apkUpload. B keeps the old report, A updates.
+update through a (clears its report) => {"status":"ready"}
+update through b (clears its report) => {"status":"ready"}
+runner => {"ok":true,"version":100,"key":"-","scripts":"49f903b216c59a2c","capabilities":["ap
+A list => 200  fix=- 
+B list => 200  fix=- 
+B upload => 503 runner_update_required fix=POST /v1/phones/PHONE-A/apps/update Uploading an APK needs a newer phone runner. POST /v1/phones/PHONE-A/apps/update and repeat it until 
+A update => {"status":"ready"}
+B list, old report kept => 200  fix=- ; B asked /health 0 times
+B upload right after A's update => installed, succeeded; B asked 1 times
+
+== 2. A feature goes away. B keeps the report that still has it.
+update through a (clears its report) => {"status":"ready"}
+update through b (clears its report) => {"status":"ready"}
+B list => 200  fix=- 
+runner => {"ok":true,"version":125,"key":"-","scripts":"49f903b216c59a2c","capabilities":["ap
+B clear_data with the old report => 200  fix=- ; asked 0
+A clear_data (A has no report) => 422 unsupported_action fix=POST /v1/phones/PHONE-A/adb Clearing an app's data is not supported on this phone. The app was not opened. Clear its data with adb (pm cle
+
+== 3. A runner that sends no feature list.
+update through a (clears its report) => {"status":"ready"}
+update through b (clears its report) => {"status":"ready"}
+runner => {"ok":true,"version":12,"key":"-","scripts":"49f903b216c59a2c","play_store":false,"
+list => 503 runner_update_required fix=POST /v1/phones/PHONE-A/apps/update Listing apps needs a newer phone runner. POST /v1/phones/PHONE-A/apps/update and repeat it until it r
+upload => 503 runner_update_required fix=POST /v1/phones/PHONE-A/apps/update Uploading an APK needs a newer phone runner. POST /v1/phones/PHONE-A/apps/update and repeat it until 
+stream ticket => 503 runner_update_required fix=POST /v1/phones/PHONE-A/apps/update The live feed needs a newer phone runner. POST /v1/phones/PHONE-A/apps/update and repeat it until it 
+update => {"status":"ready"}
+upload after the update => installed, succeeded
+current version without a list => {"ok":true,"version":125,"key":"-","scripts":"49f903b216c59a2c","play_store":false,
+B after its update call: list => 502 connection_unavailable fix=- Emuly could not check what this phone supports, so nothing was done. Try again in a few seconds.
+runner put back => {"ok":true,"version":125,"key":"-","scripts":"49f903b216c59a2c","capabilities":["ap
+/health at the end => {"version":125,"booted":true,"device":{"state":"ready"},"configuration":{"play_store":false,"api_level":36},"play_store":false,"api_level":36,"features":28,"qemu":"1003"}

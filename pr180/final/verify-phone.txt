@@ -1,0 +1,29 @@
+PASS browser: signed in to the Emuly console: signed in
+PASS phone: reuse or start, wait for Android ready: PHONE-B (generic)
+PASS runner: /health version is 125: version 125, scripts 49f903b216c59a2c
+PASS screenshot: a PNG of the screen: 736292 bytes
+PASS video: a 5 s recording has frames: 85 frames, 5511 ms, first frame 682 ms, 606555 bytes
+PASS browser: the phone page shows the running phone: http://localhost:4331/app/phones/PHONE-B
+PASS apps: 1 APK upload in 4 MiB chunks, succeeded: org.fossify.math, 7047681 bytes
+PASS apps: 2 URL installs sent at once: one runs, one gets 409 operation_active; then both succeed: 409 with fix; then de.markusfisch.android.binaryeye, org.fossify.notes
+PASS browser: Apps panel shows the installs: App installed shown
+FAIL apps: a URL that is not an APK fails: POST /v1/phones/PHONE-B/app-installs: 400 invalid_input Use HTTPS without URL credentials or fragments.
+PASS apps: a large URL install is cancelled: cancelled at 3620513 bytes
+PASS apps: the inventory lists the 3 installed apps: all 3 listed
+PASS link: emuly link 38777 opens; the phone reaches this computer: phone read the reply (exit 0); Links panel: Open
+FAIL link: close, then the port is gone: the Links panel still shows the port
+PASS phone: stop (the phone is kept, never deleted): stopped
+== link steps, main
+PASS browser: signed in to the Emuly console: signed in
+PASS phone: reuse or start, wait for Android ready: PHONE-A (generic)
+PASS link: emuly link 38777 opens; the phone reaches this computer: phone read the reply (exit 0); Links panel: Open
+FAIL link: close, then the port is gone: the Links panel still shows the port
+== link steps, PR (not valid: another script restarted the runner during the open step)
+PASS browser: signed in to the Emuly console: signed in
+PASS phone: reuse or start, wait for Android ready: PHONE-A (generic)
+FAIL link: emuly link 38777 opens; the phone reaches this computer: phone read: "nc: connect: Connection refused\nexit=1\n" stderr ""
+PASS link: close, then the port is gone: GET /links and the Links panel
+== link steps, PR, repeated
+PASS browser: signed in to the Emuly console: signed in
+PASS phone: reuse or start, wait for Android ready: PHONE-A (generic)
+PASS link: emuly link 38777 opens; the phone reaches this computer: phone read the reply (exit 0); Links panel: Open

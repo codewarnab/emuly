@@ -1,0 +1,47 @@
+PASS installs: APK upload through every stage to done (4510 ms)
+PASS installs: two URL installs, one ends while the network is down (5038 ms)
+PASS installs: progress of two parallel installs: at most one push in 5 s each (10035 ms)
+PASS installs: an old retry after a newer state is stale (55 ms)
+PASS installs: two operations in the same millisecond: one order wins both ways (122 ms)
+PASS installs: runner restart during an upload: seq continues from disk (29 ms)
+PASS installs: runner restart during install: interrupted (466 ms)
+PASS installs: failed and cancelled installs (5537 ms)
+PASS installs: the phone stops during an install: no install on the stream (4032 ms)
+PASS links: a link is added, waits, and is pruned with no tunnel (5526 ms)
+PASS links: a real TCP tunnel: waits, opens, stops, pruned after LINK_LOST_MS (7030 ms)
+PASS links: a tunnel opens and drops; the laptop proxy drops back to direct (8568 ms)
+PASS links: read() fails 10 times: one log line (9 ms)
+PASS security: bad signature, another phone's key, the old key, missing headers (80 ms)
+PASS security: a body over the limit in bytes, under it in characters (29 ms)
+PASS security: a push for a stopped, deleted or unknown phone is stale (93 ms)
+PASS security: /app/events with another user's phone, a deleted phone, no session (58 ms)
+PASS security: a push for another user's phone stays on that user's stream (2045 ms)
+PASS stream: an install or links push changes installs or links, not version (5526 ms)
+PASS stream: an agent adb row comes once as a Log row and keeps version (6027 ms)
+PASS stream: read delay: 4 s on a quiet phone, 400 ms after an agent action (14539 ms)
+PASS stream: a reconnect with no change: the same version (16 ms)
+PASS database: EXPLAIN QUERY PLAN of the hot reads on libSQL (11 ms)
+PASS  installs  APK upload through every stage to done                              4.5 s 
+PASS  installs  two URL installs, one ends while the network is down                5.0 s 
+PASS  installs  progress of two parallel installs: at most one push in 5 s each     10.0 s
+PASS  installs  an old retry after a newer state is stale                           0.1 s 
+PASS  installs  two operations in the same millisecond: one order wins both ways    0.1 s 
+PASS  installs  runner restart during an upload: seq continues from disk            0.0 s 
+PASS  installs  runner restart during install: interrupted                          0.5 s 
+PASS  installs  failed and cancelled installs                                       5.5 s 
+PASS  installs  the phone stops during an install: no install on the stream         4.0 s 
+PASS  links     a link is added, waits, and is pruned with no tunnel                5.5 s 
+PASS  links     a real TCP tunnel: waits, opens, stops, pruned after LINK_LOST_MS   7.0 s 
+PASS  links     a tunnel opens and drops; the laptop proxy drops back to direct     8.6 s 
+PASS  links     read() fails 10 times: one log line                                 0.0 s 
+PASS  security  bad signature, another phone's key, the old key, missing headers    0.1 s 
+PASS  security  a body over the limit in bytes, under it in characters              0.0 s 
+PASS  security  a push for a stopped, deleted or unknown phone is stale             0.1 s 
+PASS  security  /app/events with another user's phone, a deleted phone, no session  0.1 s 
+PASS  security  a push for another user's phone stays on that user's stream         2.0 s 
+PASS  stream    an install or links push changes installs or links, not version     5.5 s 
+PASS  stream    an agent adb row comes once as a Log row and keeps version          6.0 s 
+PASS  stream    read delay: 4 s on a quiet phone, 400 ms after an agent action      14.5 s
+PASS  stream    a reconnect with no change: the same version                        0.0 s 
+PASS  database  EXPLAIN QUERY PLAN of the hot reads on libSQL                       0.0 s 
+23/23 passed in 100.2 s. Log: .verify/push.jsonl
