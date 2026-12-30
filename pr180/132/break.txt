@@ -1,0 +1,14 @@
+CAUGHT | link suggested without urlInstall | 3 failed, first: 132-A1, A2: an upload with -g, when a link install cannot take -g: names the action, and gives anoth
+CAUGHT | link suggested although it loses -g | 1 failed, first: 132-A1, A2: an upload with -g, when a link install cannot take -g: names the action, and gives anoth
+CAUGHT | upload suggested without apkUpload or directChunk | 1 failed, first: 132-A1, A2: a link, when an upload needs the limited relay: names the action, and gives another way 
+CAUGHT | upload suggested over the limited relay | 1 failed, first: 132-A1, A2: a link, when an upload needs the limited relay: names the action, and gives another way 
+CAUGHT | adb suggested to the dashboard | 2 failed, first: 132-A1, A2: clear_data, with adb: names the action, and gives another way only if this caller can us
+CAUGHT | adb suggested without adbPassthrough | 1 failed, first: 132-A1, A2: restart, without adb: names the action, and gives another way only if this caller can us
+CAUGHT | advice on an old runner | 5 failed, first: 132-A1, A2: a link, with direct uploads: names the action, and gives another way only if this caller
+CAUGHT | fix sent to the dashboard | 2 failed, first: 132-A1, A2: a link, with direct uploads: names the action, and gives another way only if this caller
+CAUGHT | clear_data loses to restart | 2 failed, first: 132-A1, A2: an upload with -g, when a link install cannot take -g: names the action, and gives anoth
+CAUGHT | unsupported says update | 21 failed, first: 131-A1, A4: apk_upload
+CAUGHT | a proxy page says update | 1 failed, first: an Apps reply that is not JSON is a connection fault, not an old runner
+CAUGHT | the CLI says update for unsupported | 1 failed, first: install preserves flags through chunks and every single APK fallback
+CAUGHT | the code has no section in errors.md | 1 failed, first: every error code has a section in the skill's errors page, and every section is a code
+13 of 13 caught

@@ -1,0 +1,9 @@
+a41d3f9139caf3b90953705bd06b51508c8cc068
+apkUpload, fileFetch, appReset: 1 /health calls in 20 get calls
+apkUpload, urlInstall (no fileFetch): 20 /health calls in 20 get calls
+sharedStream, agentStream only: 20 /health calls in 20 get calls
+{ ok: true } with no capabilities: 20 /health calls in 20 get calls
+(node:38996) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///<code>/phonelink.i126-cache/lib/phone/runner-capabilities.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\<code>/phonelink.i126-cache\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)

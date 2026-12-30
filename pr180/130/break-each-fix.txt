@@ -1,0 +1,61 @@
+CAUGHT A1 keep only runners with the Apps features
+    not ok: a cached answer from before a runner update is asked again once; a current runner costs one read for 20 tickets
+    not ok: 130-A1: a runner with only streaming is asked once in 20 calls
+    not ok: 130-A1: an empty list is a valid report that permits nothing
+    not ok: 130-A2: at the limit the oldest entry leaves, and a renewed entry evicts nothing
+    not ok: 130-A4: a removed feature passes for at most the TTL, counted from the request
+    not ok: 130-A4: with one store, a forget from Apps clears the entry of the stream tickets
+    not ok: 130-A5: a refusal on a cold cache asks once, and a limited runner takes 20 upload chunks with one /health
+CAUGHT A2 no limit
+    not ok: 130-A2: at the limit the oldest entry leaves, and a renewed entry evicts nothing
+CAUGHT A2 renewed entry evicts another
+    not ok: 130-A2: at the limit the oldest entry leaves, and a renewed entry evicts nothing
+CAUGHT A2 key without the user
+    not ok: Apps calls ask the runner for /health once, not once per upload chunk
+    not ok: 130-A2: two users with the same phone id never share an entry
+    not ok: 130-A4: with one store, a forget from Apps clears the entry of the stream tickets
+CAUGHT A3 keep failed reports
+    not ok: Apps calls ask the runner for /health once, not once per upload chunk
+    not ok: 130-A3: a 502 gives no capability and is not kept
+    not ok: 130-A3: a sign-in page with status 200 gives no capability and is not kept
+    not ok: 130-A3: JSON null gives no capability and is not kept
+    not ok: 130-A3: { ok: true } alone gives no capability and is not kept
+    not ok: 130-A3: a version with no capabilities, as from the first runners gives no capability and is not kept
+    not ok: 130-A3: ok: false gives no capability and is not kept
+    not ok: 130-A3: a list that is a string gives no capability and is not kept
+    not ok: 130-A3: a list with a number in it gives no capability and is not kept
+CAUGHT A3 ignore the HTTP status
+    not ok: 130-A3: a 502 gives no capability and is not kept
+CAUGHT A3 missing list counts as empty
+    not ok: 130-A3: { ok: true } alone gives no capability and is not kept
+    not ok: 130-A3: a version with no capabilities, as from the first runners gives no capability and is not kept
+CAUGHT A3 no incomplete status
+    not ok: 130-A3: { ok: true } alone gives no capability and is not kept
+    not ok: 130-A3: a version with no capabilities, as from the first runners gives no capability and is not kept
+CAUGHT A3 keep incomplete reports
+    not ok: 130-A3: { ok: true } alone gives no capability and is not kept
+    not ok: 130-A3: a version with no capabilities, as from the first runners gives no capability and is not kept
+CAUGHT A3 ignore ok: false
+    not ok: 130-A3: ok: false gives no capability and is not kept
+CAUGHT A3 accept a list with other types
+    not ok: 130-A3: a list with a number in it gives no capability and is not kept
+CAUGHT A4 no expiry
+    not ok: Apps calls ask the runner for /health once, not once per upload chunk
+    not ok: 130-A4: a removed feature passes for at most the TTL, counted from the request
+CAUGHT A4 TTL from the reply, not the request
+    not ok: 130-A4: a removed feature passes for at most the TTL, counted from the request
+CAUGHT A4 forget ignored by a request on its way
+    not ok: 130-A4: an answer that was on its way during a forget is not kept
+CAUGHT A4 a store for each cache
+    not ok: 130-A4: with one store, a forget from Apps clears the entry of the stream tickets
+CAUGHT A5 refuse from the kept report
+    not ok: a cached answer from before a runner update is asked again once; a current runner costs one read for 20 tickets
+    not ok: Apps calls ask the runner for /health once, not once per upload chunk
+    not ok: 130-A1: an empty list is a valid report that permits nothing
+    not ok: 130-A2: at the limit the oldest entry leaves, and a renewed entry evicts nothing
+    not ok: 130-A5: a new action works at once after another process updated the runner
+CAUGHT A5 Apps gate does not name its needs
+    not ok: 130-A5: a new action works at once after another process updated the runner
+CAUGHT A5 stream ticket does not name its need
+    not ok: a cached answer from before a runner update is asked again once; a current runner costs one read for 20 tickets
+missed: 0

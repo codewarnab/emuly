@@ -1,0 +1,16 @@
+clean [{"pass":31,"fail":0,"names":[]},{"pass":25,"fail":0,"names":[]},{"pass":45,"fail":0,"names":[]},{"pass":23,"fail":0,"names":[]}]
+CAUGHT  png-flag 30 1 a screenshot asks Android for a PNG as raw bytes, with a limit of 15 s
+CAUGHT  png-text 30 1 a screenshot asks Android for a PNG as raw bytes, with a limit of 15 s
+CAUGHT  png-timeout 30 1 a screenshot asks Android for a PNG as raw bytes, with a limit of 15 s
+CAUGHT  fixed-api 24 1 the reply gives the installed image, a phone that is not up and the boot note, in the old places and the new
+CAUGHT  no-note 24 1 the reply gives the installed image, a phone that is not up and the boot note, in the old places and the new
+CAUGHT  play-inverted 24 1 the reply gives the installed image, a phone that is not up and the boot note, in the old places and the new
+CAUGHT  config-empty 24 1 the reply gives the installed image, a phone that is not up and the boot note, in the old places and the new
+CAUGHT  boot-body 30 1 the boot route passes the valid fields of its body on, and the stop route stops the phone
+CAUGHT  stop-noop 30 1 the boot route passes the valid fields of its body on, and the stop route stops the phone
+CAUGHT  no-check 31 14 131-A1, A4: url_install (POST app-installs) needs urlInstall and no other feature's capability | 131-A1, A4: apk_upload (POST app-installs?direct=1) needs apkUpload and no other feature's capability
+CAUGHT  extra-need 43 2 131-A1, A4: file_fetch (POST file-fetches) needs fileFetch and no other feature's capability | 131-A1, A4: file_fetch (GET file-fetches) needs fileFetch and no other feature's capability
+CAUGHT  own-store 22 1 130-A4: every caller in a process gets the same store
+CAUGHT  always-booted 24 1 the reply gives the installed image, a phone that is not up and the boot note, in the old places and the new
+CAUGHT  state-52 24 1 Android answers, and meanwhile a running stop ends: the phone is not ready
+CAUGHT  state-54 24 1 one good answer during a boot does not make a later bad one a failure

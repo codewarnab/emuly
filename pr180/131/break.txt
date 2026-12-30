@@ -1,0 +1,21 @@
+CAUGHT | list needs upload again | 3 failed, first: 130-A5: a new action works at once after another process updated the runner
+CAUGHT | open needs nothing | 1 failed, first: 131-A1, A4: open
+CAUGHT | restart is not checked | 1 failed, first: 131-A1, A4: restart
+CAUGHT | clear_data is not checked | 2 failed, first: 131-A1, A4: clear_data
+CAUGHT | URL install is not checked | 1 failed, first: 131-A1, A4: url_install
+CAUGHT | upload is not checked | 3 failed, first: 131-A1, A4: apk_upload
+CAUGHT | -g and --abi are not checked | 2 failed, first: 131-A1, A4: install_flags
+CAUGHT | file fetch is not checked | 4 failed, first: 130-A5: a new action works at once after another process updated the runner
+CAUGHT | reading an install needs upload | 1 failed, first: an install can be read, listed and cancelled on a runner that cannot upload, but it gets no chunk ti
+CAUGHT | a failed check permits | 3 failed, first: 131-A5: a failed, broken or missing /health means try again, for each action, and does nothing
+CAUGHT | a failed check says update | 3 failed, first: 131-A5: a failed, broken or missing /health means try again, for each action, and does nothing
+CAUGHT | current runner says update | 11 failed, first: 131-A1, A4: apk_upload
+CAUGHT | no version says unsupported | 13 failed, first: 131-A1, A4: apk_upload
+CAUGHT | unknown locks the panel | 1 failed, first: an update by another process reaches the dashboard on the next list, and a failed check locks no con
+CAUGHT | thrown /health escapes | 1 failed, first: the live feed gives the three feature answers, and no ticket or activity row for a refusal
+CAUGHT | ticket without the upload check | 1 failed, first: an install can be read, listed and cancelled on a runner that cannot upload, but it gets no chunk ti
+CAUGHT | panel uses an old report | 1 failed, first: an update by another process reaches the dashboard on the next list, and a failed check locks no con
+CAUGHT | API does not check before the claim | 6 failed, first: 131-A1, A4: apk_upload
+CAUGHT | agents get the panel field | 1 failed, first: 131-A5: the app list tells the dashboard the same answer that a click gets, also when the list is re
+CAUGHT | live feed is not checked | 3 failed, first: a cached answer from before a runner update is asked again once; a current runner costs one read for
+20 of 20 caught

@@ -1,0 +1,2 @@
+main 1000 taps, ms p50 24.71 p95 33.74 p99 34.86 max 36.01 | adb tap commands 1200
+branch 1000 taps, ms p50 24.69 p95 33.81 p99 34.78 max 35.82 | adb tap commands 1200

@@ -1,0 +1,51 @@
+=== options-lost
+91c91
+<       const pending = adb(["exec-out", "screencap", "-p"], { binary: true, timeout: 15_000 });
+---
+>       const pending = adb(["exec-out", "screencap", "-p"], {});
+✖ a screenshot asks Android for a PNG as raw bytes, with a limit of 15 s (3.5357ms)
+ℹ pass 29
+ℹ fail 1
+  + actual - expected
+  + '�PNG\r\n\x1A\n�'
+  - Buffer(9) [Uint8Array] [
+  -   137,
+  -   80,
+  -   78,
+  -   71,
+  -   13,
+  -   10,
+  -   26,
+  -   255
+  - ]
+=== binary-lost
+91c91
+<       const pending = adb(["exec-out", "screencap", "-p"], { binary: true, timeout: 15_000 });
+---
+>       const pending = adb(["exec-out", "screencap", "-p"], { timeout: 15_000 });
+✖ a screenshot asks Android for a PNG as raw bytes, with a limit of 15 s (3.5333ms)
+ℹ pass 29
+ℹ fail 1
+  + actual - expected
+  + '�PNG\r\n\x1A\n�'
+  - Buffer(9) [Uint8Array] [
+  -   137,
+  -   80,
+  -   78,
+  -   71,
+  -   13,
+  -   10,
+  -   26,
+  -   255
+  - ]
+=== limit-lost
+91c91
+<       const pending = adb(["exec-out", "screencap", "-p"], { binary: true, timeout: 15_000 });
+---
+>       const pending = adb(["exec-out", "screencap", "-p"], { binary: true });
+✖ a screenshot asks Android for a PNG as raw bytes, with a limit of 15 s (3.6216ms)
+ℹ pass 29
+ℹ fail 1
+  + actual - expected
+  +     timeout: 60000
+  -     timeout: 15000

@@ -1,0 +1,131 @@
+=== android-keeps-failed-capture
+95c95
+<         () => { if (shot?.pending === pending) shot = undefined; });
+---
+>         () => {});
+✖ a phone that is off refuses input and screenshots, and a failed capture is not kept (Android) (1.6167ms)
+ℹ pass 28
+ℹ fail 1
+ℹ cancelled 0
+✖ failing tests:
+=== android-no-epoch-after-input
+77c77
+<     try { await adb(["shell", "input", ...args]); } finally { screenChanged(); }
+---
+>     try { await adb(["shell", "input", ...args]); } finally { }
+✖ a screenshot after an input is new, also when the old capture still runs (Android) (2.7204ms)
+ℹ pass 28
+ℹ fail 1
+ℹ cancelled 0
+✖ failing tests:
+    actual: <Buffer 73 63 72 65 65 6e 20 31>,
+    expected: <Buffer 73 63 72 65 65 6e 20 31>,
+=== android-old-capture-wins
+94c94
+<       pending.then(png => { if (shot?.pending === pending) shot = { epoch, at: Date.now(), png }; },
+---
+>       pending.then(png => { shot = { epoch: screenEpoch, at: Date.now(), png }; },
+✖ a screenshot after an input is new, also when the old capture still runs (Android) (4.6684ms)
+ℹ pass 28
+ℹ fail 1
+ℹ cancelled 0
+✖ failing tests:
+    actual: <Buffer 73 63 72 65 65 6e 20 38>,
+    expected: <Buffer 73 63 72 65 65 6e 20 39>,
+=== fake-boot-during-stop-forgotten
+123c123
+<       if (stop?.ended) stop = undefined; else if (stop) stop.bootCame = true;
+---
+>       if (stop?.ended) stop = undefined;
+✖ a boot during a stop waits for it, and a later stop stops the phone again (fake) (1.8025ms)
+ℹ pass 28
+ℹ fail 1
+ℹ cancelled 0
+✖ failing tests:
+=== fake-boots-twice
+124c124
+<       return boot ??= run("boot").then(seconds => ({ booted: up, seconds })).finally(() => { boot = undefined; });
+---
+>       return boot = run("boot").then(seconds => ({ booted: up, seconds })).finally(() => { boot = undefined; });
+✖ two boots at once start the phone once and get the same result (fake) (4006.869ms)
+✖ a boot that fails rejects for each caller, and the next one tries again (fake) (4006.5052ms)
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 2
+✖ failing tests:
+=== fake-new-picture-each-time
+142c142
+<       if (shot && shot.screen === screen && Date.now() - shot.at < 1_000) return shot.png;
+---
+>       if (false && shot.screen === screen && Date.now() - shot.at < 1_000) return shot.png;
+✖ screenshots share one capture for 1 s (fake) (2.7799ms)
+✖ a screenshot after an input is new, also when the old capture still runs (fake) (5.5937ms)
+✖ the routes give the device checked numbers and names, and a refused request never reaches it (2.8923ms)
+ℹ pass 26
+ℹ fail 3
+ℹ cancelled 0
+✖ failing tests:
+    actual: [ <Buffer 73 63 72 65 65 6e 20 32>, <Buffer 73 63 72 65 65 6e 20 33> ],
+    expected: [ <Buffer 73 63 72 65 65 6e 20 31>, <Buffer 73 63 72 65 65 6e 20 31> ],
+    actual: <Buffer 73 63 72 65 65 6e 20 31 30>,
+    expected: <Buffer 73 63 72 65 65 6e 20 39>,
+    actual: { png: <Buffer 73 63 72 65 65 6e 20 31> },
+    expected: { png: <Buffer 73 63 72 65 65 6e 20 32> },
+=== fake-old-picture-after-tap
+142c142
+<       if (shot && shot.screen === screen && Date.now() - shot.at < 1_000) return shot.png;
+---
+>       if (shot && Date.now() - shot.at < 1_000) return shot.png;
+✖ a screenshot after an input is new, also when the old capture still runs (fake) (5.7187ms)
+ℹ pass 28
+ℹ fail 1
+ℹ cancelled 0
+✖ failing tests:
+    actual: <Buffer 73 63 72 65 65 6e 20 31>,
+    expected: <Buffer 73 63 72 65 65 6e 20 31>,
+=== fake-releases-touch-of-dead-stream
+48c48
+<         if (!open || bytes[0] !== 2) return;
+---
+>         if (bytes[0] !== 2) return;
+✖ when the stream dies first, its viewers close and the held touch gets no release (fake) (3.0636ms)
+✖ when the stream dies first, its viewers close and the held touch gets no release (Android) (3.9169ms)
+ℹ pass 27
+ℹ fail 2
+ℹ cancelled 0
+✖ failing tests:
+    actual: 0,
+    expected: 1,
+=== fake-stop-never-pending
+137c137
+<         const timer = setTimeout(() => resolve({ stopped: false, pending: true }), 80_000);
+---
+>         const timer = setTimeout(() => resolve({ stopped: false, pending: true }), 800_000);
+✖ a slow stop answers pending after 80 s and still runs, and the next call gets its result (fake) (4002.2217ms)
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 1
+✖ failing tests:
+=== fake-stop-runs-each-time
+127c127
+<       if (!stop) {
+---
+>       if (true) {
+✖ a repeated stop joins the first one, and works again after 60 s on a stopped phone (fake) (4009.6469ms)
+✖ a slow stop answers pending after 80 s and still runs, and the next call gets its result (fake) (4005.7349ms)
+✖ a failed stop rejects, also for a caller that joins later (fake) (4000.3911ms)
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 3
+✖ failing tests:
+=== fake-takes-input-while-off
+111d110
+<       if (!up) throw new Error("device offline");
+✖ a phone that is off refuses input and screenshots, and a failed capture is not kept (fake) (1.3709ms)
+✖ the routes give the device checked numbers and names, and a refused request never reaches it (1.9352ms)
+ℹ pass 27
+ℹ fail 2
+ℹ cancelled 0
+✖ failing tests:
+    actual: undefined,
+    expected: /offline/,

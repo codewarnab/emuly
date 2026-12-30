@@ -1,0 +1,4 @@
+apkUpload, fileFetch, appReset: 1 /health calls in 20 get calls
+apkUpload, urlInstall (no fileFetch): 1 /health calls in 20 get calls
+sharedStream, agentStream only: 1 /health calls in 20 get calls
+{ ok: true } with no capabilities: 20 /health calls in 20 get calls

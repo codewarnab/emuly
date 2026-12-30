@@ -1,0 +1,5 @@
+clean [{"pass":48,"fail":0,"names":[]},{"pass":23,"fail":0,"names":[]},{"pass":7,"fail":0,"names":[]},{"pass":38,"fail":0,"names":[]}]
+CAUGHT  panel-never-asks 46 2 130-A5: the panel gets its controls back at once after another process updated an old runner | an update by another process reaches the dashboard on the next list, and a failed check locks no control
+CAUGHT  panel-asks-always 47 1 130-A1: 20 app lists of the panel ask a limited runner once
+CAUGHT  second-check 47 1 131-A4: a report that is not kept is asked for once, before the claim, so a fault after it leaves the slot alone
+CAUGHT  feed-no-check 3 4 131-A4: a direct read-only feed on an old runner is refused before the runner socket, on both servers | 131-A4: a direct read-only feed on a runner without the live feed is refused before the runner s

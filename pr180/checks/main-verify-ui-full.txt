@@ -1,0 +1,62 @@
+... pnpm build
+(node:19980) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///<code>/phonelink.i126-base/scripts/verify/ui.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\<code>/phonelink.i126-base\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+... turso dev and MIGRATIONS
+sqld is not installed (it has no Windows build), so the server uses a local libSQL file.
+... libSQL file and MIGRATIONS
+... production server
+PASS /app and the phone page at 1280x800 and 375x812 (3751 ms)
+PASS dashboard: no sideways scroll and the open info tip stays on the screen at 375 px (2438 ms)
+[apk-install] id=6522c5e2-ad6e-4222-a4b6-2761f0dc67e8 step=file_checks ms=207
+[apk-install] id=6522c5e2-ad6e-4222-a4b6-2761f0dc67e8 step=package_lookup ms=0
+[apk-install] id=6522c5e2-ad6e-4222-a4b6-2761f0dc67e8 step=server_url_scan ms=0
+[apk-install] id=6522c5e2-ad6e-4222-a4b6-2761f0dc67e8 step=queue_wait ms=0
+[apk-install] id=6522c5e2-ad6e-4222-a4b6-2761f0dc67e8 step=ready_check ms=0
+PASS install: upload to App installed, then failed, then cancelled, with no page render (13856 ms)
+PASS links: wait, open, relay, laptop proxy, direct, with no page render (10603 ms)
+PASS links: the stored summary shows at load, with no runner read (4105 ms)
+PASS links: a row from before the last start is not shown; one links and proxy read, at the same time (5200 ms)
+PASS links: an old runner (42) polls links and proxy together every 30 s (fake clock) (1562 ms)
+PASS an agent adb row: the Log tab shows it once, the screen gets one action (7469 ms)
+PASS idle stream: the first check sees an install and replays the agent tap (2179 ms)
+PASS install backstop: no push for 60 s asks once, 120 s asks again (fake clock) (5866 ms)
+PASS stop: the timer goes on when a new event comes and GitHub accepts the stop (4942 ms)
+PASS a stopped phone: the install panel is empty, a push for it changes nothing (5120 ms)
+PASS video: screen elements: an agent taps by label; a person gets no buttons (13954 ms)
+PASS video: the real decoder draws each new phone screen (1211 ms)
+FAIL video: the screen stays when the events read fails, on an open page and on a new one (8557 ms) - locator.waitFor: Timeout 8000ms exceeded.
+Call log:
+[2m  - waiting for locator('#panel-apps') to be visible[22m
+
+PASS video: the screen stays when the phone_links_state read fails, on an open page and on a new one (2664 ms)
+PASS video: the screen stays when the display_settings read fails, on an open page and on a new one (2795 ms)
+PASS video: a tab that comes back shows the newest screen at once, with no keyframe trip and no reconnect (1060 ms)
+PASS video: a frame still decoding when the tab comes back is drawn, 20 times in a row (12189 ms)
+PASS video: a dropped socket reconnects and draws the new stream (1574 ms)
+PASS video: a recording started mid-stream has the phone's audio track and plays its frames (1520 ms)
+
+Database: libSQL file (no network hop). Browser: Chromium (Playwright).
+PASS  /app and the phone page at 1280x800 and 375x812                                                       3.8 s 
+PASS  dashboard: no sideways scroll and the open info tip stays on the screen at 375 px                     2.4 s 
+PASS  install: upload to App installed, then failed, then cancelled, with no page render                    13.9 s
+PASS  links: wait, open, relay, laptop proxy, direct, with no page render                                   10.6 s
+PASS  links: the stored summary shows at load, with no runner read                                          4.1 s 
+PASS  links: a row from before the last start is not shown; one links and proxy read, at the same time      5.2 s 
+PASS  links: an old runner (42) polls links and proxy together every 30 s (fake clock)                      1.6 s 
+PASS  an agent adb row: the Log tab shows it once, the screen gets one action                               7.5 s 
+PASS  idle stream: the first check sees an install and replays the agent tap                                2.2 s 
+PASS  install backstop: no push for 60 s asks once, 120 s asks again (fake clock)                           5.9 s 
+PASS  stop: the timer goes on when a new event comes and GitHub accepts the stop                            4.9 s 
+PASS  a stopped phone: the install panel is empty, a push for it changes nothing                            5.1 s 
+PASS  video: screen elements: an agent taps by label; a person gets no buttons                              14.0 s
+PASS  video: the real decoder draws each new phone screen                                                   1.2 s 
+FAIL  video: the screen stays when the events read fails, on an open page and on a new one                  8.6 s 
+PASS  video: the screen stays when the phone_links_state read fails, on an open page and on a new one       2.7 s 
+PASS  video: the screen stays when the display_settings read fails, on an open page and on a new one        2.8 s 
+PASS  video: a tab that comes back shows the newest screen at once, with no keyframe trip and no reconnect  1.1 s 
+PASS  video: a frame still decoding when the tab comes back is drawn, 20 times in a row                     12.2 s
+PASS  video: a dropped socket reconnects and draws the new stream                                           1.6 s 
+PASS  video: a recording started mid-stream has the phone's audio track and plays its frames                1.5 s 
+20/21 passed in 140.6 s. Log: .verify/ui.jsonl, screenshots: .verify/ui/

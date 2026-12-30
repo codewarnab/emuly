@@ -1,0 +1,135 @@
+=== answer-after-90s
+6c6
+< const STOP_ANSWER_MS = 80_000;
+---
+> const STOP_ANSWER_MS = 90_000;
+✖ a stop answers after 80 s while stop.sh still runs, and a later stop gets its result (5004.3474ms)
+✖ a restart shares the stop and the boot of a user (5003.5194ms)
+ℹ pass 9
+ℹ fail 0
+✖ failing tests:
+=== boot-during-stop-lost
+55c55
+<     if (stopSettled) { stopping = undefined; stopSettled = false; } else if (stopping) bootDuringStop = true;
+---
+>     if (stopSettled) { stopping = undefined; stopSettled = false; } 
+✖ a boot during a stop runs after it, and the next stop stops Android again (6.4789ms)
+ℹ pass 10
+ℹ fail 1
+✖ failing tests:
+  + actual - expected
+  + undefined
+  - 'stop.sh'
+    actual: undefined,
+    expected: 'stop.sh',
+=== default-timeout-lost
+26c26
+<   function run(cmd, args, { timeout = RUN_TIMEOUT_MS, binary = false, env = process.env, signal } = {}) {
+---
+>   function run(cmd, args, { timeout = 0, binary = false, env = process.env, signal } = {}) {
+✖ each kind of call keeps its own time and output limit (30.2864ms)
+ℹ pass 8
+ℹ fail 1
+✖ failing tests:
+  + actual - expected
+  +       timeout: 0
+  -       timeout: 60000
+    actual: [Array],
+    expected: [Array],
+=== old-timer-clears-new-stop
+88c88
+<       setTimeout(() => { if (stopping === settled) { stopping = undefined; stopSettled = false; } }, STOP_JOIN_MS);
+---
+>       setTimeout(() => { if (true) { stopping = undefined; stopSettled = false; } }, STOP_JOIN_MS);
+✖ a boot after a finished stop ends the 60 s join (5016.4275ms)
+ℹ pass 10
+ℹ fail 0
+✖ failing tests:
+=== output-limit-6MB
+44c44
+<       exec(ADB, ["-s", SERIAL, ...args], { timeout, maxBuffer: ADB_OUTPUT_MAX_BYTES, encoding: binary ? "buffer" : "utf8" },
+---
+>       exec(ADB, ["-s", SERIAL, ...args], { timeout, maxBuffer: 6 * 1024 * 1024, encoding: binary ? "buffer" : "utf8" },
+✖ each kind of call keeps its own time and output limit (23.3188ms)
+✖ a caller's command: a timeout, too much output and a missing adb each say if it ran (1.581ms)
+ℹ pass 7
+ℹ fail 2
+✖ failing tests:
+  + actual - expected
+  +       maxBuffer: 6291456,
+  -       maxBuffer: 5242880,
+    actual: [Array],
+    expected: [Array],
+    actual: undefined,
+    expected: { status: 413, ran: true, message: 'adb output was larger than 5 MB. Narrow the command.' },
+=== restart-does-not-wait
+102c102
+<       if (stopped.pending) await stopping;
+---
+>       
+✖ a restart shares the stop and the boot of a user (2.3738ms)
+ℹ pass 10
+ℹ fail 1
+✖ failing tests:
+    actual: true,
+    expected: false,
+=== script-limit-60s
+12c12
+< const SCRIPT_TIMEOUT_MS = 600_000;
+---
+> const SCRIPT_TIMEOUT_MS = 60_000;
+✖ each kind of call keeps its own time and output limit (25.5237ms)
+ℹ pass 8
+ℹ fail 1
+✖ failing tests:
+  + actual - expected
+  +       timeout: 60000
+  -       timeout: 600000
+    actual: [Array],
+    expected: [Array],
+=== slot-does-not-refuse
+81c81
+<       if (busy) throw new HttpError(409, "Another adb command is running. Retry when it finishes.", false);
+---
+>       if (false) throw new HttpError(409, "Another adb command is running. Retry when it finishes.", false);
+✖ a rejected request never reaches the executor (2.6981ms)
+✖ one slot: a caller refuses at once, a file fetch waits, and both show as busy (2.4845ms)
+ℹ pass 7
+ℹ fail 2
+✖ failing tests:
+    actual: undefined,
+    expected: { status: 409, ran: false },
+    actual: AssertionError [ERR_ASSERTION]: Missing expected exception.
+    expected: /push failed/,
+=== two-boots
+58c58
+<     return boot ??= exclusive(async () => {
+---
+>     return boot = exclusive(async () => {
+✖ two boots at once run boot.sh once and report the newer attempt (9.6187ms)
+✖ a restart shares the stop and the boot of a user (5006.7902ms)
+ℹ pass 9
+ℹ fail 1
+✖ failing tests:
+    actual: 3,
+    expected: 2,
+=== two-stops
+77c77
+<     stopping ??= (async () => { await prepareStop(); return exclusive(async () => {
+---
+>     stopping = (async () => { await prepareStop(); return exclusive(async () => {
+✖ two stops at once run stop.sh once, and a stop within 60 s joins that result (4.5356ms)
+✖ a stop answers after 80 s while stop.sh still runs, and a later stop gets its result (5005.8309ms)
+✖ a boot during a stop runs after it, and the next stop stops Android again (5004.4961ms)
+✖ a boot after a finished stop ends the 60 s join (5013.7975ms)
+✖ a restart shares the stop and the boot of a user (2.2029ms)
+ℹ pass 6
+ℹ fail 2
+✖ failing tests:
+    actual: 3,
+    expected: 2,
+  + actual - expected
+  + 'stop.sh'
+  - 'boot.sh'
+    actual: 'stop.sh',
+    expected: 'boot.sh',
