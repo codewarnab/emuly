@@ -1,0 +1,14 @@
+generic false ade08cec5874ddee
+generic true 4f369af649e82a8c
+pixel_9 false 3c909ee7f975dc10
+pixel_9 true 97d42a0db7ba430a
+pixel_9_pro false a39f047f804d5f22
+pixel_9_pro true b40b110bbf24d761
+small_phone false 42bd88098435fdcf
+small_phone true 819db7d9c2d47ab1
+galaxy_size false 74cf0d64498d3788
+galaxy_size true 2328d6ec319d2820
+pixel_tablet false daa5a5c7b9320a13
+pixel_tablet true 460a78b04826bd1a
+unknown false ade08cec5874ddee
+unknown true 4f369af649e82a8c

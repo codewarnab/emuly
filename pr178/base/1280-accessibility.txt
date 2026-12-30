@@ -1,0 +1,50 @@
+- region "Host codespace":
+  - term: CPU
+  - definition: 4 cores
+  - term: RAM
+  - definition: 16 GB
+  - term: Disk
+  - definition: 32 GB
+- paragraph:
+  - text: 1 stopped phone uses storage.
+  - button "About storage"
+- group "Phone type":
+  - text: Phone type
+  - radiogroup:
+    - radio "Generic" [checked]
+    - text: Generic
+    - radio "Pixel 9"
+    - text: Pixel 9
+    - radio "Pixel 9 Pro"
+    - text: Pixel 9 Pro
+    - radio "Small"
+    - text: Small
+    - radio "Galaxy"
+    - text: Galaxy
+    - radio "Tablet"
+    - text: Tablet
+  - text: Generic phone · 720 × 1440
+- text: Google Play
+- button "About Google Play phones"
+- text: Experimental Install apps from the Play Store.
+- switch "Google Play About Google Play phones Experimental Install apps from the Play Store." [checked]
+- group "Stop after idle":
+  - text: Stop after idle
+  - radiogroup:
+    - radio "15 min" [checked]
+    - text: 15 min
+    - radio "30 min"
+    - text: 30 min
+    - radio "1 h"
+    - text: 1 h
+    - radio "2 h"
+    - text: 2 h
+    - radio "4 h"
+    - text: 4 h
+    - radio "Custom"
+    - text: Custom
+- paragraph:
+  - strong: 30.0 h
+  - text: left this month
+  - button "How hours are estimated"
+- button "Create phone"
