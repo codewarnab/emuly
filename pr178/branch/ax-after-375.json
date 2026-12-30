@@ -1,0 +1,5722 @@
+{
+  "browser": "Chrome 159.0.8154.113",
+  "width": 375,
+  "height": 850,
+  "source": "Chrome DevTools Protocol Accessibility.getFullAXTree. Filtered roles and properties. No screen reader audio.",
+  "data": [
+    {
+      "key": "Enter on New phone",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": "Close New phone"
+      },
+      "focus": {
+        "role": "button",
+        "name": "Close New phone",
+        "focused": true
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone",
+          "focused": true
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": "About storage"
+      },
+      "focus": {
+        "role": "button",
+        "name": "About storage",
+        "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+        "focused": true,
+        "expanded": false
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "focused": true,
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "INPUT",
+        "field": "devicePreset",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Generic",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "devicePreset",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Pixel 9",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "devicePreset",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Pixel 9 Pro",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9_pro",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "devicePreset",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Small",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "small_phone",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "devicePreset",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Galaxy",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "galaxy_size",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "devicePreset",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Tablet",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_tablet",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "devicePreset",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Generic",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "devicePreset",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Pixel 9",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": "About Google Play phones"
+      },
+      "focus": {
+        "role": "button",
+        "name": "About Google Play phones",
+        "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+        "focused": true,
+        "expanded": false
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "focused": true,
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Enter",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": "About Google Play phones"
+      },
+      "focus": {
+        "role": "button",
+        "name": "About Google Play phones",
+        "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+        "focused": true,
+        "expanded": true
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "focused": true,
+          "expanded": true
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Enter",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": "About Google Play phones"
+      },
+      "focus": {
+        "role": "button",
+        "name": "About Google Play phones",
+        "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+        "focused": true,
+        "expanded": false
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "focused": true,
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "INPUT",
+        "field": "playStore",
+        "label": "Google Play"
+      },
+      "focus": {
+        "role": "switch",
+        "name": "Google Play",
+        "description": "Install apps from the Play Store.",
+        "focused": true,
+        "checked": "false"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "focused": true,
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Space",
+      "active": {
+        "tag": "INPUT",
+        "field": "playStore",
+        "label": "Google Play"
+      },
+      "focus": {
+        "role": "switch",
+        "name": "Google Play",
+        "description": "Install apps from the Play Store.",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Space",
+      "active": {
+        "tag": "INPUT",
+        "field": "playStore",
+        "label": "Google Play"
+      },
+      "focus": {
+        "role": "switch",
+        "name": "Google Play",
+        "description": "Install apps from the Play Store.",
+        "focused": true,
+        "checked": "false"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "focused": true,
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Space",
+      "active": {
+        "tag": "INPUT",
+        "field": "playStore",
+        "label": "Google Play"
+      },
+      "focus": {
+        "role": "switch",
+        "name": "Google Play",
+        "description": "Install apps from the Play Store.",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "INPUT",
+        "field": "idleTimeoutMin-choice",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "30 min",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "idleTimeoutMin-choice",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "1 h",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "60",
+        "idleTimeoutMin": "60"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "idleTimeoutMin-choice",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "2 h",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "120",
+        "idleTimeoutMin": "120"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "idleTimeoutMin-choice",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "4 h",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "240",
+        "idleTimeoutMin": "240"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "idleTimeoutMin-choice",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Custom",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "custom",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "spinbutton",
+          "name": "Idle minutes",
+          "value": 30,
+          "valuemin": 5,
+          "valuemax": 240
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "focused": true,
+          "checked": "true"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "INPUT",
+        "field": "idleTimeoutMin",
+        "label": "Idle minutes"
+      },
+      "focus": {
+        "role": "spinbutton",
+        "name": "Idle minutes",
+        "value": 30,
+        "focused": true,
+        "valuemin": 5,
+        "valuemax": 240
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "custom",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "spinbutton",
+          "name": "Idle minutes",
+          "value": 30,
+          "focused": true,
+          "valuemin": 5,
+          "valuemax": 240
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "true"
+        }
+      ]
+    },
+    {
+      "key": "Control+A then 47",
+      "active": {
+        "tag": "INPUT",
+        "field": "idleTimeoutMin",
+        "label": "Idle minutes"
+      },
+      "focus": {
+        "role": "spinbutton",
+        "name": "Idle minutes",
+        "value": 47,
+        "focused": true,
+        "valuemin": 5,
+        "valuemax": 240
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "custom",
+        "idleTimeoutMin": "47"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "spinbutton",
+          "name": "Idle minutes",
+          "value": 47,
+          "focused": true,
+          "valuemin": 5,
+          "valuemax": 240
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "true"
+        }
+      ]
+    },
+    {
+      "key": "Shift+Tab",
+      "active": {
+        "tag": "INPUT",
+        "field": "idleTimeoutMin-choice",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Custom",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "custom",
+        "idleTimeoutMin": "47"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "spinbutton",
+          "name": "Idle minutes",
+          "value": 47,
+          "valuemin": 5,
+          "valuemax": 240
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "focused": true,
+          "checked": "true"
+        }
+      ]
+    },
+    {
+      "key": "ArrowRight",
+      "active": {
+        "tag": "INPUT",
+        "field": "idleTimeoutMin-choice",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "15 min",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "15",
+        "idleTimeoutMin": "15"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": "How hours are estimated"
+      },
+      "focus": {
+        "role": "button",
+        "name": "How hours are estimated",
+        "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+        "focused": true,
+        "expanded": false
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "15",
+        "idleTimeoutMin": "15"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "focused": true,
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": null
+      },
+      "focus": {
+        "role": "button",
+        "name": "Create phone",
+        "focused": true
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "pixel_9",
+        "playStore": "1",
+        "idleTimeoutMin-choice": "15",
+        "idleTimeoutMin": "15"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone",
+          "focused": true
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "true"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Escape",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": null
+      },
+      "focus": {
+        "role": "button",
+        "name": "New phone",
+        "focused": true
+      },
+      "fields": null,
+      "controls": []
+    },
+    {
+      "key": "Enter on New phone again",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": "Close New phone"
+      },
+      "focus": {
+        "role": "button",
+        "name": "Close New phone",
+        "focused": true
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone",
+          "focused": true
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": "About storage"
+      },
+      "focus": {
+        "role": "button",
+        "name": "About storage",
+        "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+        "focused": true,
+        "expanded": false
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "focused": true,
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "INPUT",
+        "field": "devicePreset",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Generic",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": "About Google Play phones"
+      },
+      "focus": {
+        "role": "button",
+        "name": "About Google Play phones",
+        "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+        "focused": true,
+        "expanded": false
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "focused": true,
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "INPUT",
+        "field": "playStore",
+        "label": "Google Play"
+      },
+      "focus": {
+        "role": "switch",
+        "name": "Google Play",
+        "description": "Install apps from the Play Store.",
+        "focused": true,
+        "checked": "false"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "focused": true,
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "INPUT",
+        "field": "idleTimeoutMin-choice",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "30 min",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": "How hours are estimated"
+      },
+      "focus": {
+        "role": "button",
+        "name": "How hours are estimated",
+        "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+        "focused": true,
+        "expanded": false
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "focused": true,
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": null
+      },
+      "focus": {
+        "role": "button",
+        "name": "Create phone",
+        "focused": true
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone",
+          "focused": true
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Enter after injecting devicePreset=nope",
+      "active": {
+        "tag": "P",
+        "field": null,
+        "label": "Choose a valid phone type."
+      },
+      "focus": {
+        "role": "status",
+        "name": "Choose a valid phone type.",
+        "live": "polite",
+        "focused": true
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "status",
+          "name": "Choose a valid phone type.",
+          "live": "polite",
+          "focused": true
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ],
+      "message": "Choose a valid phone type."
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "INPUT",
+        "field": "devicePreset",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "Generic",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "status",
+          "name": "Choose a valid phone type.",
+          "live": "polite"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "BUTTON",
+        "field": null,
+        "label": "About Google Play phones"
+      },
+      "focus": {
+        "role": "button",
+        "name": "About Google Play phones",
+        "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+        "focused": true,
+        "expanded": false
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "status",
+          "name": "Choose a valid phone type.",
+          "live": "polite"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "focused": true,
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "INPUT",
+        "field": "playStore",
+        "label": "Google Play"
+      },
+      "focus": {
+        "role": "switch",
+        "name": "Google Play",
+        "description": "Install apps from the Play Store.",
+        "focused": true,
+        "checked": "false"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "status",
+          "name": "Choose a valid phone type.",
+          "live": "polite"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "focused": true,
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    },
+    {
+      "key": "Tab",
+      "active": {
+        "tag": "INPUT",
+        "field": "idleTimeoutMin-choice",
+        "label": null
+      },
+      "focus": {
+        "role": "radio",
+        "name": "30 min",
+        "focused": true,
+        "checked": "true"
+      },
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "controls": [
+        {
+          "role": "dialog",
+          "name": "New phone",
+          "modal": true
+        },
+        {
+          "role": "button",
+          "name": "Close New phone"
+        },
+        {
+          "role": "status",
+          "name": "Choose a valid phone type.",
+          "live": "polite"
+        },
+        {
+          "role": "group",
+          "name": "Phone type"
+        },
+        {
+          "role": "group",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "Create phone"
+        },
+        {
+          "role": "button",
+          "name": "About storage",
+          "description": "GitHub bills storage for stopped codespaces. Delete the phones you do not need.",
+          "expanded": false
+        },
+        {
+          "role": "radiogroup",
+          "name": "Phone type",
+          "description": "All phone types run Android 16 with or without Google Play."
+        },
+        {
+          "role": "button",
+          "name": "About Google Play phones",
+          "description": "Sign in with Google to get apps. Some developer tools do not work on this phone.",
+          "expanded": false
+        },
+        {
+          "role": "switch",
+          "name": "Google Play",
+          "description": "Install apps from the Play Store.",
+          "checked": "false"
+        },
+        {
+          "role": "radiogroup",
+          "name": "Stop after idle"
+        },
+        {
+          "role": "button",
+          "name": "How hours are estimated",
+          "description": "Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.",
+          "expanded": false
+        },
+        {
+          "role": "radio",
+          "name": "Generic",
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Pixel 9 Pro",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Small",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Galaxy",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Tablet",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "15 min",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "30 min",
+          "focused": true,
+          "checked": "true"
+        },
+        {
+          "role": "radio",
+          "name": "1 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "2 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "4 h",
+          "checked": "false"
+        },
+        {
+          "role": "radio",
+          "name": "Custom",
+          "checked": "false"
+        }
+      ]
+    }
+  ]
+}

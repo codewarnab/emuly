@@ -1,0 +1,65 @@
+{
+  "width": 375,
+  "side": "final",
+  "source": "Production build, fresh SQLite fixture. Total phone rows include seed data. Last case submits valid defaults to a fake GitHub billing refusal.",
+  "log": [
+    {
+      "field": "androidVersion",
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30",
+        "androidVersion": "10"
+      },
+      "message": "Unexpected or repeated field: androidVersion.",
+      "rowsBefore": 4,
+      "rowsAfter": 4,
+      "billingLink": false
+    },
+    {
+      "field": "devicePreset",
+      "fields": {
+        "operation": "create",
+        "devicePreset": "nope",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "message": "Choose a valid phone type.",
+      "rowsBefore": 4,
+      "rowsAfter": 4,
+      "billingLink": false
+    },
+    {
+      "field": "playStore",
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "playStore": "true",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "message": "Choose whether to include Google Play.",
+      "rowsBefore": 4,
+      "rowsAfter": 4,
+      "billingLink": false
+    },
+    {
+      "field": "billingFixture",
+      "fields": {
+        "operation": "create",
+        "devicePreset": "generic",
+        "idleTimeoutMin-choice": "30",
+        "idleTimeoutMin": "30"
+      },
+      "message": "Codespaces billing limit reached.",
+      "rowsBefore": 4,
+      "rowsAfter": 5,
+      "billingLink": true,
+      "afterReopen": {
+        "message": [],
+        "billingLink": false
+      }
+    }
+  ]
+}
