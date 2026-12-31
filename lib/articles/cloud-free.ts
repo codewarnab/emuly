@@ -63,7 +63,7 @@ export const CLOUD_FREE: Article = {
       ] },
     ] },
     { id: "limits", title: "Limits", blocks: [
-      { p: "Emuly runs Android only. It has no iOS and no real phones. A cold boot takes about 2 minutes. Banking and some streaming apps refuse to run on an emulator. Running phones share your Codespaces hours." },
+      { p: "Emuly has no real phones. An [iPhone simulator](/ios-simulator-online) is in beta, and it cannot install apps yet. A cold boot takes about 2 minutes. Banking and some streaming apps refuse to run on an emulator. Running phones share your Codespaces hours." },
     ] },
     { id: "other", title: "Other free options", blocks: [
       { table: { head: ["Option", "Free time", "Notes"], us: "Emuly", rows: [

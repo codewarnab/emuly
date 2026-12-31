@@ -11,7 +11,7 @@ const cliSha7 = createHash("sha256").update(readFileSync("bin/emuly.mjs", "utf8"
 // Each guide serves HTML or Markdown by Accept. Keep in step with lib/articles/index.ts.
 // The agent guides and the Android version guides, such as /android-emulator/android-17.
 const AGENT_GUIDE = "/android-emulator/:agent([a-z0-9-]+)";
-const GUIDE_PATHS = [AGENT_GUIDE, "/android-emulator", "/test-app-on-different-android-versions", "/android-emulator-with-play-store", "/run-android-emulator-in-the-cloud-free", "/free-cloud-android-emulator-for-ai-agents", "/claude-duet-android-emulator", "/android-emulator-in-github-codespaces", "/test-apk-online", "/android-emulator-for-low-ram-laptop", "/android-emulator-without-vt-x",
+const GUIDE_PATHS = [AGENT_GUIDE, "/android-emulator", "/test-app-on-different-android-versions", "/android-emulator-with-play-store", "/run-android-emulator-in-the-cloud-free", "/ios-simulator-online", "/free-cloud-android-emulator-for-ai-agents", "/claude-duet-android-emulator", "/android-emulator-in-github-codespaces", "/test-apk-online", "/android-emulator-for-low-ram-laptop", "/android-emulator-without-vt-x",
   "/pricing", "/android-mcp-for-ai-agents", "/alternatives", "/alternatives/genymotion-cloud", "/alternatives/appetize", "/alternatives/browserstack",
   "/vs", "/vs/genymotion-cloud", "/vs/appetize", "/vs/browserstack"];
 

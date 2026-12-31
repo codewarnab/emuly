@@ -97,7 +97,7 @@ Stop both phones when you finish.` },
     { id: "options", title: "Other options", blocks: [
       { p: "There are other ways to give an agent an Android phone. Most give a few free minutes, or they need the Android SDK on your computer." },
       { table: { head: ["Option", "Free", "Notes"], us: "Emuly", rows: [
-        ["Emuly", "About 30 h a month", "Hosted in your own codespace. HTTP API and agent skill. Android only."],
+        ["Emuly", "About 30 h a month", "Hosted in your own codespace. HTTP API and agent skill. Android, with an iPhone beta."],
         ["Local emulator", "Free", "Needs the Android SDK, about 8 GB of RAM and hardware virtualization on your computer."],
         ["[Ramus](https://ramus.dev/pricing)", "30 min a month", "Hosted cloud emulator for agents. 1 device at a time on the free plan."],
         ["[Phonebox](https://phonebox.dev/pricing)", "None", "Hosted MCP server. From $20 a month, $0.06 per phone-minute."],
@@ -106,7 +106,7 @@ Stop both phones when you finish.` },
       { p: "See the [full comparison of free cloud emulators](/compare)." },
     ] },
     { id: "limits", title: "Limits", blocks: [
-      { p: "Emuly runs Android only. It has no iOS and no real phones. A cold boot takes about 2 minutes. Running phones share your [Codespaces hours](/pricing), and Emuly stops an idle phone after the time you set, from 1 minute to 24 hours." },
+      { p: "Emuly has no real phones. An [iPhone simulator](/ios-simulator-online) is in beta, and it cannot install apps yet. A cold boot takes about 2 minutes. Running phones share your [Codespaces hours](/pricing), and Emuly stops an idle phone after the time you set, from 1 minute to 24 hours." },
     ] },
   ],
   faq: [

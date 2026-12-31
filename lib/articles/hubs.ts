@@ -29,6 +29,6 @@ export const alternativesHub = (guides: Article[]) => hub("/alternatives", guide
 export const vsHub = (guides: Article[]) => hub("/vs", guides, {
   title: "Emuly vs other Android cloud emulators",
   description: "Emuly compared side by side with Genymotion Cloud, Appetize and BrowserStack: price, platforms, adb, agent access and limits.",
-  answer: "Each page below compares [Emuly](/) with one service, side by side, and says when to pick each one. Emuly is free and runs Android only. The others are paid after a trial or a few free minutes, and some run iOS or real phones.",
+  answer: "Each page below compares [Emuly](/) with one service, side by side, and says when to pick each one. Emuly is free and made for Android. The others are paid after a trial or a few free minutes, and some run iOS or real phones.",
   keywords: ["Emuly vs", "Emuly comparison", "Emuly vs Genymotion Cloud", "Emuly vs Appetize", "Emuly vs BrowserStack"],
 });

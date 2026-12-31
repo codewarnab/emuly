@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { agentGuides } from "./articles/coding-agents.ts";
 import { versionGuides } from "./articles/android-versions.ts";
 import { ANDROID_VERSIONS } from "./shared/phone-images.ts";
-import { FAQS, KEY_FACTS, faqPageMarkdown, llmsTxt } from "./site-content.ts";
+import { FAQS, KEY_FACTS, SITE_DESCRIPTION, SITE_TITLE, faqPageMarkdown, llmsTxt } from "./site-content.ts";
 
 test("each coding agent has a unique guide linked from the FAQ and its Markdown copy", () => {
   const markdown = faqPageMarkdown("https://emuly.test/");
@@ -27,6 +27,15 @@ test("each Android version that a phone can run has a guide, a FAQ entry and a f
     assert.ok(markdown.includes(`(https://emuly.test${article.path}.md)`));
     assert.match(facts, new RegExp(`\\b${version}\\b`));
   }
+});
+
+// Android is the brand. iPhone has one page, so the two never compete for the same search.
+test("the brand text stays Android, and the FAQ links the one iPhone page", () => {
+  for (const text of [SITE_TITLE, SITE_DESCRIPTION]) {
+    assert.match(text, /Android emulator/);
+    assert.doesNotMatch(text, /iphone|ios/i);
+  }
+  assert.equal(FAQS.filter(f => f.article === "/ios-simulator-online").length, 1);
 });
 
 test("llms.txt explains the device sign-in before the doc links, for agents sent there by a 401", () => {

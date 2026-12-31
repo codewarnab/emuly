@@ -1,4 +1,4 @@
-import { Bot, Box, ChartColumn, Layers, Play, Cloud, Cpu, Laptop, Plug, Terminal, type LucideIcon } from "lucide-react";
+import { Bot, Box, ChartColumn, Layers, Play, Cloud, Cpu, Laptop, Plug, Smartphone, Terminal, type LucideIcon } from "lucide-react";
 import s from "./article-page.module.css";
 
 const topics: Record<string, [LucideIcon, string]> = {
@@ -12,6 +12,7 @@ const topics: Record<string, [LucideIcon, string]> = {
   "/android-emulator": [Layers, "11 to 17"],
   "/test-app-on-different-android-versions": [Layers, "11 to 17"],
   "/android-emulator-with-play-store": [Play, "Play Store"],
+  "/ios-simulator-online": [Smartphone, "iPhone"],
   "/run-android-emulator-in-the-cloud-free": [Cloud, "Cloud"],
 };
 

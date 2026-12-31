@@ -31,14 +31,14 @@ export const APPETIZE_ALTERNATIVES: Article = {
     ] },
     { id: "not-fits", title: "When Emuly does not fit", blocks: [
       { list: [
-        ["iOS", "Emuly runs Android only."],
+        ["iOS", "Emuly is made for Android. Its [iPhone simulator](/ios-simulator-online) is a beta that cannot install apps yet."],
         ["A public demo on your website", "Appetize makes embeds for visitors. An Emuly phone belongs to one GitHub account."],
       ] },
       { facts: true },
     ] },
   ],
   faq: [
-    ["Is there a free alternative to Appetize?", "Yes. Emuly is free and has no session limit. It gives about 30 hours a month on GitHub Free. It runs Android only."],
+    ["Is there a free alternative to Appetize?", "Yes. Emuly is free and has no session limit. It gives about 30 hours a month on GitHub Free. It is made for Android, and an [iPhone simulator](/ios-simulator-online) is in beta."],
     ["Is Emuly the same as Emulo?", "No. Emulo is a different tool for session logs. Emuly runs Android emulators."],
     ["Do I need a credit card?", "No. You sign in with GitHub. See [pricing](/pricing)."],
   ],
@@ -64,7 +64,7 @@ export const VS_APPETIZE: Article = {
         ["Free time", "About 30 h a month on GitHub Free, about 45 h on Pro", "30 min a month"],
         ["Session length", "No limit. The phone stops after the idle time you set", "3 minutes on the free plan"],
         ["Paid plans", "None. Emuly is free", "From about $59 a month"],
-        ["Platforms", "[Android 11 to 17](/android-emulator)", "Android and iOS"],
+        ["Platforms", "[Android 11 to 17](/android-emulator), [iPhone](/ios-simulator-online) in beta", "Android and iOS"],
         ["Where it runs", "A codespace in your GitHub account", "Appetize's cloud"],
         ["adb", "Full adb, logcat and scrcpy", "Limited debug tools"],
         ["Agent access", "HTTP API, `emuly` CLI, agent skill", "REST API and JavaScript SDK"],
@@ -81,7 +81,7 @@ export const VS_APPETIZE: Article = {
     ] },
     { id: "pick-appetize", title: "Pick Appetize if", blocks: [
       { list: [
-        ["You need iOS", "Emuly runs Android only."],
+        ["You need iOS", "Emuly is made for Android. Its [iPhone simulator](/ios-simulator-online) is a beta that cannot install apps yet."],
         ["You want a demo on your website", "Appetize embeds the app for any visitor."],
       ] },
       { facts: true },
