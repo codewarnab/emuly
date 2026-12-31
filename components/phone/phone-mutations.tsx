@@ -58,25 +58,26 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
   const [open, setOpen] = useState(false);
   // The refusal hides once the user stops phones; a new create result shows again.
   const [dismissed, setDismissed] = useState<object | null>(null);
-  const [result, action, pending] = useActionState(mutatePhone, { message: "" });
+  const router = useRouter();
+  // A created phone opens its page here, not in an effect: the first phone replaces the empty page, which removes
+  // this component before an effect can run. It also runs once only, so "back" does not open the phone again.
+  const [result, action, pending] = useActionState(async (previous: Awaited<ReturnType<typeof mutatePhone>>, form: FormData) => {
+    const next = await mutatePhone(previous, form);
+    if (next.phoneId) router.push(phoneHref(next.phoneId));
+    return next;
+  }, { message: "" });
   // The phone type that was sent, for the drawing.
   const [preset, setPreset] = useState<string>(DEFAULT_DEVICE_PRESET);
   const createdHref = !pending && result.phoneId && dismissed !== result ? phoneHref(result.phoneId) : undefined;
   const waiting = pending || Boolean(createdHref);
-  const router = useRouter();
   const creationError = useRef<HTMLParagraphElement>(null);
-  // Next keeps this page and its state while it is hidden, and runs the effects again when the user comes back
-  // (cacheComponents). So remember the result that already opened its phone, or "back" opens that phone again.
-  const openedFor = useRef<object | null>(null);
-  // The same reason: an open dialog would still be open.
+  // Next keeps this page and its state while it is hidden (cacheComponents), so an open dialog would still be open
+  // when the user comes back.
   useLayoutEffect(() => () => setOpen(false), []);
-  // A created phone opens its page at once. The link in CreatingPhone is a fallback.
+  // The link in CreatingPhone is a fallback for a page that does not open.
   useEffect(() => {
-    if (openedFor.current === result) return;
-    openedFor.current = result;
-    if (result.phoneId) router.push(phoneHref(result.phoneId));
-    else if (result.message) creationError.current?.focus();
-  }, [result, router]);
+    if (result.message && !result.phoneId) creationError.current?.focus();
+  }, [result]);
   return <>
     <Button onClick={() => { void show(); }}>New phone</Button>
     {open && <Dialog title="New phone" className={sheet.sheet} drawer dismissible={!pending} close={() => setOpen(false)}>
