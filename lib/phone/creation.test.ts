@@ -82,7 +82,8 @@ test("iPhone features default off and only listed jobs can reach the boot enviro
   const env = deviceEnv(choices.preset, choices.playStore, choices.iosServices);
   assert.match(env, /EMULY_IOS_ADD=com.apple.navd\nX86CODE_AUDIO=1/);
   assert.match(env, /EMULY_IOS_SKIP=.*com.apple.assetsd/);
-  for (const invalid of ["future", "maps,maps", "maps\nOTHER=1", "audio,"]) {
+  // "tests" named jobs outside LaunchDaemons, and mksimdevice.py then stopped each boot.
+  for (const invalid of ["future", "tests", "maps,maps", "maps\nOTHER=1", "audio,"]) {
     form.set("iosServices", invalid);
     assert.ok(create().issue);
     assert.equal(savedChoices({ device_preset: "iphone", ios_services: invalid }), null);

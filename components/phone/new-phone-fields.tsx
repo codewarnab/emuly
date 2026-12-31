@@ -1,6 +1,6 @@
 "use client";
 import { ClockIcon, CpuIcon, DownloadSimpleIcon, HardDriveIcon } from "@phosphor-icons/react";
-import { AudioLines, MapPinned, Flower, MessageCircle, Search, ContactRound, Link2, LayoutGrid, CodeXml, Check, ChevronRight, Info } from "lucide-react";
+import { AudioLines, MapPinned, Flower, MessageCircle, Search, ContactRound, Link2, LayoutGrid, Check, ChevronRight, Info } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Usage } from "@/lib/data/usage";
@@ -108,7 +108,7 @@ function UsageDetails({ usage, stopped, ios }: { usage: Usage; stopped: number; 
 const artwork = {
   audio: [AudioLines, "#ff345f"], maps: [MapPinned, "#1184ec"], photos: [Flower, "#ff9026"],
   messages: [MessageCircle, "#13b765"], search: [Search, "#5967ed"], contacts: [ContactRound, "#b97441"],
-  links: [Link2, "#9854e7"], widgets: [LayoutGrid, "#00a4ad"], tests: [CodeXml, "#465671"],
+  links: [Link2, "#9854e7"], widgets: [LayoutGrid, "#00a4ad"],
 } as const;
 
 function FeatureIcon({ service }: { service: keyof typeof artwork }) {
@@ -118,15 +118,22 @@ function FeatureIcon({ service }: { service: keyof typeof artwork }) {
   </span>;
 }
 
+/** Says the current state first, then what the switch gives and what happens without it. */
+function FeatureHint({ service, on }: { service: (typeof IOS_SERVICES)[number]; on: boolean }) {
+  const note = "note" in service ? ` ${service.note}` : "";
+  return on ? <><strong>{service.name} is on.</strong> You can {service.gives}.{note}</>
+    : <><strong>{service.name} is off.</strong> Turn it on to {service.gives}. While it is off, {service.without}{note}</>;
+}
+
 function ServicePicker({ selected, onChange }: { selected: string[]; onChange: (value: string[]) => void }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [hint, setHint] = useState("");
+  const [shown, setShown] = useState<(typeof IOS_SERVICES)[number]>();
   const active = IOS_SERVICES.filter(item => selected.includes(item.id));
   return <div className={f.picker}>
     <input type="hidden" name="iosServices" value={selected.join(",")} />
     <button type="button" className={f.choose} aria-controls={id} aria-expanded={open}
-      onClick={() => { setOpen(!open); setHint(""); }}>
+      onClick={() => { setOpen(!open); setShown(undefined); }}>
       Optional features
       <span className={f.selection}>
         {!open && <span className={f.stack}>{active.slice(0, 3).map(item => <FeatureIcon key={item.id} service={item.id} />)}</span>}
@@ -140,20 +147,21 @@ function ServicePicker({ selected, onChange }: { selected: string[]; onChange: (
             const enabled = selected.includes(item.id);
             return <button key={item.id} type="button" role="switch" aria-checked={enabled} aria-label={item.name}
               aria-describedby={id + item.id} className={f.feature}
-              onPointerMove={() => setHint(item.hint)} onFocus={() => setHint(item.hint)}
+              onPointerMove={() => setShown(item)} onFocus={() => setShown(item)}
               onClick={() => {
-                setHint(item.hint);
+                setShown(item);
                 onChange(enabled ? selected.filter(value => value !== item.id) : [...selected, item.id]);
               }}>
               <FeatureIcon service={item.id} />
               {item.name}
-              <span hidden id={id + item.id}>{item.hint}</span>
+              <span hidden id={id + item.id}><FeatureHint service={item} on={enabled} /></span>
               <span className={f.tick} aria-hidden="true">{enabled && <Check size={12} strokeWidth={3} />}</span>
             </button>;
           })}
         </div>
         <div className={f.hint}><Info size={16} aria-hidden="true" />
-          <span>{hint || "Extra features can slow startup and use more memory."}</span>
+          <span>{shown ? <FeatureHint service={shown} on={selected.includes(shown.id)} />
+            : "These are off to keep the iPhone fast. Turn on only what you need. You cannot change them after you create the phone."}</span>
         </div>
       </div>
     </div>

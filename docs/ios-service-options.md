@@ -18,7 +18,12 @@ The observations below come from the December 25 slim-mode benchmarks on x86Sim 
 | Contacts | `contactsd` | Provides the local address book. Adding and editing contacts still need verification. |
 | App links | `swcd` | Checks site associations for supported links. Opening an installed app still needs verification. |
 | Widgets | `chronod` | Enables widget refresh. Widgets may appear blank without it. |
-| UI tests | `testmanagerd`, `dt.automationmode-writer` | Provides services for XCUITest and WebDriverAgent. The benchmark completed 18 steps. Test tools need separate installation. |
+
+Audio is experimental. The [x86Sim notes](https://github.com/x86sim/x86sim/blob/v0.1.0-pre2/docs/notebook/FINDINGS.md) for this release say that `AVAudioEngine.start` fails with -10851 before it plays a sound. Emuly's mixer passed a test with synthetic input only. No app sound has been heard yet.
+
+App links has a visible effect only when an app with site associations is installed. The dashboard cannot install iPhone apps yet.
+
+UI tests is not an option. `testmanagerd` and `dt.automationmode-writer` are in the runtime's `Developer/Library/LaunchDaemons`. The pinned `mksimdevice.py` does not look there and stops the boot. The job also needs its sockets repaired, or it uses more than one core. The benchmark's `ui-tests/on.sh` has that repair.
 
 ## Boot path
 

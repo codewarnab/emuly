@@ -1,14 +1,16 @@
-/** Optional jobs for the pinned x86Sim runtime. Only these identifiers cross the form boundary. */
+/**
+ * Optional jobs for the pinned x86Sim runtime. Only these identifiers cross the form boundary.
+ * Each job must be in the runtime's System/Library/LaunchDaemons: mksimdevice.py stops the boot for any other job.
+ */
 export const IOS_SERVICES = [
-  { id: "audio", name: "Audio", hint: "Stream app sound to your browser. Your microphone stays off.", jobs: [] },
-  { id: "maps", name: "Maps", hint: "Plan routes and reduce background activity in Maps.", jobs: ["navd"] },
-  { id: "photos", name: "Photos", hint: "Use the photo library. Without it, Photos may close.", jobs: ["assetsd"] },
-  { id: "messages", name: "Messages", hint: "Keep Messages responsive. iMessage stays unavailable.", jobs: ["translationd"] },
-  { id: "search", name: "Search", hint: "Find apps in Spotlight and see recent files in Files.", jobs: ["searchd", "corespotlightservice"] },
-  { id: "contacts", name: "Contacts", hint: "Let apps use the local address book.", jobs: ["contactsd"] },
-  { id: "links", name: "App links", hint: "Let supported web links open installed apps.", jobs: ["swcd"] },
-  { id: "widgets", name: "Widgets", hint: "Refresh Home Screen widgets in the background.", jobs: ["chronod"] },
-  { id: "tests", name: "UI tests", hint: "Start the services used by XCUITest and Appium.", jobs: ["testmanagerd", "dt.automationmode-writer"] },
+  { id: "audio", name: "Audio", gives: "hear app sound in your browser", without: "the iPhone is silent.", note: "Experimental: some apps may stay silent.", jobs: [] },
+  { id: "maps", name: "Maps", gives: "get routes and directions", without: "Maps opens without routes and keeps the phone busy.", jobs: ["navd"] },
+  { id: "photos", name: "Photos", gives: "open Photos and use the photo library", without: "Photos closes when you open it.", jobs: ["assetsd"] },
+  { id: "messages", name: "Messages", gives: "use Messages without slowing the phone", without: "Messages opens, but slows the phone.", note: "iMessage does not work.", jobs: ["translationd"] },
+  { id: "search", name: "Search", gives: "find apps in Search and recent files in Files", without: "Search misses apps, and Recents shows an error.", jobs: ["searchd", "corespotlightservice"] },
+  { id: "contacts", name: "Contacts", gives: "use this iPhone's contacts in apps", without: "Contacts looks empty.", jobs: ["contactsd"] },
+  { id: "links", name: "App links", gives: "open web links in their own app", without: "links open in Safari.", jobs: ["swcd"] },
+  { id: "widgets", name: "Widgets", gives: "see live widgets on the Home Screen", without: "widgets are blank.", jobs: ["chronod"] },
 ] as const;
 
 export function validIosServices(value: unknown): value is string {
