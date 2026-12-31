@@ -23,6 +23,7 @@ sudo sysctl -q -w net.core.wmem_default=33554432 net.core.wmem_max=33554432 \
 command -v setfacl >/dev/null && sudo setfacl -b -k /tmp && sudo chmod 1777 /tmp
 [ "${1:-}" = sysctl ] && exit 0
 
+install_base() {
 step packages
 # A codespace has a fake systemctl that x86sim would call.
 [ -e /usr/local/bin/systemctl ] && sudo mv /usr/local/bin/systemctl /usr/local/bin/systemctl.fake
@@ -80,6 +81,32 @@ if [ ! -e "$MLDR.orig" ]; then
   tail -1 /tmp/old/mldr-build.log
   cp -p "$MLDR" "$MLDR.orig" && install -m 755 /tmp/old/mldr-build/out/mldr "$MLDR"
 fi
+}
+
+# A normal create without a template can race the setup tunnel.
+exec 9>"$HOME/.emuly-ios-install.lock"
+flock 9
+base="$HOME/.emuly-ios-pre2-base.tar.zst"
+if [ -s "$base" ] && [ -x /opt/x86code/darling/bin/darling ]; then
+  [ "${1:-}" != prebuild ] || exit 0
+  step "restore x86sim base"
+  mkdir -p /tmp/old
+  if [ ! -e /tmp/old/.payload-done ]; then
+    tar --zstd -xf "$base" -C /tmp/old
+    touch /tmp/old/.payload-done
+  fi
+else
+  install_base
+  # Only cache tools. Each phone downloads its own Apple runtime.
+  if [ "${1:-}" = prebuild ]; then
+    step "save x86sim base"
+    tar -C /tmp/old -cf - rt squashfs-root/usr/share/x86code/bin | zstd -q -1 -T2 -f -o "$base.partial"
+    mv "$base.partial" "$base"
+    step "base ready"
+    exit 0
+  fi
+fi
+P=/tmp/old/squashfs-root/usr/share/x86code
 if [ ! -e /tmp/old/.runtime-done ]; then
   step "fetch runtime $BUILD"
   PATH=$P/bin:$PATH python3 rt/a/b/c/runtime-fetch.py fetch "$BUILD"

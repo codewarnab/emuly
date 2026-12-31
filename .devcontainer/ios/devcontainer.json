@@ -8,5 +8,7 @@
     "ghcr.io/devcontainers/features/sshd:1": {},
     "ghcr.io/devcontainers/features/node:1": { "version": "24" }
   },
+  "onCreateCommand": "bash phone/ios/setup.sh prebuild",
+  "postCreateCommand": "echo 'emuly: skip Oryx'",
   "postStartCommand": "test ! -f ~/emuly/scripts/autostart.sh || bash ~/emuly/scripts/autostart.sh"
 }
