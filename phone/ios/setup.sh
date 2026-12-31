@@ -86,6 +86,8 @@ fi
 # A normal create without a template can race the setup tunnel.
 exec 9>"$HOME/.emuly-ios-install.lock"
 flock 9
+# Never save a runtime if the tunnel completed the install first.
+if [ "${1:-}" = prebuild ] && [ -e /tmp/old/.runtime-done ]; then exit 0; fi
 base="$HOME/.emuly-ios-pre2-base.tar.zst"
 if [ -s "$base" ] && [ -x /opt/x86code/darling/bin/darling ]; then
   [ "${1:-}" != prebuild ] || exit 0
@@ -100,7 +102,7 @@ else
   # Only cache tools. Each phone downloads its own Apple runtime.
   if [ "${1:-}" = prebuild ]; then
     step "save x86sim base"
-    tar -C /tmp/old -cf - rt squashfs-root/usr/share/x86code/bin | zstd -q -1 -T2 -f -o "$base.partial"
+    tar -C /tmp/old --exclude=rt/runtimes --exclude=rt/var -cf - rt squashfs-root/usr/share/x86code/bin | zstd -q -1 -T2 -f -o "$base.partial"
     mv "$base.partial" "$base"
     step "base ready"
     exit 0
@@ -108,8 +110,14 @@ else
 fi
 P=/tmp/old/squashfs-root/usr/share/x86code
 if [ ! -e /tmp/old/.runtime-done ]; then
+  # Read the image listing once alongside extraction. Both repair and
+  # verification compare against that same listing of the immutable image.
+  if [ ! -f /tmp/old/.links-patched ]; then
+    patch --batch -d /tmp/old/rt -p0 < "$HERE/runtime-links.patch"
+    touch /tmp/old/.links-patched
+  fi
   step "fetch runtime $BUILD"
-  PATH=$P/bin:$PATH python3 rt/a/b/c/runtime-fetch.py fetch "$BUILD"
+  PATH=$P/bin:$PATH python3 /tmp/old/rt/a/b/c/runtime-fetch.py fetch "$BUILD"
   sudo setfacl -R -b /tmp/old && chmod -R go-w /tmp/old/rt
   touch /tmp/old/.runtime-done
 fi

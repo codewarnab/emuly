@@ -31,7 +31,7 @@ case "$1" in
       "$X86SIM_ROOT/runtimes/ios-26.5-23F73-universal/RuntimeRoot"
     touch /tmp/old/.payload-done /tmp/old/.runtime-done /tmp/old/.cache-done
     ;;
-  prepare)
+  cache)
     if [ ! -s "$archive" ]; then
       echo "Caching the iOS runtime for later starts"
       trap 'rm -f "$archive.partial"' EXIT
@@ -40,6 +40,8 @@ case "$1" in
         zstd -q -1 -T2 -o "$archive.partial" -f
       mv "$archive.partial" "$archive"
     fi
+    ;;
+  prepare)
     # Keep x86sim's device path stable for launchd and the input socket.
     device="$X86SIM_ROOT/var/device"
     if ! mountpoint -q "$device"; then

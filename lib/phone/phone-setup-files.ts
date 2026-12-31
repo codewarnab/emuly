@@ -90,6 +90,7 @@ export const SETUP_FILES: readonly (readonly [SetupFileGroup, string])[] = [
   ["ios", "ios/mldr-fork-safe-bitmap.patch"],
   ["ios", "ios/env.sh"],
   ["ios", "ios/patch-mksimdevice.py"],
+  ["ios", "ios/runtime-links.patch"],
   ["ios", "ios/seed-location.py"],
   ["ios", "ios/frames.py"],
   ["ios", "ios/screen.mjs"],

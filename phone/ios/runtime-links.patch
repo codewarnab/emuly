@@ -1,0 +1,22 @@
+--- a/b/c/runtime-fetch.py
++++ a/b/c/runtime-fetch.py
+@@ -108 +108,5 @@
+-    subprocess.run(["7z", "x", "-snld", "-y", "-o" + os.path.join(dst, "extracted"), dmg], stdout=subprocess.DEVNULL)
++    from concurrent.futures import ThreadPoolExecutor
++    with ThreadPoolExecutor(max_workers=1) as pool:
++        listing = pool.submit(subprocess.run, ["7z", "l", "-slt", dmg], capture_output=True, check=True)
++        subprocess.run(["7z", "x", "-snld", "-y", "-o" + os.path.join(dst, "extracted"), dmg], stdout=subprocess.DEVNULL)
++        links_data = listing.result().stdout
+@@ -119,3 +123,3 @@
+-    subprocess.run([sys.executable, "-I", ext, "--links", dmg, os.path.join(dst, "extracted")], check=True)
++    subprocess.run([sys.executable, "-I", ext, "--links", dmg, os.path.join(dst, "extracted")], input=links_data, check=True)
+     chk = subprocess.run([sys.executable, "-I", ext, "--check", dmg, os.path.join(dst, "extracted")],
+-                         capture_output=True, text=True)
++                         input=links_data.decode("utf8", "surrogateescape"), capture_output=True, text=True, errors="surrogateescape")
+--- tools/runtime/extract-runtime.py
++++ tools/runtime/extract-runtime.py
+@@ -25 +25,3 @@
+-    out = subprocess.run(["7z", "l", "-slt", dmg], capture_output=True, text=True, errors="surrogateescape").stdout
++    out = sys.stdin.buffer.read().decode("utf8", "surrogateescape")
++    if "Symbolic Link = " not in out:
++        raise ValueError("missing image listing")
