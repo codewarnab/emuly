@@ -24,7 +24,7 @@ export function NewPhoneFields({ defaultIdle }: { defaultIdle: number }) {
     <div className={f.rows}>
       <div><label htmlFor="np-type">Phone type</label><span className={f.control}><Select id="np-type" value={preset} onChange={setPreset} options={TYPES} renderPreview={shown => <DevicePreview shown={shown} />} /></span></div>
       {/* Fixed when the phone is made: a Google Play phone has its own image (docs/play-store-plan.md). */}
-      {ios ? <div><p className={f.notice}>This simulator uses a privileged Codespace. Allow about 25 minutes for the first setup and an 11 GB download. Rebuilding can erase simulator data.</p></div> : <div>
+      {ios ? <div><p className={f.notice}>First setup downloads 11 GB and takes about 25 minutes. Rebuilding can erase simulator data. Both Android and iPhone use privileged Codespaces.</p></div> : <div>
         <span className={f.label}><label htmlFor="np-play">Google Play</label><InfoTip label="About Google Play phones">
           Sign in with Google to get apps. Google Play phones have no root access, so you cannot install a system CA certificate.
         </InfoTip></span>

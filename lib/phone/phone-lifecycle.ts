@@ -214,12 +214,15 @@ const SETUP_WORKING_GIVE_UP_MS = 30 * 60_000;
  * What follows a setup check that did not end in "ready": the time of the next try, and `giveUp` with
  * the texts for the user when no try follows. A start time that does not parse never gives up.
  */
-export function decideSetupRetry({ status, startedAt, now }: { status: "working" | "failed"; startedAt: string | null; now: number }): {
+export function decideSetupRetry({ status, startedAt, now, ios }: { ios?: boolean; status: "working" | "failed"; startedAt: string | null; now: number }): {
   retryAt: number; giveUp?: { detail: string; event: string };
 } {
   const started = Date.parse(startedAt ?? "");
   const elapsed = Number.isFinite(started) ? now - started : 0;
-  if (status === "working") {
+  // A cold iPhone download, cache build and boot retry can exceed 30 minutes.
+  // Keep polling at the working cadence until the same hard cap as a failed setup.
+  if (status === "working" && ios && elapsed < SETUP_GIVE_UP_MS) return { retryAt: now + SETUP_CHECK_MS };
+  if (status === "working" && !ios) {
     return { retryAt: now + SETUP_CHECK_MS, ...(elapsed >= SETUP_WORKING_GIVE_UP_MS
       ? { giveUp: { detail: SETUP_STUCK_DETAIL, event: "Phone setup did not finish in 30 minutes. Emuly stopped the codespace." } } : {}) };
   }

@@ -4,17 +4,24 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 store=/workspaces/.emuly-ios
+archive="$store/pre2-23F73-v1.tar.zst"
+# Fresh containers do not have acl or zstd until setup.sh installs them.
+if [ "$1" = restore ]; then
+  [ -s "$archive" ] && [ -x "$X86SIM_PREFIX/bin/darling" ] || exit 0
+fi
 if [ ! -e "$store" ] && [ ! -L "$store" ]; then
   sudo mkdir -m 700 "$store"
   sudo chown "$(id -u):$(id -g)" "$store"
 fi
 [ -d "$store" ] && [ -O "$store" ] && [ ! -L "$store" ] || exit 1
+# Codespaces adds a default ACL to /workspaces. Inheriting it makes
+# LaunchDaemons world-writable, so launchd refuses to start them.
+setfacl -b -k "$store"
 chmod 700 "$store"
-archive="$store/pre2-23F73-v1.tar.zst"
+umask 022
 
 case "$1" in
   restore)
-    [ -f "$archive" ] && [ -x "$X86SIM_PREFIX/bin/darling" ] || exit 0
     echo "Restoring iOS runtime"
     bash "$(dirname "$0")/setup.sh" sysctl
     mkdir -p "$X86SIM_ROOT"
@@ -40,6 +47,7 @@ case "$1" in
       if [ ! -d "$store/device" ]; then
         mkdir -m 700 "$store/device"
         cp -a "$device/." "$store/device/"
+        setfacl -b -k "$store/device"
       fi
       sudo mount --bind "$store/device" "$device"
     fi

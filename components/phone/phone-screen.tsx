@@ -377,9 +377,9 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
     <div className={s.viewer}>
     <div className={s.display}>
     <div ref={stage} className={`${s.screenTouch} ${!live || video.stopped ? s.screenDim : ""}`}
-      role="application" tabIndex={fresh ? 0 : -1} aria-label="Phone screen. Focus to use keyboard and paste."
+      role="application" tabIndex={fresh ? 0 : -1} aria-label={ios ? "iPhone screen. Tap or drag to control." : "Phone screen. Focus to use keyboard and paste."}
       onPointerDown={event => {
-        if (event.pointerType === "touch") event.currentTarget.focus();
+        if (ios || event.pointerType === "touch") event.currentTarget.focus();
         else textInput.current?.focus({ preventScroll: true });
         const point = position(event);
         if (!point || !fresh) return;
@@ -406,7 +406,7 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
         if (pointer !== undefined && point) video.send({ type: "touch", action: "cancel", pointer, ...point });
         pointers.current.delete(event.pointerId);
       }} onKeyDown={event => {
-        if (!video.active || event.nativeEvent.isComposing || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v")) return;
+        if (ios || !video.active || event.nativeEvent.isComposing || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v")) return;
         const meta = (event.shiftKey ? 1 : 0) | (event.altKey ? 2 : 0) | (event.ctrlKey ? 4096 : 0) | (event.metaKey ? 65536 : 0);
         const key = (event.ctrlKey || event.metaKey || event.altKey) && /^(Key[A-Z]|Digit[0-9])$/.test(event.code) ? event.code : event.key;
         if (phoneKeys.has(key) || /^(Key[A-Z]|Digit[0-9])$/.test(key)) {
@@ -437,8 +437,8 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
           width: canvas.current?.width ?? 1, height: canvas.current?.height ?? 1 });
         pointers.current.clear();
       }}>
-      <textarea ref={textInput} className={s.textInput} aria-hidden="true" tabIndex={-1} autoComplete="off"
-        autoCorrect="off" autoCapitalize="off" spellCheck={false} />
+      {!ios && <textarea ref={textInput} className={s.textInput} aria-hidden="true" tabIndex={-1} autoComplete="off"
+        autoCorrect="off" autoCapitalize="off" spellCheck={false} />}
       <canvas ref={canvas} className={s.screenImage} style={{ display: showCanvas ? "block" : "none" }} aria-label={ios ? "Live iPhone screen" : "Live Android screen"} />
       {frame && <img ref={image} src={frame} alt={ios ? "iPhone screen" : "Android screen"} className={s.screenImage} style={{ display: showCanvas ? "none" : "block" }} />}
       {!frame && !video.painted && <div className={s.screenPlaceholder} style={{ aspectRatio: aspect, width: `calc(var(--screen-height) * ${aspect})` }}>{video.stopped ? "Phone stopped" : live ? (video.starting ? "Starting video..." : "Connecting to the screen...") : resting ? "Resting" : "Waiting for phone..."}</div>}
@@ -483,7 +483,7 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
     </div>
     </div>
     <footer className={s.footer}>
-      <span>{video.stopped ? "The phone stopped. Wake it to resume this device." : reconnecting ? "Controls resume when a fresh image arrives" : video.active ? "Click to control · Type to send text" : "Click the screen to tap"}</span>
+      <span>{video.stopped ? "The phone stopped. Wake it to resume this device." : reconnecting ? "Controls resume when a fresh image arrives" : video.active ? (ios ? "Tap or drag to control" : "Click to control · Type to send text") : "Click the screen to tap"}</span>
       {agentWorking && <span className={s.agentStatus}>Agent is working · last action {agentAgo}s ago</span>}
       <span role="status">{video.active ? `${video.stats.fps} fps · ${video.stats.delay} ms` : video.stopped ? "Phone stopped" : live && video.supported ? "Reconnecting…" : ""}</span>
     </footer>

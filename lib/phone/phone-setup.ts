@@ -109,7 +109,7 @@ if emuly_current; then echo EMULY_READY; exit 0; fi
 ${known ? `# A runner from an older build answers health but must be replaced before files are uploaded.
 # Only the answer that was compared counts: a runner that answers a moment later can be a newer one.
 if [ -n "$health" ]; then
-  pkill -f "node runner/runner.mjs" 2>/dev/null || true
+  pkill -f "^node (runner|ios)/runner[.]mjs$" 2>/dev/null || true
   if [ -f .pid ]; then kill "$(cat .pid)" 2>/dev/null || true; fi
   rm -f .pid
   for i in $(seq 1 10); do curl -fsS http://127.0.0.1:${PORTS.RUNNER}/health >/dev/null 2>&1 || break; sleep 1; done
@@ -122,7 +122,7 @@ fi` : ""}
 # Why the runner is not current: the version and hash it reports. No secrets: health holds none of these.
 emuly_reason() {
   h=$(curl -fsS -m 3 http://127.0.0.1:${PORTS.RUNNER}/health 2>/dev/null | grep -oE '"(version|scripts)":("[^"]*"|[0-9]+)' | tr '\\n' ' ')
-  echo "EMULY_REASON $1 health=[$h] want_version=${RUNNER_VERSION} want_scripts=${hash} runners=$(pgrep -fc 'runner/runner.mjs')"
+  echo "EMULY_REASON $1 health=[$h] want_version=${RUNNER_VERSION} want_scripts=${hash} runners=$(pgrep -fc '^node (runner|ios)/runner[.]mjs$')"
 }
 # A newer server finished its setup here: use or start its files, never write over them.
 # Without .setup-done that setup stopped half way, so its files do not count.

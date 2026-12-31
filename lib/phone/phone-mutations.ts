@@ -135,7 +135,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
       let repairHome = false;
       const claimed = await transaction(database, async queries => {
         if (await busy.held(id, queries)) return false;
-        const before = (await queries.execute({ sql: "SELECT android_state, android_started_at, boot_started_at, boot_started_for, codespace_name, home_repair FROM phones WHERE user_id = ? AND id = ?", args: [userId, id] })).rows[0];
+        const before = (await queries.execute({ sql: "SELECT android_state, android_started_at, boot_started_at, boot_started_for, codespace_name, home_repair, device_preset FROM phones WHERE user_id = ? AND id = ?", args: [userId, id] })).rows[0];
         repairHome = Number(before?.home_repair) === 1;
         if (typeof before?.codespace_name === "string") codespaceName = before.codespace_name;
         // A retry joins a boot that is still running; keep its first start time for the limit and the total.
@@ -145,7 +145,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
           android_error = NULL, boot_note = NULL
           WHERE user_id = ? AND id = ? AND state = 'running' AND android_state != 'stopping'`, args: [started, firstStarted, started, userId, id] });
         if (!changed.rowsAffected) return false;
-        if (!joined) await event(userId, id, "step", "Android starting", queries);
+        if (!joined) await event(userId, id, "step", before?.device_preset === "iphone" ? "Connecting to iOS" : "Android starting", queries);
         return true;
       });
       if (!claimed) return;
@@ -275,13 +275,13 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
       }
       // Recheck the attempt and phone inside the transaction after the remote call.
       const committed = await transaction(database, async queries => {
-        const current = (await queries.execute({ sql: `SELECT p.machine, p.last_started_at, p.android_state FROM phone_setup_attempts a JOIN phones p ON p.id = a.phone_id
+        const current = (await queries.execute({ sql: `SELECT p.machine, p.last_started_at, p.android_state, p.device_preset FROM phone_setup_attempts a JOIN phones p ON p.id = a.phone_id
           WHERE a.phone_id = ? AND a.attempt_id = ? AND p.state = 'booting' AND p.user_id = ? AND p.codespace_name = ?`, args: [id, attemptId, userId, codespaceName] })).rows[0];
         if (!current) return false;
         // A stop runs, and its state stays. If the stop fails, the next sync checks the setup again.
         if (current.android_state === "stopping" && await busy.held(id, queries)) return false;
         if (status !== "ready") {
-          const { retryAt, giveUp } = decideSetupRetry({ status, startedAt: current.last_started_at as string | null, now: clock() });
+          const { retryAt, giveUp } = decideSetupRetry({ status, ios: current.device_preset === "iphone", startedAt: current.last_started_at as string | null, now: clock() });
           await queries.execute({ sql: "UPDATE phone_setup_attempts SET retry_at = ?, failed = ? WHERE phone_id = ? AND attempt_id = ?", args: [retryAt, status === "failed" ? 1 : 0, id, attemptId] });
           if (giveUp) {
             await queries.execute({ sql: "DELETE FROM phone_setup_attempts WHERE phone_id = ? AND attempt_id = ?", args: [id, attemptId] });
@@ -308,7 +308,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
           // Diagnostics (anonymous): booting to running is the cold-start time, measured from the start request.
           states.record({ from: "booting", to: "running", reason: "user", since: current.last_started_at as string | null });
           await event(userId, id, "step", "Phone runner ready", queries);
-          await event(userId, id, "step", "Android starting", queries);
+          await event(userId, id, "step", current.device_preset === "iphone" ? "Connecting to iOS" : "Android starting", queries);
           await emit({ userId, type: "phone.ready", createdAt: iso(), data: {
             phone: { id, name: codespaceName, state: "running", machine: current.machine }, reason: "user" } }, queries);
         }
@@ -449,7 +449,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
     const cutoff = phoneState(codespace.state) === "booting" ? new Date(now - STOP_GRACE_MS).toISOString() : null;
     const previous = (await queries.execute({ sql: `SELECT p.id, p.codespace_name, p.state, p.state_detail,
         p.retention_min, p.last_started_at, p.last_stopped_at, p.cores, p.machine, p.idle_timeout_min,
-        p.provider_idle_min, p.retention_at, p.stop_reason, p.location, p.android_state, p.android_error,
+        p.provider_idle_min, p.retention_at, p.stop_reason, p.location, p.device_preset, p.android_state, p.android_error,
         EXISTS (SELECT 1 FROM phone_keeps WHERE phone_id = p.id) AS keeping,
         EXISTS (SELECT 1 FROM phone_setup_attempts WHERE phone_id = p.id AND failed = 1) AS failed_setup,
         CASE WHEN p.state = 'stopping' AND ?1 IS NOT NULL THEN (

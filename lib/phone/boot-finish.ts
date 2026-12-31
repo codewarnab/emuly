@@ -53,13 +53,15 @@ export async function finishBoot(database: Client, outcome: BootOutcome, now: nu
       last_activity_at = CASE WHEN ? THEN ? ELSE last_activity_at END,
       android_ready_at = CASE WHEN ? THEN ? ELSE android_ready_at END
       WHERE user_id = ? AND id = ? AND state = 'running' AND android_state = 'booting' AND android_started_at = ?
-      RETURNING android_started_at, boot_started_at, boot_started_for`,
+      RETURNING android_started_at, boot_started_at, boot_started_for, device_preset`,
     args: [state, booted ? null : BOOT_FAILED_DETAIL, outcome.note ?? null, booted ? 1 : 0, new Date(now).toISOString(),
       booted ? 1 : 0, new Date(now).toISOString(), userId, id, attempt] });
     const ended = result.rows[0];
     if (ended) {
       const took = Math.round((now - Date.parse(bootStartedAt(ended as StoredBoot) ?? attempt)) / 1000);
-      const message = booted ? `Android ready (took ${took} s)` : `Android boot failed: ${BOOT_FAILED_DETAIL}`;
+      const message = ended.device_preset === "iphone"
+        ? (booted ? "iOS ready" : "Could not connect to iOS")
+        : (booted ? `Android ready (took ${took} s)` : `Android boot failed: ${BOOT_FAILED_DETAIL}`);
       await queries.execute({ sql: "INSERT INTO events (user_id, phone_id, ts, kind, message) VALUES (?, ?, ?, ?, ?)",
         args: [userId, id, new Date(now).toISOString(), booted ? "step" : "error", redact(message)] });
       if (outcome.note) await queries.execute({ sql: "INSERT INTO events (user_id, phone_id, ts, kind, message) VALUES (?, ?, ?, ?, ?)",
