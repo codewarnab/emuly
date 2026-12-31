@@ -99,6 +99,7 @@ export const SETUP_FILES: readonly (readonly [SetupFileGroup, string])[] = [
   ["ios", "ios/storage.sh"],
   ["ios", "ios/runner.mjs"],
   ["ios", "ios/video.py"],
+  ["ios", "ios/audio.py"],
   ["ios", "ios/stream.mjs"],
 ];
 

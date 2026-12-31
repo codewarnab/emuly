@@ -68,7 +68,7 @@ test("setup and runner files need no Android file, so another configuration can 
 test("iPhone setup uploads the simulator and shared runner dependencies without the Android runtime", () => {
   const { files, hash } = uploadOf(setupScript(0, "iphone"));
   const paths = files.map(([path]) => path);
-  for (const path of ["ios/runner.mjs", "ios/video.py", "ios/boot.sh", "ios/storage.sh", "ios/runtime-links.patch", "ios/screenshot.py", "runner/runner-key.mjs", "runner/ws.cjs", "runner/scrcpy-hub.mjs"]) {
+  for (const path of ["ios/runner.mjs", "ios/video.py", "ios/audio.py", "ios/boot.sh", "ios/storage.sh", "ios/runtime-links.patch", "ios/screenshot.py", "runner/runner-key.mjs", "runner/ws.cjs", "runner/scrcpy-hub.mjs"]) {
     assert.ok(paths.includes(path), path);
   }
   assert.equal(paths.includes("scripts/setup.sh"), false);

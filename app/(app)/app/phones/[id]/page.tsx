@@ -112,6 +112,11 @@ async function StoredPhone({ phone, user, search }: {
   const inProgress = starting || stage === "keeping" || stage === "stopping" || failure?.retry === "automatic";
   // Start reads together. Only the saved quality should hold up a ready screen.
   const savedQuality = screenReady ? optionalRead("quality", streamQuality(asyncDb(), user.id)) : undefined;
+  if (ios && rawTab === "window" && savedQuality) {
+    return <main id="main-content" aria-label={phone.name}>
+      <PhoneScreen ios standalone id={phone.id} resting={false} aspect={screenAspect(phone.device_preset)} live quality={await savedQuality} />
+    </main>;
+  }
   const sync = lastSyncError(user.id);
   const phones = optionalRead("phone list", listPhones(user.id));
   const history = tab === "log" || inProgress ? optionalRead("activity log", phoneEvents(user.id, phone.id)) : Promise.resolve([]);

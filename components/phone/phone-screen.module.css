@@ -146,3 +146,5 @@
 .elapsed span { white-space: nowrap; }
 .elapsedTotal::before { content: "·"; margin: 0 8px; opacity: .6; }
 .elapsedTotal { opacity: .75; }
+
+.screenPanel[data-standalone] { --screen-height: max(240px, calc(100dvh - 150px)); padding: 14px; }

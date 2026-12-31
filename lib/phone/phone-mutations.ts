@@ -28,7 +28,7 @@ type GitHub = ReturnType<typeof createGitHubClient>;
 type StoredPhone = {
   id: string; codespace_name: string; state: string; state_detail: string | null;
   retention_min: number; last_started_at: string | null; last_stopped_at: string | null;
-  cores: number | null; machine: string; idle_timeout_min: number; provider_idle_min?: number | null; device_preset?: string; play_store?: number;
+  cores: number | null; machine: string; idle_timeout_min: number; provider_idle_min?: number | null; device_preset?: string; play_store?: number; ios_services?: string | null;
   retention_at: string | null;
   stop_reason: string | null; location: string | null;
   android_state: string; android_error: string | null;
@@ -1001,7 +1001,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
     remove,
     autoKeep: (userId: number, id: string) => keep(userId, id, true),
     machines: (userId: number, repository: string) => github.machines(userId, repository),
-    async create(userId: number, input: { repository: string; repositoryId: number; machine?: string; idleTimeoutMin: number; devcontainerPath?: string; ref?: string; devicePreset?: string; playStore?: boolean; clientIp?: string; homeRepair?: boolean }) {
+    async create(userId: number, input: { repository: string; repositoryId: number; machine?: string; idleTimeoutMin: number; devcontainerPath?: string; ref?: string; devicePreset?: string; playStore?: boolean; iosServices?: string; clientIp?: string; homeRepair?: boolean }) {
       if (input.devicePreset !== undefined && !devicePreset(input.devicePreset)) throw new PhoneInputError("Choose a valid phone type.");
       if (!/^[\w.-]+\/[\w.-]+$/.test(input.repository) || !Number.isSafeInteger(input.repositoryId)
         || input.repositoryId <= 0 || !validIdle(input.idleTimeoutMin)
@@ -1028,7 +1028,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
           if (count >= maxPhones) throw new PhoneStateError("limit_reached", `You can have up to ${maxPhones} ${maxPhones === 1 ? "phone" : "phones"} here. Delete a phone to make another.`);
         }
         await queries.execute({ sql: `INSERT INTO phones (id, user_id, codespace_name, repo_full_name, machine, state,
-          created_at, idle_timeout_min, provider_idle_min, retention_min, device_preset, play_store, home_repair) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, 43200, ?, ?, ?)`, args: [id, userId, `pending:${id}`, input.repository, input.machine ?? "Choosing machine", iso(), input.idleTimeoutMin, PROVIDER_IDLE_MIN, input.devicePreset ?? DEFAULT_DEVICE_PRESET, input.playStore ? 1 : 0, input.homeRepair ? 1 : 0] });
+          created_at, idle_timeout_min, provider_idle_min, retention_min, device_preset, play_store, home_repair, ios_services) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, 43200, ?, ?, ?, ?)`, args: [id, userId, `pending:${id}`, input.repository, input.machine ?? "Choosing machine", iso(), input.idleTimeoutMin, PROVIDER_IDLE_MIN, input.devicePreset ?? DEFAULT_DEVICE_PRESET, input.playStore ? 1 : 0, input.homeRepair ? 1 : 0, input.iosServices ?? null] });
         await queries.execute({ sql: `INSERT INTO phone_creations (phone_id, display_name, outcome, requested_at)
           VALUES (?, ?, 'unconfirmed', ?)`, args: [id, id, iso()] });
       });

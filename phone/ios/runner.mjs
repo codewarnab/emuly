@@ -23,7 +23,7 @@ const key = createRunnerKey({ file: ".runner-key" });
 const scripts = (await readFile(".scripts-version", "utf8")).trim();
 const capture = spawn("python3", ["-I", "ios/screenshot.py", "serve", socket], { stdio: "inherit" });
 capture.on("exit", () => process.exit(1));
-const hub = createHub({ open: () => openStream(hid), controlMessage: iosControl, capabilities: [] });
+const hub = createHub({ open: () => openStream(hid), controlMessage: iosControl, capabilities: process.env.X86CODE_AUDIO === "1" ? ["iosKeys", "audioSwitch"] : ["iosKeys"] });
 const attach = (client, _quality, options) => hub.attach(client, "auto", options);
 let work = 0, last = Date.now(), stopping = false;
 const ready = () => !stopping && existsSync(hid) && existsSync(socket) && existsSync(process.env.SIMFB_RING_LINUX);
@@ -103,7 +103,7 @@ server.on("upgrade", async (req, client, head) => {
   try { url = new URL(req.url, "http://localhost"); }
   catch { return client.destroy(); }
   if (url.pathname !== "/stream") return client.destroy();
-  streams.handleUpgrade(req, client, head, viewer => attach(viewer, "auto", { control: url.searchParams.get("control") !== "0" }));
+  streams.handleUpgrade(req, client, head, viewer => attach(viewer, "auto", { audio: url.searchParams.get("audio") === "1", control: url.searchParams.get("control") !== "0" }));
 });
 server.listen(PORTS.RUNNER, "127.0.0.1");
 const direct = createDirectServer({ ws, keyFile: ".direct-key", attach,

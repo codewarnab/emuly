@@ -1,3 +1,4 @@
+import { validIosServices } from "../shared/ios-services.ts";
 import { DEFAULT_DEVICE_PRESET, devicePreset } from "../shared/device-presets.ts";
 import type { RunnerHealth } from "./runner-update.ts";
 
@@ -26,17 +27,21 @@ import type { RunnerHealth } from "./runner-update.ts";
  */
 
 /** The choices of a phone row that decide what setup installs. */
-export type PhoneChoices = { preset: string; playStore: boolean };
+export type PhoneChoices = { preset: string; playStore: boolean; iosServices?: string };
 
 /**
  * The saved choices, or null when a newer deploy saved one that this server does not know.
  * A legacy row without a value is a standard phone with the generic screen: that was the only kind.
  */
-export function savedChoices(row: { device_preset?: unknown; play_store?: unknown }): PhoneChoices | null {
+export function savedChoices(row: { device_preset?: unknown; play_store?: unknown; ios_services?: unknown }): PhoneChoices | null {
   const preset = row.device_preset ?? DEFAULT_DEVICE_PRESET;
   const playStore = Number(row.play_store ?? 0);
   if (preset === "iphone" && playStore) return null;
   if (typeof preset !== "string" || !devicePreset(preset) || (playStore !== 0 && playStore !== 1)) return null;
+  if (row.ios_services != null) {
+    if (preset !== "iphone" || !validIosServices(row.ios_services)) return null;
+    return { preset, playStore: false, iosServices: row.ios_services };
+  }
   return { preset, playStore: playStore === 1 };
 }
 

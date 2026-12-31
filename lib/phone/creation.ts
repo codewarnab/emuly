@@ -1,6 +1,7 @@
 import { DEFAULT_DEVICE_PRESET, DEVICE_PRESETS, devicePreset } from "../shared/device-presets.ts";
 import { DEFAULT_PLAY_STORE } from "../shared/phone-config.ts";
 import { IDLE_MAX, IDLE_MIN, parseIdle, validIdle } from "../shared/idle.ts";
+import { validIosServices } from "../shared/ios-services.ts";
 import { PHONE_MACHINE } from "../github/github.ts";
 
 export type Template = (playStore?: boolean) => { repository: string; repositoryId: number; devcontainerPath?: string; ref?: string };
@@ -27,10 +28,10 @@ export function resolveCreation(body: Record<string, unknown>, defaultIdle: numb
   if (ios && playStore) {
     return { issue: { error: "invalid_input", message: "Google Play requires Android.", field: "play_store", allowed: [false] } } as const;
   }
-  return { input: { ...template(playStore), ...(ios && { devcontainerPath: ".devcontainer/ios/devcontainer.json" }), machine: PHONE_MACHINE.name, idleTimeoutMin: idle, devicePreset: device.id, playStore } };
+  return { input: { ...template(playStore), ...(ios && { iosServices: "", devcontainerPath: ".devcontainer/ios/devcontainer.json" }), machine: PHONE_MACHINE.name, idleTimeoutMin: idle, devicePreset: device.id, playStore } };
 }
 
-const fields = ["devicePreset", "idleTimeoutMin", "playStore"];
+const fields = ["devicePreset", "idleTimeoutMin", "playStore", "iosServices"];
 
 export function formCreation(form: FormData, defaultIdle: number | undefined, template: Template) {
   for (const key of form.keys()) {
@@ -46,7 +47,14 @@ export function formCreation(form: FormData, defaultIdle: number | undefined, te
     device_preset: form.get("devicePreset"),
     play_store: play === "1" ? true : play,
   }, defaultIdle, template);
-  if (!result.issue) return result;
+  if (!result.issue) {
+    const services = form.get("iosServices");
+    if (services === null) return result;
+    if (result.input.devicePreset !== "iphone" || !validIosServices(services)) {
+      return { issue: { message: "Choose valid iPhone services." } };
+    }
+    return { input: { ...result.input, iosServices: services } };
+  }
   const messages = {
     idle_timeout_min: `Enter an idle timeout from ${IDLE_MIN} to ${IDLE_MAX} minutes.`,
     device_preset: "Choose a valid phone type.",

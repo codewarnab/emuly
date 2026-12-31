@@ -1,6 +1,7 @@
 "use client";
 import { ClockIcon, CpuIcon, DownloadSimpleIcon, HardDriveIcon } from "@phosphor-icons/react";
-import { type ReactNode, useState } from "react";
+import { AudioLines, MapPinned, Flower, MessageCircle, Search, ContactRound, Link2, LayoutGrid, CodeXml, Check, ChevronRight, Info } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Usage } from "@/lib/data/usage";
 import s from "@/components/console.module.css";
@@ -9,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { DEFAULT_DEVICE_PRESET, DEVICE_PRESETS } from "@/lib/shared/device-presets";
 import { IDLE_MAX, IDLE_MIN, IDLE_PRESETS, idleLabel } from "@/lib/shared/idle";
 import { phoneSystemLabel, DEFAULT_PLAY_STORE, PHONE_HOST } from "@/lib/shared/phone-config";
+import { IOS_SERVICES } from "@/lib/shared/ios-services";
 import { DevicePreview } from "./device-preview";
 import f from "./new-phone-fields.module.css";
 
@@ -20,6 +22,7 @@ export function NewPhoneFields({ defaultIdle, usage, stopped, pending, children 
   defaultIdle: number; usage: Usage; stopped: number; pending: boolean; children: ReactNode;
 }) {
   const [ios, setIos] = useState(false);
+  const [services, setServices] = useState<string[]>([]);
   const [androidPreset, setAndroidPreset] = useState(DEFAULT_DEVICE_PRESET);
   const [play, setPlay] = useState(DEFAULT_PLAY_STORE);
   const [idle, setIdle] = useState((IDLE_PRESETS as readonly number[]).includes(defaultIdle) ? String(defaultIdle) : "custom");
@@ -28,14 +31,15 @@ export function NewPhoneFields({ defaultIdle, usage, stopped, pending, children 
   return <>
     <div className={f.rows}>
       <div>
-        <span id="np-platform">Platform</span>
+        <span id="np-platform">Platform{ios && <small className={f.system}>{phoneSystemLabel(preset)}</small>}</span>
         <div role="group" aria-labelledby="np-platform" className={f.platforms}>
           <button type="button" aria-pressed={!ios} onClick={() => setIos(false)}>Android</button>
           <button type="button" aria-pressed={ios} onClick={() => setIos(true)}>iPhone <small>Beta</small></button>
         </div>
       </div>
-      <div><span>Version</span><span className={f.version}>{phoneSystemLabel(preset)}</span></div>
+      {!ios && <div><span>Version</span><span className={f.version}>{phoneSystemLabel(preset)}</span></div>}
       {!ios && <div><label htmlFor="np-type">Model</label><span className={f.control}><Select id="np-type" value={androidPreset} onChange={setAndroidPreset} options={TYPES} renderPreview={shown => <DevicePreview shown={shown} />} /></span></div>}
+      {ios && <ServicePicker selected={services} onChange={setServices} />}
       {/* Fixed when the phone is made: a Google Play phone has its own image (docs/play-store-plan.md). */}
       {ios ? <div><p className={f.notice}>First setup takes about 25 minutes. Rebuilding may erase your data.</p></div> : <div>
         <span className={f.label}><label htmlFor="np-play">Google Play</label><InfoTip label="About Google Play phones">
@@ -99,4 +103,59 @@ function UsageDetails({ usage, stopped, ios }: { usage: Usage; stopped: number; 
       </div>
     </dl>
   </details>;
+}
+
+const artwork = {
+  audio: [AudioLines, "#ff345f"], maps: [MapPinned, "#1184ec"], photos: [Flower, "#ff9026"],
+  messages: [MessageCircle, "#13b765"], search: [Search, "#5967ed"], contacts: [ContactRound, "#b97441"],
+  links: [Link2, "#9854e7"], widgets: [LayoutGrid, "#00a4ad"], tests: [CodeXml, "#465671"],
+} as const;
+
+function FeatureIcon({ service }: { service: keyof typeof artwork }) {
+  const [Icon, color] = artwork[service];
+  return <span aria-hidden="true" className={f.art} style={{ backgroundColor: color }}>
+    <Icon size="62%" strokeWidth={2.2} />
+  </span>;
+}
+
+function ServicePicker({ selected, onChange }: { selected: string[]; onChange: (value: string[]) => void }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [hint, setHint] = useState("");
+  const active = IOS_SERVICES.filter(item => selected.includes(item.id));
+  return <div className={f.picker}>
+    <input type="hidden" name="iosServices" value={selected.join(",")} />
+    <button type="button" className={f.choose} aria-controls={id} aria-expanded={open}
+      onClick={() => { setOpen(!open); setHint(""); }}>
+      Optional features
+      <span className={f.selection}>
+        {!open && <span className={f.stack}>{active.slice(0, 3).map(item => <FeatureIcon key={item.id} service={item.id} />)}</span>}
+        {selected.length ? `${selected.length} on` : "All off"} <ChevronRight size={15} aria-hidden="true" />
+      </span>
+    </button>
+    <div className={f.features} id={id} inert={!open}>
+      <div className={f.clip}>
+        <div className={f.grid} role="group" aria-label="iPhone features">
+          {IOS_SERVICES.map(item => {
+            const enabled = selected.includes(item.id);
+            return <button key={item.id} type="button" role="switch" aria-checked={enabled} aria-label={item.name}
+              aria-describedby={id + item.id} className={f.feature}
+              onPointerMove={() => setHint(item.hint)} onFocus={() => setHint(item.hint)}
+              onClick={() => {
+                setHint(item.hint);
+                onChange(enabled ? selected.filter(value => value !== item.id) : [...selected, item.id]);
+              }}>
+              <FeatureIcon service={item.id} />
+              {item.name}
+              <span hidden id={id + item.id}>{item.hint}</span>
+              <span className={f.tick} aria-hidden="true">{enabled && <Check size={12} strokeWidth={3} />}</span>
+            </button>;
+          })}
+        </div>
+        <div className={f.hint}><Info size={16} aria-hidden="true" />
+          <span>{hint || "Extra features can slow startup and use more memory."}</span>
+        </div>
+      </div>
+    </div>
+  </div>;
 }

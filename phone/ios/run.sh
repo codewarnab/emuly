@@ -13,6 +13,12 @@ if ! python3 -I -c 'import av' 2>/dev/null; then
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-av
 fi
 bash ios/storage.sh prepare
+# Refresh older prebuilds and restart archives too. The patch is idempotent.
+python3 -I ios/patch-mksimdevice.py "$X86SIM_ROOT/cli/libexec/mksimdevice.py"
+set -a
+source device.env
+set +a
+export X86SIM_AUDIO_MIC=0 X86CODE_AUDIO_SOCKET="$PWD/.ios-audio.sock"
 bash ios/boot.sh
 nohup setsid node ios/runner.mjs > runner.log 2>&1 < /dev/null &
 for _ in $(seq 1 60); do

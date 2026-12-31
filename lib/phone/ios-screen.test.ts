@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createIosScreenRoutes } from "../../phone/ios/screen.mjs";
-import { iosControl, touchWriter } from "../../phone/ios/stream.mjs";
+import { iosControl, keyboardLines, touchWriter } from "../../phone/ios/stream.mjs";
 import { HttpError } from "../../phone/runner/routes.mjs";
 
 test("iOS uses the common screen controls without advertising Android operations", async () => {
@@ -50,4 +50,20 @@ test("a second viewer cannot move or release the first viewer's iPhone touch", (
   touch("down", 32);
   assert.throws(() => touch("move", 32, 787));
   assert.deepEqual(lines, ["touch down 0.500000 0.500000\n", "touch up 0.500000 0.500000\n", "touch down 0.500000 0.500000\n"]);
+});
+
+test("iPhone keyboard sends only numeric HID strokes, including shifted symbols", () => {
+  assert.equal(keyboardLines({ type: "paste", text: "a!" }),
+    "key down 4\nkey up 4\nkey down 225\nkey down 30\nkey up 30\nkey up 225\n");
+  for (let n = 32; n < 127; n++) {
+    assert.match(keyboardLines({ type: "text", text: String.fromCharCode(n) }), /^(key (down|up) \d+\n)+$/);
+  }
+  for (const text of ["hi\nbutton lock down", "🙂", "a".repeat(2001)]) {
+    assert.equal(keyboardLines({ type: "paste", text }), "");
+  }
+  assert.equal(keyboardLines({ type: "key", key: "Backspace", action: "down" }), "key down 42\nkey up 42\n");
+  assert.equal(keyboardLines({ type: "key", key: "Backspace", action: "up" }), "");
+  assert.equal(keyboardLines({ type: "key", key: "volumeUp" }), "button volup down\nbutton volup up\n");
+  assert.equal(keyboardLines({ type: "key", key: "volumeDown" }), "button voldown down\nbutton voldown up\n");
+  assert.equal(keyboardLines({ type: "key", key: "wakeup" }), "");
 });

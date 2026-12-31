@@ -69,7 +69,7 @@ touch .failed
  * know the phone's choices. The script then holds no files. It writes the keys, uses or starts what is installed,
  * and prints EMULY_UNKNOWN when nothing usable is installed.
  */
-export function setupScript(cursor = 0, preset: string | null = DEFAULT_DEVICE_PRESET, directKey?: string, eventsFile?: string, runnerKey?: string, playStore = false) {
+export function setupScript(cursor = 0, preset: string | null = DEFAULT_DEVICE_PRESET, directKey?: string, eventsFile?: string, runnerKey?: string, playStore = false, iosServices?: string) {
   const known = preset !== null;
   const configuration = phoneConfiguration(playStore, preset);
   const uploads = known ? readSetupFiles(setupFiles(configuration)) : [];
@@ -80,7 +80,7 @@ export function setupScript(cursor = 0, preset: string | null = DEFAULT_DEVICE_P
   const files: [string, string][] = !known ? [] : [...uploads.map(([file, text]) => [file, Buffer.from(text).toString("base64")] as [string, string]),
     ["runner/ws.cjs", readFileSync(join(process.cwd(), "node_modules/next/dist/compiled/ws/index.js")).toString("base64")],
     ["runner/ws.LICENSE", readFileSync(join(process.cwd(), "node_modules/next/dist/compiled/ws/LICENSE")).toString("base64")],
-    ["device.env", Buffer.from(deviceEnv(preset, playStore)).toString("base64")],
+    ["device.env", Buffer.from(deviceEnv(preset, playStore, iosServices)).toString("base64")],
     ["run.sh", Buffer.from(run).toString("base64")]];
   const writes = files.map(([file, body]) => `mkdir -p "$(dirname "${file}")"\necho '${body}' | base64 -d > "${file}"`);
   const hash = known ? filesVersion(uploads) : "unknown";
@@ -279,7 +279,7 @@ export function createPhoneSetup({ token, exec = codespaceExec, openPort = openC
     const events = runnerEventsFile(codespaceName, { baseUrl: process.env.EMULY_BASE_URL, secret: env.tokenKeys[0], bypass: runnerEventsBypass() });
     let result;
     try {
-      result = await exec({ token: secret, codespaceName, command: "bash --noprofile --norc -s", stdin: setupScript(await progressCursor(), choices?.preset ?? null, directKeyFile(codespaceName), events, runnerKey, choices?.playStore), timeoutMs: 90_000, outputLimit: 32768 });
+      result = await exec({ token: secret, codespaceName, command: "bash --noprofile --norc -s", stdin: setupScript(await progressCursor(), choices?.preset ?? null, directKeyFile(codespaceName), events, runnerKey, choices?.playStore, choices?.iosServices), timeoutMs: 90_000, outputLimit: 32768 });
     } catch (error) {
       throw new PhoneSetupError("Could not reach the codespace. Emuly will retry setup.");
     }

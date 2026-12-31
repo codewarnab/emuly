@@ -6,6 +6,14 @@ import sys
 path = sys.argv[1]
 src = open(path).read()
 edits = [
+    ('    for job in jobs:\n',
+     '    if "EMULY_IOS_SKIP" in os.environ:\n'
+     '        skip = set(os.environ["EMULY_IOS_SKIP"].split(","))\n'
+     '        jobs = [job for job in jobs if job not in skip]\n'
+     '        for name in ["com.apple.splashboardd", *os.environ["EMULY_IOS_ADD"].split(",")]:\n'
+     '            if name and name not in jobs:\n'
+     '                jobs.append(name)\n'
+     '    for job in jobs:\n'),
     ('os.getuid(), os.path.basename(device.rstrip("/")).removeprefix("device-"))} if ARM64 else {}),',
      'os.getuid(), os.path.basename(device.rstrip("/")).removeprefix("device-"))} if ARM64 else '
      '({"SIMFB_RING": os.environ["SIMFB_RING"]} if os.environ.get("SIMFB_RING") else {})),'),

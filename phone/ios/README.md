@@ -21,4 +21,6 @@ Coordinates use the 786 × 1704 screenshot. After a timeout, check the screen be
 
 ## Scope
 
-One finger, Home and full-size video. No audio, clipboard, recording, Android app management, adb, UI tree or agent-device support. The API keeps the existing `android_state` lifecycle field for compatibility. A new simulator or encoder must keep the runner health, screen and video contracts. Keep new iOS-only dependencies in the iOS group of `lib/phone/phone-setup-files.ts`.
+The browser supports single-finger gestures, Home, recording and a separate browser window. Updated iPhone runners also accept App Switcher, US keyboard input and single-line printable ASCII paste (up to 2,000 characters). Select Audio before creation to enable sound and volume controls. See [iPhone boot options](../../docs/ios-service-options.md).
+
+Reading the iPhone clipboard, native desktop mirroring, Android app management, adb, UI tree and agent-device are unavailable. The API keeps the existing `android_state` lifecycle field for compatibility. A new simulator or encoder must keep the runner health, screen and video contracts. Keep new iOS-only dependencies in the iOS group of `lib/phone/phone-setup-files.ts`.

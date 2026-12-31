@@ -36,7 +36,7 @@ function ControlIcon({ name }: { name: keyof typeof controlIcons }) {
 }
 
 /** `aspect` is the screen width / height, so the placeholder has the same shape as the video. */
-export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", aspect = 0.5, elements = false }: { id: string; ios?: boolean; live: boolean; resting: boolean; quality?: StreamQuality; aspect?: number; elements?: boolean }) {
+export function PhoneScreen({ id, ios = false, standalone = false, live, resting, quality = "auto", aspect = 0.5, elements = false }: { id: string; ios?: boolean; standalone?: boolean; live: boolean; resting: boolean; quality?: StreamQuality; aspect?: number; elements?: boolean }) {
   const [frame, setFrame] = useState("");
   const [screenshotFresh, setScreenshotFresh] = useState(false);
   const [screenshotAt, setScreenshotAt] = useState(0);
@@ -59,6 +59,16 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
     return sent;
   } };
   const router = useRouter();
+  const notify = useToast();
+  const iosKeys = ios && video.capabilities.includes("iosKeys");
+  function sendTextInput(type: "text" | "paste", text: string) {
+    if (ios && !iosKeys) return;
+    if (ios && (/[^ -~]/.test(text) || text.length > 2000)) {
+      notify("iPhone supports up to 2,000 English letters, numbers, spaces and symbols on one line.");
+      return;
+    }
+    video.send({ type, text });
+  }
   const stage = useRef<HTMLDivElement>(null);
   const pressed = useRef(new Set<string>());
   const pointers = useRef(new Map<number, number>());
@@ -287,7 +297,7 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
   sendText.current = event => {
     const text = textToSend(event);
     if (!video.active || text === undefined) return;
-    event.preventDefault(); video.send({ type: "paste", text });
+    event.preventDefault(); sendTextInput("paste", text);
   };
   useEffect(() => {
     const element = textInput.current;
@@ -369,7 +379,7 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
     setSpot(true);
     desktopButton.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
-  return <div className={s.screenPanel}>
+  return <div className={s.screenPanel} data-standalone={standalone || undefined}>
     <header className={s.header}>
       <h2>Live screen</h2>
       <span className={s.connection} data-live={live && video.active} role="status"><i aria-hidden="true" />{connectionLabel}</span>
@@ -377,9 +387,9 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
     <div className={s.viewer}>
     <div className={s.display}>
     <div ref={stage} className={`${s.screenTouch} ${!live || video.stopped ? s.screenDim : ""}`}
-      role="application" tabIndex={fresh ? 0 : -1} aria-label={ios ? "iPhone screen. Tap or drag to control." : "Phone screen. Focus to use keyboard and paste."}
+      role="application" tabIndex={fresh ? 0 : -1} aria-label={ios && !iosKeys ? "iPhone screen. Tap or drag to control." : "Phone screen. Focus to use keyboard and paste."}
       onPointerDown={event => {
-        if (ios || event.pointerType === "touch") event.currentTarget.focus();
+        if ((ios && !iosKeys) || event.pointerType === "touch") event.currentTarget.focus();
         else textInput.current?.focus({ preventScroll: true });
         const point = position(event);
         if (!point || !fresh) return;
@@ -406,13 +416,14 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
         if (pointer !== undefined && point) video.send({ type: "touch", action: "cancel", pointer, ...point });
         pointers.current.delete(event.pointerId);
       }} onKeyDown={event => {
-        if (ios || !video.active || event.nativeEvent.isComposing || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v")) return;
+        if ((ios && !iosKeys) || !video.active || event.nativeEvent.isComposing || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v")) return;
+        if (ios && (event.altKey || event.ctrlKey || event.metaKey || event.key === "Tab")) return;
         const meta = (event.shiftKey ? 1 : 0) | (event.altKey ? 2 : 0) | (event.ctrlKey ? 4096 : 0) | (event.metaKey ? 65536 : 0);
         const key = (event.ctrlKey || event.metaKey || event.altKey) && /^(Key[A-Z]|Digit[0-9])$/.test(event.code) ? event.code : event.key;
         if (phoneKeys.has(key) || /^(Key[A-Z]|Digit[0-9])$/.test(key)) {
           event.preventDefault(); pressed.current.add(key); video.send({ type: "key", key, action: "down", meta });
         } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-          event.preventDefault(); video.send({ type: "text", text: event.key });
+          event.preventDefault(); sendTextInput("text", event.key);
         }
       }} onKeyUp={event => {
         const key = pressed.current.has(event.code) ? event.code : event.key;
@@ -422,9 +433,9 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
       }} onPaste={event => {
         if (!video.active) return;
         event.preventDefault(); const text = event.clipboardData.getData("text/plain");
-        if (text) video.send({ type: "paste", text: text.slice(0, 2000) });
+        if (text) sendTextInput("paste", ios ? text : text.slice(0, 2000));
       }} onCompositionEnd={event => {
-        if (event.data && video.active) video.send({ type: "paste", text: event.data.slice(0, MAX_TEXT) });
+        if (event.data && video.active) sendTextInput("paste", ios ? event.data : event.data.slice(0, MAX_TEXT));
         // The composed word stays in the hidden textarea; clear it so the next word starts empty.
         if (textInput.current) textInput.current.value = "";
       }}
@@ -437,8 +448,8 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
           width: canvas.current?.width ?? 1, height: canvas.current?.height ?? 1 });
         pointers.current.clear();
       }}>
-      {!ios && <textarea ref={textInput} className={s.textInput} aria-hidden="true" tabIndex={-1} autoComplete="off"
-        autoCorrect="off" autoCapitalize="off" spellCheck={false} />}
+      <textarea ref={textInput} className={s.textInput} aria-hidden="true" tabIndex={-1} autoComplete="off"
+        autoCorrect="off" autoCapitalize="off" spellCheck={false} />
       <canvas ref={canvas} className={s.screenImage} style={{ display: showCanvas ? "block" : "none" }} aria-label={ios ? "Live iPhone screen" : "Live Android screen"} />
       {frame && <img ref={image} src={frame} alt={ios ? "iPhone screen" : "Android screen"} className={s.screenImage} style={{ display: showCanvas ? "none" : "block" }} />}
       {!frame && !video.painted && <div className={s.screenPlaceholder} style={{ aspectRatio: aspect, width: `calc(var(--screen-height) * ${aspect})` }}>{video.stopped ? "Phone stopped" : live ? (video.starting ? "Starting video..." : "Connecting to the screen...") : resting ? "Resting" : "Waiting for phone..."}</div>}
@@ -448,12 +459,15 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
         onActivity={at => { setLastAgentAt(at); setAgentNow(at); }} />
     </div>
     <div className={s.navigation} role="group" aria-label={ios ? "iPhone navigation" : "Android navigation"}>
-      {!ios && control("back", "Back")}{control("home", "Home")}{!ios && control("recent", "Recent apps")}
+      {!ios && control("back", "Back")}{control("home", "Home")}{(!ios || iosKeys) && control("recent", ios ? "App Switcher" : "Recent apps")}
     </div>
     </div>
     <div className={s.tools} role="group" aria-label="Device tools">
-      {!ios && <>{control("volumeUp", "Volume up")}{control("volumeDown", "Volume down")}
-      <SoundButton video={video} />
+      {(!ios || video.capabilities.includes("audioSwitch")) && <>
+        {control("volumeUp", "Volume up")}{control("volumeDown", "Volume down")}
+        <SoundButton video={video} />
+      </>}
+      {!ios && <>
       <span className={s.divider} />
       <div className={s.clipboardAnchor}>
         <button type="button" className={s.control} aria-label="Copy from phone"
@@ -475,7 +489,16 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
         </div>}
         {desktopOpen && <DesktopPopover id={id} onClose={() => setDesktopOpen(false)} />}
       </div>
-      <RecordButton id={id} video={video} /></>}
+      </>}
+      {ios && !standalone && <button ref={desktopButton} type="button" className={s.control}
+        aria-label="Open in a separate window" onClick={() => {
+          const url = new URL(window.location.href);
+          url.searchParams.set("tab", "window");
+          window.open(url, "_blank", "popup,noopener,width=480,height=860");
+        }}>
+        <ControlIcon name="desktop" /><span className={s.tooltip}>Open in a separate window</span>
+      </button>}
+      <RecordButton id={id} video={video} />
       <ScreenshotButton id={id} disabled={!frame && !video.painted} capture={async () => {
         const blob = video.painted && showCanvas ? await new Promise<Blob | null>(resolve => canvas.current!.toBlob(resolve, "image/png")) : null;
         return blob ?? (frame ? await (await fetch(frame)).blob() : null);
@@ -483,12 +506,12 @@ export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", 
     </div>
     </div>
     <footer className={s.footer}>
-      <span>{video.stopped ? "The phone stopped. Wake it to resume this device." : reconnecting ? "Controls resume when a fresh image arrives" : video.active ? (ios ? "Tap or drag to control" : "Click to control · Type to send text") : "Click the screen to tap"}</span>
+      <span>{video.stopped ? "The phone stopped. Wake it to resume this device." : reconnecting ? "Controls resume when a fresh image arrives" : video.active ? (ios && !iosKeys ? "Tap or drag to control" : "Click to control · Type to send text") : "Click the screen to tap"}</span>
       {agentWorking && <span className={s.agentStatus}>Agent is working · last action {agentAgo}s ago</span>}
       <span role="status">{video.active ? `${video.stats.fps} fps · ${video.stats.delay} ms` : video.stopped ? "Phone stopped" : live && video.supported ? "Reconnecting…" : ""}</span>
     </footer>
     {error && live && !video.stopped && !video.active && <p className={s.error} role="status">{error}</p>}
-    {video.directBlocked && <NetworkNotice onDirect={spotlight} />}
+    {!ios && video.directBlocked && <NetworkNotice onDirect={spotlight} />}
   </div>;
 
 }
