@@ -1,6 +1,22 @@
-.specs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -12px 0 0; color: var(--dim); font-size: 13px; }
-.specs i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .6; }
-
+.platforms { display: flex; padding: 3px; border-radius: 10px; background: var(--panel2); }
+.platforms button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--dim); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.platforms button:hover { color: var(--text); }
+.platforms button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+.platforms button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.platforms small { font-size: 11px; color: var(--accent); }
+@media (max-width: 680px) { .platforms button { min-height: 38px; padding-inline: 8px; } }
+.version { padding-right: 6px; color: var(--dim); }
+.usage { color: var(--dim); font-size: 13px; line-height: 1.5; }
+.usage summary { cursor: pointer; padding-block: 6px; font-size: 14px; }
+.usage summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.usage strong { color: var(--text); }
+.usage[open] { width: 100%; }
+.breakdown { margin: 4px 0 0; }
+.breakdown > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; padding-block: 4px; }
+.breakdown dt { display: flex; align-items: center; }
+.breakdown dt > svg { color: var(--accent); width: 17px; height: 17px; margin-right: 7px; }
+.breakdown dd { margin: 0; color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+@media (max-width: 440px) { .breakdown dd { margin-left: auto; } }
 .rows { border: 1px solid var(--line2); border-radius: 12px; }
 .rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 0 10px 0 16px; font-size: 14px; }
 .rows > div + div { border-top: 1px solid var(--line2); }
@@ -30,3 +46,4 @@
   .minutes { order: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
+.breakdown [role="tooltip"] { pointer-events: none; }
