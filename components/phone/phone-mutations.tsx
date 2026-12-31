@@ -3,17 +3,19 @@ import { dashboardChanged, parseDashboardMessage } from "@/lib/phone/install-vie
 import { phoneHref } from "@/lib/shared/keyboard";
 import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { mutatePhone, phoneCreationOptions } from "@/app/actions/phones";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { InfoTip } from "@/components/ui/info-tip";
+import { CreatingPhone } from "@/components/phone/creating-phone";
 import { NewPhoneFields } from "@/components/phone/new-phone-fields";
 import { usePhoneAction } from "@/components/phone/use-phone-action";
 import { PHONE_HOST } from "@/lib/shared/phone-config";
 import type { Usage } from "@/lib/data/usage";
 import s from "@/components/console.module.css";
+import { DEFAULT_DEVICE_PRESET } from "@/lib/shared/device-presets";
 import sheet from "./new-phone-sheet.module.css";
+import w from "./creating-phone.module.css";
 
 export function PhoneMutation({ id, state, prominent }: { id: string; state: string; prominent?: boolean }) {
   const [, action, pending] = usePhoneAction();
@@ -62,6 +64,10 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
   // The refusal hides once the user stops phones; a new create result shows again.
   const [dismissed, setDismissed] = useState<object | null>(null);
   const [result, action, pending] = useActionState(mutatePhone, { message: "" });
+  // The phone type that was sent, for the drawing.
+  const [preset, setPreset] = useState<string>(DEFAULT_DEVICE_PRESET);
+  const createdHref = !pending && result.phoneId && dismissed !== result ? phoneHref(result.phoneId) : undefined;
+  const waiting = pending || Boolean(createdHref);
   const router = useRouter();
   const creationError = useRef<HTMLParagraphElement>(null);
   // Next keeps this page and its state while it is hidden, and runs the effects again when the user comes back
@@ -69,7 +75,7 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
   const openedFor = useRef<object | null>(null);
   // The same reason: an open dialog would still be open.
   useLayoutEffect(() => () => setOpen(false), []);
-  // A created phone opens its page at once. The link below stays as a fallback.
+  // A created phone opens its page at once. The link in CreatingPhone is a fallback.
   useEffect(() => {
     if (openedFor.current === result) return;
     openedFor.current = result;
@@ -84,7 +90,8 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
         <p className={s.createError} role="alert">{options.message}</p>
         <Button onClick={() => { void show(); }}>Try again</Button>
       </div>
-      : <form action={action} className={s.createForm}>
+      : <div className={w.swap} data-waiting={waiting || undefined}><form action={action} className={s.createForm} inert={waiting}
+        onSubmit={event => setPreset(String(new FormData(event.currentTarget).get("devicePreset")))}>
         <input type="hidden" name="operation" value="create" />
         <NewPhoneFields defaultIdle={options.settings.default_idle_min ?? 30} />
         {running && <p className={s.createHint}>Running phones share your hours, so each extra phone uses them faster.</p>}
@@ -103,12 +110,12 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
           </p>
           <Button disabled={pending} aria-busy={pending || undefined}>{pending ? "Creating…" : running ? "Start another" : "Create phone"}</Button>
         </div>
-        {result.phoneId && dismissed !== result && <p role="status" className={s.createHint}>{result.message}</p>}
         {result.message && dismissed !== result && !result.phoneId && !(result.refused && running) && /hour|quota|billing|spending/i.test(result.message) && <p className={s.createHint}><a href="https://github.com/settings/billing/usage" target="_blank" rel="noreferrer">Check exact usage on GitHub</a>, then try again.</p>}
-        {result.phoneId && dismissed !== result && <Link href={phoneHref(result.phoneId)}>Open phone</Link>}
-      </form>}
+      </form>
+        {waiting && <CreatingPhone preset={preset} href={createdHref} />}
+      </div>}
       {/* Outside the create form: forms cannot be nested. */}
-      {options && !options.message && result.refused && running && dismissed !== result && <div className={s.createForm}>
+      {options && !options.message && !waiting && result.refused && running && dismissed !== result && <div className={s.createForm}>
         <p className={s.createHint}>GitHub limits how many codespaces can run. Stop a phone, then try again.</p>
         <StopAll count={usage.running.length} onSubmit={() => setDismissed(result)} />
       </div>}
