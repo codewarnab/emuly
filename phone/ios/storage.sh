@@ -32,6 +32,9 @@ case "$1" in
     touch /tmp/old/.payload-done /tmp/old/.runtime-done /tmp/old/.cache-done
     ;;
   cache)
+    # A runner replacement can start another writer on this host.
+    exec 9>"$store/cache.lock"
+    flock -n 9 || exit 0
     if [ ! -s "$archive" ]; then
       echo "Caching the iOS runtime for later starts"
       trap 'rm -f "$archive.partial"' EXIT

@@ -13,17 +13,13 @@ if ! python3 -I -c 'import av' 2>/dev/null; then
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-av
 fi
 bash ios/storage.sh prepare
-# The archive excludes var, where boot writes device data. Finish both
-# before advertising readiness, including when the first boot fails.
-bash ios/storage.sh cache &
-cache_pid=$!
-boot_status=0
-bash ios/boot.sh || boot_status=$?
-wait "$cache_pid"
-if [ "$boot_status" != 0 ]; then exit "$boot_status"; fi
+bash ios/boot.sh
 nohup setsid node ios/runner.mjs > runner.log 2>&1 < /dev/null &
 for _ in $(seq 1 60); do
   if curl -fsS http://127.0.0.1:8790/health | grep -q '"booted":true'; then
+    # The immutable runtime is optional on wake. Keep compression off the
+    # boot path and let a stop interrupt it without losing device data.
+    nohup setsid nice -n 15 bash ios/storage.sh cache > ios-cache.log 2>&1 < /dev/null &
     touch .setup-done
     exit 0
   fi
