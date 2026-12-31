@@ -37,7 +37,7 @@ export function phoneApi() {
 export function agentPhoneApi() {
   return createPhoneAgentApi({ user: getUser, phones: listPhones, phone: findPhone, service: phoneControl(),
     adb: runnerAdb, uploadTicket: directUploadTicket, agentDevice: runnerAgentDevice, recording: runnerRecording,
-    ...runnerReads(runnerRequest),
+    input: runnerRequest, ...runnerReads(runnerRequest),
     baseUrl: () => env.baseUrl, log: recordPhoneAdb, action: recordPhoneAgentAction,
     update: () => updateCheck().hint(env.baseUrl),
     skillUpdate: request => skillUpdate(request, skillVersion(), env.baseUrl, SKILL_NAME),

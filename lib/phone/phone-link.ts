@@ -48,7 +48,7 @@ function safeErrorText(error: unknown, secret = "") {
  * (or the "still booting" check) is saved. Android keeps booting; the next sync joins the boot.
  */
 const BOOT_REQUEST_MS = process.env.VERCEL ? 240_000 : 1_200_000;
-export type RunnerPath = "/health" | "/boot" | "/stop" | "/screenshot" | "/ui" | "/talkback" | "/tap" | "/key" | "/agent-device-info" | "/direct/revoke";
+export type RunnerPath = "/health" | "/boot" | "/stop" | "/screenshot" | "/ui" | "/talkback" | "/tap" | "/swipe" | "/key" | "/agent-device-info" | "/direct/revoke";
 export type LinksPath = "/links" | "/links/remove" | "/net-check" | "/link-hints" | "/egress" | "/egress/check"
   | "/system" | "/system/writable" | "/system/cert" | "/system/cert/remove";
 export type AppsPath = "/apps" | "/apps/open" | "/app-installs" | `/app-installs/${string}` | "/file-fetches" | `/file-fetches/${string}`;
@@ -541,7 +541,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
     /** query is only for GET /screenshot (scale, format) and GET /ui (all, live, seen, wait). */
     async request(phone: Owner, path: RunnerPath, body?: Record<string, unknown>, query?: Record<string, string>, read?: UiRead): Promise<Response> {
       assertCodespaceName(phone.codespaceName);
-      if (!["/health", "/boot", "/stop", "/screenshot", "/ui", "/talkback", "/tap", "/key", "/agent-device-info", "/direct/revoke"].includes(path)) throw new Error("Invalid runner route");
+      if (!["/health", "/boot", "/stop", "/screenshot", "/ui", "/talkback", "/tap", "/swipe", "/key", "/agent-device-info", "/direct/revoke"].includes(path)) throw new Error("Invalid runner route");
       const { entry, release } = acquire(phone);
       try {
         if (read) read.connecting = Date.now();
@@ -561,7 +561,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
         // /ui errors are JSON with a hint for the agent (ui-tree.mjs): pass them through.
         const jsonError = (path === "/ui" || path === "/talkback") && response.headers.get("content-type")?.includes("application/json");
         if (!response.ok && !jsonError) throw new RunnerResponseError(`Runner ${path} returned ${response.status}.`);
-        if (path === "/tap" || path === "/key" || path === "/talkback") { observations?.input(phone); activity?.mark(phone); }
+        if (path === "/tap" || path === "/swipe" || path === "/key" || path === "/talkback") { observations?.input(phone); activity?.mark(phone); }
         const forwarded: Record<string, string> = { "content-type": response.headers.get("content-type") ?? "application/json" };
         const scale = response.headers.get("x-screenshot-scale");
         if (scale) forwarded["x-screenshot-scale"] = scale;

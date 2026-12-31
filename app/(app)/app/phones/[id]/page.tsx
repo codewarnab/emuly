@@ -94,9 +94,10 @@ async function StoredPhone({ phone, user, search }: {
   const screenReady = stage === "ready";
   const linksPush = linksPushOn(phone.runner_version, runnerEventsUrl(process.env.EMULY_BASE_URL));
   const { tab: rawTab } = await search;
-  const tab = (rawTab && tabSet.has(rawTab) ? rawTab : "log") as Tab;
+  const ios = phone.device_preset === "iphone";
+  const tab = (rawTab && !(ios && rawTab === "apps") && tabSet.has(rawTab) ? rawTab : "log") as Tab;
   // Only a browser signed in as an agent gets the screen elements. People and their screen readers do not.
-  const elements = user.authKind === "agent";
+  const elements = !ios && user.authKind === "agent";
   // Low storage (docs/phone-image-versioning.md). "none" unless the runner reported fresh, low values.
   // Only for a running phone: a stopped phone's disk cannot change.
   const storageNow = phone.state === "running" ? storageState(phone, Date.now()) : { kind: "none" as const };
@@ -112,6 +113,11 @@ async function StoredPhone({ phone, user, search }: {
   const inProgress = starting || stage === "keeping" || stage === "stopping" || failure?.retry === "automatic";
   // Start reads together. Only the saved quality should hold up a ready screen.
   const savedQuality = screenReady ? optionalRead("quality", streamQuality(asyncDb(), user.id)) : undefined;
+  if (ios && rawTab === "window" && savedQuality) {
+    return <main id="main-content" aria-label={phone.name}>
+      <PhoneScreen ios standalone id={phone.id} resting={false} aspect={screenAspect(phone.device_preset)} live quality={await savedQuality} />
+    </main>;
+  }
   const sync = lastSyncError(user.id);
   const phones = optionalRead("phone list", listPhones(user.id));
   const history = tab === "log" || inProgress ? optionalRead("activity log", phoneEvents(user.id, phone.id)) : Promise.resolve([]);
@@ -141,7 +147,7 @@ async function StoredPhone({ phone, user, search }: {
       </Suspense>
       <section className={`${s.stage} ${s.disconnected} ${screenReady ? s.liveStage : ""}`} aria-label="Phone screen">
         {savedQuality?.then(quality =>
-          <PhoneScreen key={phone.id} id={phone.id} resting={false} aspect={screenAspect(phone.device_preset)} live quality={quality} elements={elements} />)}
+          <PhoneScreen ios={ios} key={phone.id} id={phone.id} resting={false} aspect={screenAspect(phone.device_preset)} live quality={quality} elements={elements} />)}
         {!screenReady && <div className={s.sleepPhone} data-kind={status.kind} data-step={stage} aria-hidden><i />{status.kind === "stopped" && <><span>z</span><span>z</span></>}</div>}
                 {!screenReady && <h2>{status.title}</h2>}
         {inProgress && (starting
@@ -167,9 +173,9 @@ async function StoredPhone({ phone, user, search }: {
         <Suspense fallback={null}>
           {speedNote?.then(show => show && (mood === "ready" || mood === "starting") && <SpeedNote key={phone.id} id={phone.id} name={phone.name} mood={mood} base={env.baseUrl.replace(/\/$/, "")} />)}
         </Suspense>
-        {mood && <AgentTasks id={phone.id} name={phone.name} mood={mood} base={env.baseUrl.replace(/\/$/, "")} />}
+        {!ios && mood && <AgentTasks id={phone.id} name={phone.name} mood={mood} base={env.baseUrl.replace(/\/$/, "")} />}
         {storage && <StorageNotice state={storage} phoneId={phone.id} />}
-        <Tabs active={tab} phoneId={phone.id} />
+        <Tabs apps={!ios} active={tab} phoneId={phone.id} />
         <section role="tabpanel" className={s.tabPanel} id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
         {tab === "danger" ? <DangerPanel phoneName={phone.id} /> : tab === "apps" ? <PhoneApps key={phone.id} id={phone.id} ready={screenReady} push={installPushOn(phone.runner_version, runnerEventsUrl(process.env.EMULY_BASE_URL))} /> :
           <Suspense fallback={<p role="status">Loading activity…</p>}>
@@ -178,7 +184,7 @@ async function StoredPhone({ phone, user, search }: {
               : <p role="status">The activity log did not load. Reload the page to try again.</p>)}
           </Suspense>}
         </section>
-        <HostSpecs rows={[["Screen", devicePreset(phone.device_preset)?.short ?? "Generic"], ["Android", `Android ${phone.android_version ?? DEFAULT_ANDROID_VERSION}`], ["System", phone.play_store === 1 ? "Google Play" : "Full access"], ...hostRows, ["Idle stop", idleLabel(phone.idle_timeout_min)]]} warn={storage ? ["Disk"] : []} />
+        <HostSpecs rows={[["Screen", devicePreset(phone.device_preset)?.short ?? "Generic"], ...(ios ? [] : [["Android", `Android ${phone.android_version ?? DEFAULT_ANDROID_VERSION}`] as [string, string]]), ["System", ios ? "iOS 26.5" : phone.play_store === 1 ? "Google Play" : "Full access"], ...hostRows, ["Idle stop", idleLabel(phone.idle_timeout_min)]]} warn={storage ? ["Disk"] : []} />
         <Suspense fallback={<p role="status">Loading links…</p>}>
           {/* With no stored links, the panel asks the runner once. */}
           {links.then(stored => <PhoneLinks id={phone.id} running={phone.state === "running"} push={linksPush} stored={stored ?? null} />)}

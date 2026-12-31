@@ -1,10 +1,8 @@
 // Route logic that runner.mjs wires to its real adb and replay cache. It has no side effects at import.
+import { createScreenRoutes, HttpError } from "./screen-routes.mjs";
 import { AdbError } from "./adb-protocol.mjs";
 
-export class HttpError extends Error {
-  /** ran (adb errors only): false = adb did not start, true = it ran, "unknown" = it may have run. */
-  constructor(status, message, ran) { super(message); this.status = status; if (ran !== undefined) this.ran = ran; }
-}
+export { HttpError };
 
 /** The Idempotency-Key header when it is valid, else undefined. The server (IDEMPOTENCY_KEY) checks the same rule. */
 export function idempotencyKey(header) {
@@ -23,31 +21,16 @@ export function bootOptions({ diagnosticOperation, attempt, repairHome }) {
   };
 }
 
-/** @param {unknown} value */
-function int(value) {
-  const n = Number(value);
-  if (!Number.isInteger(n) || n < 0 || n > 10000) throw new HttpError(400, "bad number");
-  return n;
-}
-
 /** The routes of the basic phone operations. A bad field is refused here, before the device. @param {import("./android-device.mjs").PhoneDevice} device */
 export function createDeviceRoutes(device) {
   return {
+    ...createScreenRoutes(device),
     "POST /boot": body => device.boot(bootOptions(body)),
     "POST /stop": () => device.stop(),
-    "GET /screenshot": async () => ({ png: await device.screenshot() }),
     "POST /key": async ({ key }) => {
       const name = String(key);
       if (name !== "home" && name !== "back") throw new HttpError(400, "bad key");
       await device.key(name);
-      return { ok: true };
-    },
-    "POST /tap": async ({ x, y }) => {
-      await device.tap(int(x), int(y));
-      return { ok: true };
-    },
-    "POST /swipe": async ({ x1, y1, x2, y2, ms = 300 }) => {
-      await device.swipe(int(x1), int(y1), int(x2), int(y2), int(ms));
       return { ok: true };
     },
     "POST /text": async ({ text }) => {

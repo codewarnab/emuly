@@ -98,7 +98,7 @@ suite("setup shell scripts", onLinux, () => {
     await phone.autostart();
     await phone.waitForFile("old-started");
     assert.equal(await phone.check(FAILING), "FAILED");
-    assert.match(phone.read("kills"), /^-f node runner\/runner\.mjs$/m, "the old runner was stopped");
+    assert.ok(!phone.exists("health"), "the old runner was stopped");
 
     phone.write("android-booted");
     await phone.waitForFile("emuly/.failed");

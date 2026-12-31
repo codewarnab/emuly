@@ -4,13 +4,15 @@ import { test } from "node:test";
 import { DEFAULT_DEVICE_PRESET, DEVICE_PRESETS } from "../shared/device-presets.ts";
 import { DEFAULT_PLAY_STORE, PHONE_HOST } from "../shared/phone-config.ts";
 import { ANDROID_VERSIONS, DEFAULT_ANDROID_VERSION, PHONE_IMAGES, phoneImage } from "../shared/phone-images.ts";
+import { savedChoices } from "./runner-compatibility.ts";
+import { deviceEnv } from "./device-env.ts";
 import { formCreation, resolveCreation } from "./creation.ts";
 import { templateRepository } from "./phone-template.ts";
 import { installedImage } from "../../phone/runner/health.mjs";
 
 const read = (file: string) => readFileSync(new URL("../../" + file, import.meta.url), "utf8");
 
-test("the defaults and every preset with either image work in the form and API", () => {
+test("the form and API agree on supported phone and image combinations", () => {
   const defaults = resolveCreation({}, 45, templateRepository).input!;
   assert.equal(defaults.devicePreset, DEFAULT_DEVICE_PRESET);
   assert.equal(defaults.playStore, DEFAULT_PLAY_STORE);
@@ -22,7 +24,13 @@ test("the defaults and every preset with either image work in the form and API",
     form.set("devicePreset", id);
     if (play) form.set("playStore", "1");
     const body = { device_preset: id, play_store: play };
+    if (id === "iphone" && play) {
+      assert.equal(resolveCreation(body, 45, templateRepository).issue?.field, "play_store");
+      assert.ok(formCreation(form, 45, templateRepository).issue);
+      continue;
+    }
     const input = resolveCreation(body, 45, templateRepository).input!;
+    if (id === "iphone") assert.equal(input.devcontainerPath, ".devcontainer/ios/devcontainer.json");
     assert.equal(input.devicePreset, id);
     assert.equal(input.playStore, play);
     assert.deepEqual(formCreation(form, 45, templateRepository), { input });
@@ -79,4 +87,43 @@ test("the images, machine and Android releases agree with setup, prebuild, devco
   }
   const skill = read("content/skills/emuly-playbook/SKILL.md");
   for (const { id } of DEVICE_PRESETS) assert.ok(skill.includes("`" + id + "`"));
+});
+
+test("an iPhone takes no Android version, and its saved choices still give an iPhone", () => {
+  const refused = resolveCreation({ device_preset: "iphone", android_version: 15 }, 30, templateRepository);
+  assert.equal(refused.issue?.field, "android_version");
+  const made = resolveCreation({ device_preset: "iphone" }, 30, templateRepository);
+  assert.equal(made.input?.devcontainerPath, ".devcontainer/ios/devcontainer.json");
+  assert.match(deviceEnv("iphone", false, 15, "maps"), /EMULY_PRESET=iphone\nEMULY_IOS_SKIP=/);
+});
+
+test("iPhone features default off and only listed jobs can reach the boot environment", () => {
+  const form = new FormData();
+  form.set("devicePreset", "iphone");
+  const create = () => formCreation(form, 30, templateRepository);
+  const services = () => {
+    const result = create();
+    assert.ok("input" in result);
+    return result.input.iosServices;
+  };
+  assert.equal(services(), "");
+  assert.match(deviceEnv("iphone", false, undefined, ""), /X86CODE_AUDIO=0/);
+  assert.equal(deviceEnv("iphone"), "EMULY_PRESET=iphone\n");
+  assert.deepEqual(savedChoices({ device_preset: "iphone", ios_services: null }), { preset: "iphone", playStore: false, androidVersion: DEFAULT_ANDROID_VERSION });
+  form.set("iosServices", "maps,audio");
+  const choices = savedChoices({ device_preset: "iphone", ios_services: services() });
+  assert.ok(choices);
+  const env = deviceEnv(choices.preset, choices.playStore, choices.androidVersion, choices.iosServices);
+  assert.match(env, /EMULY_IOS_ADD=com.apple.navd\nX86CODE_AUDIO=1/);
+  assert.match(env, /EMULY_IOS_SKIP=.*com.apple.assetsd/);
+  // "tests" named jobs outside LaunchDaemons, and mksimdevice.py then stopped each boot.
+  for (const invalid of ["future", "tests", "maps,maps", "maps\nOTHER=1", "audio,"]) {
+    form.set("iosServices", invalid);
+    assert.ok(create().issue);
+    assert.equal(savedChoices({ device_preset: "iphone", ios_services: invalid }), null);
+    assert.throws(() => deviceEnv("iphone", false, undefined, invalid));
+  }
+  form.set("devicePreset", "generic");
+  form.set("iosServices", "maps");
+  assert.ok(create().issue);
 });

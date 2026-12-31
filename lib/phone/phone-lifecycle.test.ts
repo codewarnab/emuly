@@ -1,6 +1,13 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decidePhoneTransition, decideRunChanges, START_GRACE_MS, START_PENDING_DETAIL } from "./phone-lifecycle.ts";
+import { decideSetupRetry, decidePhoneTransition, decideRunChanges, START_GRACE_MS, START_PENDING_DETAIL } from "./phone-lifecycle.ts";
+
+test("cold iPhone setup can outlast the Android timeout but stops after one hour", () => {
+  const attempt = { status: "working" as const, startedAt: new Date(0).toISOString(), now: 30 * 60_000 };
+  assert.ok(decideSetupRetry(attempt).giveUp);
+  assert.equal(decideSetupRetry({ ...attempt, ios: true }).giveUp, undefined);
+  assert.ok(decideSetupRetry({ ...attempt, ios: true, now: 60 * 60_000 }).giveUp);
+});
 
 test("reconciled idle stops cannot close usage before its start or after the observation", () => {
   const started = "2026-11-07T01:00:00.000Z";

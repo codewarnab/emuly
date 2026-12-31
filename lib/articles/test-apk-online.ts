@@ -91,7 +91,7 @@ export const APK_ONLINE: Article = {
     ] },
     { id: "limits", title: "What does not work", blocks: [
       { list: [
-        ["iOS apps", "Emuly runs Android only. An .ipa file needs a Mac or an iOS cloud service."],
+        ["iOS apps", "The [iPhone simulator](/ios-simulator-online) on Emuly is a beta and cannot install apps yet. An .ipa file needs a Mac or an iOS cloud service."],
         ["Some protected apps", "Banking and some streaming apps refuse to run on an emulator."],
         ["Hardware features", "There is no real camera, NFC, fingerprint sensor or phone network."],
         ["ARM-only apps", "The emulator is x86_64. Android translates most ARM apps, but a few native apps do not run. On Android 13, none of them run."],

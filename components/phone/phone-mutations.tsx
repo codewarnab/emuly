@@ -6,11 +6,9 @@ import { useRouter } from "next/navigation";
 import { mutatePhone, phoneCreationOptions } from "@/app/actions/phones";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { InfoTip } from "@/components/ui/info-tip";
 import { CreatingPhone } from "@/components/phone/creating-phone";
 import { NewPhoneFields } from "@/components/phone/new-phone-fields";
 import { usePhoneAction } from "@/components/phone/use-phone-action";
-import { PHONE_HOST } from "@/lib/shared/phone-config";
 import type { Usage } from "@/lib/data/usage";
 import s from "@/components/console.module.css";
 import { DEFAULT_DEVICE_PRESET } from "@/lib/shared/device-presets";
@@ -52,9 +50,6 @@ export function RetryBoot({ id }: { id: string }) {
 export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: number }) {
   const running = usage.running.length > 0;
   const [options, setOptions] = useState<Awaited<ReturnType<typeof phoneCreationOptions>> | null>(null);
-  const left = Math.max(0, usage.allowance_core_hours - usage.used_core_hours);
-  // Every phone uses the 4-core machine (PHONE_MACHINE in lib/github/github.ts).
-  const nextRate = usage.running.reduce<number>((sum, phone) => sum + phone.cores, PHONE_HOST.cores);
   async function show() {
     setDismissed(result);
     setOpen(true);
@@ -100,23 +95,10 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
           setVersion(Number(form.get("androidVersion")));
         }}>
         <input type="hidden" name="operation" value="create" />
-        <NewPhoneFields defaultIdle={options.settings.default_idle_min ?? 30} />
-        {running && <p className={s.createHint}>Running phones share your hours, so each extra phone uses them faster.</p>}
-        {stopped > 0 && <p className={s.createHint}>
-          {stopped === 1 ? "1 stopped phone uses" : `${stopped} stopped phones use`} storage.{" "}
-          <InfoTip label="About storage">GitHub bills storage for stopped codespaces. Delete the phones you do not need.</InfoTip>
-        </p>}
-        {result.message && !result.phoneId && dismissed !== result &&
-          <p ref={creationError} tabIndex={-1} role="status" aria-label={result.message} className={s.createError}>{result.message}</p>}
-        <div className={s.createFoot}>
-          <p className={s.createHint}>
-            <strong>{(left / nextRate).toFixed(1)} h</strong> left{running ? ` with ${usage.running.length + 1} running` : " this month"}
-            {" "}<InfoTip label="How hours are estimated">
-              Estimated from Emuly phones only. Other codespaces use the same hours. Stopped phones are kept for 30 days.
-            </InfoTip>
-          </p>
-          <Button disabled={pending} aria-busy={pending || undefined}>{pending ? "Creating…" : running ? "Start another" : "Create phone"}</Button>
-        </div>
+        <NewPhoneFields defaultIdle={options.settings.default_idle_min ?? 30} usage={usage} stopped={stopped} pending={pending}>
+          {result.message && !result.phoneId && dismissed !== result &&
+            <p ref={creationError} tabIndex={-1} role="status" aria-label={result.message} className={s.createError}>{result.message}</p>}
+        </NewPhoneFields>
         {result.message && dismissed !== result && !result.phoneId && !(result.refused && running) && /hour|quota|billing|spending/i.test(result.message) && <p className={s.createHint}><a href="https://github.com/settings/billing/usage" target="_blank" rel="noreferrer">Check exact usage on GitHub</a>, then try again.</p>}
       </form>
         {waiting && <CreatingPhone preset={preset} version={version} href={createdHref} />}
@@ -132,7 +114,6 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
 
 function NewPhoneSkeleton() {
   return <div className={s.createForm} role="status" aria-label="Loading phone options" aria-busy="true">
-    <div className={s.newPhoneSkeletonLabel} aria-hidden="true" />
     <div className={s.newPhoneSkeletonRows} aria-hidden="true" />
     <div className={s.createFoot} aria-hidden="true">
       <div className={s.newPhoneSkeletonLabel} />

@@ -1,6 +1,6 @@
 /**
- * Screen presets for a new phone. A preset changes only the
- * screen, not the Android image. phone/scripts/boot.sh writes these values into the AVD config.ini before boot.
+ * Screen presets for a new phone. For Android presets only the screen changes,
+ * not the Android image. phone/scripts/boot.sh writes these values into the AVD config.ini before boot.
  * Every preset sets a size. avdmanager makes a 320x640 160 dpi AVD, too small to use, and a
  * phone moved from another preset back to "generic" must not keep that preset's screen.
  */
@@ -26,6 +26,7 @@ export const DEVICE_PRESETS: readonly DevicePreset[] = [
   { id: "small_phone", label: "Small phone", short: "Small", device: "small_phone", width: 720, height: 1280, density: 320 },
   { id: "galaxy_size", label: "Galaxy-size screen", short: "Galaxy", device: null, width: 1080, height: 2340, density: 425 },
   { id: "pixel_tablet", label: "Tablet", short: "Tablet", device: "pixel_tablet", width: 2560, height: 1600, density: 320 },
+  { id: "iphone", label: "iPhone (Beta)", short: "iPhone", device: null, width: 786, height: 1704, density: 307 },
 ];
 
 export const DEFAULT_DEVICE_PRESET = "generic";

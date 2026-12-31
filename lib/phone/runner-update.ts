@@ -100,7 +100,7 @@ export function createRunnerUpdater({ database, version, scripts, health, androi
   // First step: add the runner version to the anonymous counts (lib/diagnostics), so the two can be compared.
   // A phone start installs the new runner too (phone-setup.ts), so the same check must apply there.
   async function candidates() {
-    const rows = (await database.execute(`SELECT p.user_id, p.id, p.codespace_name, p.last_activity_at, p.device_preset, p.play_store, p.android_version FROM phones p
+    const rows = (await database.execute(`SELECT p.user_id, p.id, p.codespace_name, p.last_activity_at, p.device_preset, p.play_store, p.android_version, p.ios_services FROM phones p
       JOIN users u ON u.id = p.user_id WHERE u.blocked = 0 AND p.state = 'running' AND p.android_state = 'ready'
       AND p.codespace_name NOT LIKE 'pending:%'`)).rows;
     return rows.map(row => ({ userId: Number(row.user_id), id: String(row.id), codespaceName: String(row.codespace_name), ...savedFields(row) }));
@@ -108,7 +108,7 @@ export function createRunnerUpdater({ database, version, scripts, health, androi
 
   /** The fields that can change while the updater checks a phone. */
   const savedFields = (row: Row) => ({ lastActivityAt: row.last_activity_at == null ? null : String(row.last_activity_at),
-    choices: savedChoices({ device_preset: row.device_preset, play_store: row.play_store, android_version: row.android_version }) });
+    choices: savedChoices({ device_preset: row.device_preset, play_store: row.play_store, android_version: row.android_version, ios_services: row.ios_services }) });
 
   function quiet(phone: UpdatePhone, now: number) {
     if (!phone.lastActivityAt) return true;
@@ -126,7 +126,7 @@ export function createRunnerUpdater({ database, version, scripts, health, androi
 
   /** The phone as it is saved now, or undefined when it does not run any more. */
   async function reread(phone: UpdatePhone) {
-    const row = (await database.execute({ sql: `SELECT last_activity_at, device_preset, play_store, android_version FROM phones WHERE id = ? AND user_id = ?
+    const row = (await database.execute({ sql: `SELECT last_activity_at, device_preset, play_store, android_version, ios_services FROM phones WHERE id = ? AND user_id = ?
       AND state = 'running' AND android_state = 'ready' AND codespace_name = ?`, args: [phone.id, phone.userId, phone.codespaceName] })).rows[0];
     return row && { ...phone, ...savedFields(row) };
   }

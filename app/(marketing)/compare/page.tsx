@@ -71,7 +71,7 @@ export default function ComparePage() {
         <p className={s.note}>Checked {COMPARE_CHECKED}, from each service&apos;s own pricing or help page. A linked name opens that page. The linked rows were checked {SOURCES_CHECKED}. Free tiers change, so check them before you decide.</p>
 
         <h2 id="which-one">Which one should you pick?</h2>
-        <p>Emuly is not the best choice for every job. It runs Android emulators, not real phones, and it does not run iOS. Here is an honest look at each main option.</p>
+        <p>Emuly is not the best choice for every job. It runs Android emulators, not real phones. Its <Link href="/ios-simulator-online">iPhone simulator</Link> is a beta that cannot install apps yet. Here is an honest look at each main option.</p>
         <div className={s.picks}>
           <div className={s.pickHead} aria-hidden="true"><span>Service</span><span>Where it is better</span><span>Where Emuly is better</span></div>
           {VERSUS.map(v => <section key={v.name} className={s.pick} aria-labelledby={slug(`vs ${v.name}`)}>

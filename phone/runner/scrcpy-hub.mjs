@@ -1,5 +1,5 @@
 import { nalUnits, spsSize } from "./mp4-mux.mjs";
-import { controlMessage } from "./scrcpy-protocol.mjs";
+import { controlMessage as defaultControl } from "./scrcpy-protocol.mjs";
 
 // One scrcpy session per stream quality, shared by all viewers of that quality.
 // Before, each WebSocket started its own scrcpy server (jar push, adb forward, app_process,
@@ -86,7 +86,7 @@ const endTouch = (input, size) => size && (input.width !== size.width || input.h
  * open(quality) resolves to a session (see openScrcpy) that emits "packet", "device" and "close".
  * share=false gives every viewer its own session that ends with it (the old behaviour).
  */
-export function createHub({ open, share = true, lingerMs = LINGER_MS, switchLingerMs = SWITCH_LINGER_MS,
+export function createHub({ open, controlMessage = defaultControl, share = true, lingerMs = LINGER_MS, switchLingerMs = SWITCH_LINGER_MS,
   now = Date.now, capabilities = ["clipboard", "hover", "audioSwitch"], onInput = () => {} }) {
   const entries = new Map();
   let serial = 0;

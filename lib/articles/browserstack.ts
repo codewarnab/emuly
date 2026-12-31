@@ -33,7 +33,7 @@ export const BROWSERSTACK_ALTERNATIVES: Article = {
     { id: "not-fits", title: "When Emuly does not fit", blocks: [
       { list: [
         ["Real hardware", "You need a real camera, real sensors or bugs from one vendor's phone."],
-        ["iOS", "Emuly runs Android only."],
+        ["iOS", "Emuly is made for Android. Its [iPhone simulator](/ios-simulator-online) is a beta that cannot install apps yet."],
         ["Many devices at the same time", "GitHub limits how many codespaces your account runs at once."],
       ] },
       { facts: true },
@@ -65,7 +65,7 @@ export const VS_BROWSERSTACK: Article = {
       { table: { head: ["", "Emuly", "BrowserStack App Live"], rows: [
         ["Price", "Free. About 30 h a month on GitHub Free, about 45 h on Pro", "One-time trial, then from about $39 a month"],
         ["Devices", "Android emulator", "Real phones from many brands"],
-        ["Platforms", "[Android 11 to 17](/android-emulator)", "Android and iOS"],
+        ["Platforms", "[Android 11 to 17](/android-emulator), [iPhone](/ios-simulator-online) in beta", "Android and iOS"],
         ["Where it runs", "A codespace in your GitHub account", "BrowserStack's device cloud"],
         ["adb", "Full adb, logcat and scrcpy", "Dev tools in the browser"],
         ["Agent access", "HTTP API, `emuly` CLI, agent skill", "Appium through App Automate (a separate product)"],
@@ -83,7 +83,7 @@ export const VS_BROWSERSTACK: Article = {
     { id: "pick-browserstack", title: "Pick BrowserStack if", blocks: [
       { list: [
         ["You need real hardware", "For example, a camera, real sensors or one vendor's skin."],
-        ["You need iOS", "Emuly runs Android only."],
+        ["You need iOS", "Emuly is made for Android. Its [iPhone simulator](/ios-simulator-online) is a beta that cannot install apps yet."],
         ["You need many devices and a contract", "BrowserStack has team plans and support."],
       ] },
       { facts: true },

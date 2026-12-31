@@ -40,7 +40,7 @@ test("changing Google Play changes only the quoted image, preserving every scree
     ["galaxy_size", "", 1080, 2340, 425],
     ["pixel_tablet", "pixel_tablet", 2560, 1600, 320],
   ] as const;
-  assert.deepEqual(DEVICE_PRESETS.map(p => p.id), screens.map(([id]) => id));
+  assert.deepEqual(DEVICE_PRESETS.filter(p => p.id !== "iphone").map(p => p.id), screens.map(([id]) => id));
   for (const [id, device, width, height, density] of screens) {
     const hardware = `EMULY_PRESET=${id}\nEMULY_DEVICE=${device}\nEMULY_LCD_WIDTH=${width}\nEMULY_LCD_HEIGHT=${height}\nEMULY_LCD_DENSITY=${density}\n`;
     assert.equal(deviceEnv(id), `EMULY_IMAGE='system-images;android-36;google_apis;x86_64'\n${hardware}`);

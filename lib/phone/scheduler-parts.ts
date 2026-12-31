@@ -34,7 +34,7 @@ export function schedulerParts(): SchedulerParts {
   const scripts = createScriptsCache();
   // In-place runner update: a running phone gets a new runner after a deploy, without a phone stop.
   const runners = createRunnerUpdater({ database, version: RUNNER_VERSION,
-    scripts: choices => scripts(setupFiles(phoneConfiguration(choices.playStore))),
+    scripts: choices => scripts(setupFiles(phoneConfiguration(choices.playStore, choices.preset))),
     health: phone => setup.readHealth(phone.userId, phone.codespaceName),
     // A runner with an old key (after EMULY_DIRECT_SECRET changes) gets setup again, which writes the new key.
     keyFingerprint: name => runnerKeyFingerprint(runnerSecret(name)),

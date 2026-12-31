@@ -65,8 +65,20 @@ test("setup and runner files need no Android file, so another configuration can 
   }
 });
 
+test("iPhone setup uploads the simulator and shared runner dependencies without the Android runtime", () => {
+  const { files, hash } = uploadOf(setupScript(0, "iphone"));
+  const paths = files.map(([path]) => path);
+  for (const path of ["ios/runner.mjs", "ios/video.py", "ios/audio.py", "ios/boot.sh", "ios/storage.sh", "ios/runtime-links.patch", "ios/screenshot.py", "runner/runner-key.mjs", "runner/ws.cjs", "runner/scrcpy-hub.mjs"]) {
+    assert.ok(paths.includes(path), path);
+  }
+  assert.equal(paths.includes("scripts/setup.sh"), false);
+  assert.equal(paths.includes("runner/runner.mjs"), false);
+  assert.equal(hash, scriptsVersion("ios"));
+  assert.notEqual(hash, scriptsVersion("standard"));
+});
+
 test("a configuration without a list is refused, not given an empty or partial one", () => {
-  for (const unknown of ["ios", "", "toString"]) assert.throws(() => setupFiles(unknown as PhoneConfiguration), /no setup files/);
+  for (const unknown of ["future", "", "toString"]) assert.throws(() => setupFiles(unknown as PhoneConfiguration), /no setup files/);
 });
 
 /** What the script writes: [path, text] of every file, and the hash in .scripts-version. */

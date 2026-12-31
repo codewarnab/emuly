@@ -49,13 +49,13 @@ const waitReply = (body: Record<string, unknown>, seconds = 10): Reply =>
 
 const starting = (id: string, stored: PhoneFacts): Reply => waitReply({
   message: "The phone is starting. Wait until it is ready.",
-  hint: `The phone is ${stored.state} with Android ${stored.android_state ?? "unknown"}. Wait until ready, then retry. Do not start it again.`,
+  hint: `The phone is ${stored.state} with ${stored.device_preset === "iphone" ? "iOS" : "Android"} ${stored.android_state ?? "unknown"}. Wait until ready, then retry. Do not start it again.`,
   fix: waitReady(id),
 });
 
 const startIt = (id: string, stored: PhoneFacts): Reply => ({ body: {
   message: "Start the phone to use this.",
-  hint: `The phone is ${stored.state} with Android ${stored.android_state ?? "unknown"}. Start it, wait until ready, then retry.`,
+  hint: `The phone is ${stored.state} with ${stored.device_preset === "iphone" ? "iOS" : "Android"} ${stored.android_state ?? "unknown"}. Start it, wait until ready, then retry.`,
   fix: startThenWait(id),
 } });
 
