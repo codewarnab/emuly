@@ -1,10 +1,8 @@
-// The two phone system images (docs/play-store-plan.md). A phone gets one when it is made,
+// The phone system images (docs/play-store-plan.md). A phone gets one when it is made,
 // from its own devcontainer and prebuild, and keeps it. phone/scripts/setup.sh accepts these
-// two names only.
-// The image is also named or read in: phone/scripts/setup.sh (IMAGE_STANDARD, IMAGE_PLAYSTORE),
-// phone/scripts/prebuild.sh (the EMULY_IMAGE check), .devcontainer/phone-playstore/devcontainer.json
-// (EMULY_IMAGE), and phone/runner/runner.mjs (playStoreImage reads the AVD config.ini).
-// The phones.play_store column records the choice. Change all of them together.
+// names only.
+// Keep the devcontainer commands and valid_phone_image in phone/scripts/env.sh in sync.
+// The phones.play_store and phones.android_version columns record the choice. Change all of them together.
 export const PHONE_IMAGES = {
   standard: {
     image: "system-images;android-36;google_apis;x86_64",
@@ -16,8 +14,51 @@ export const PHONE_IMAGES = {
   },
 } as const;
 
-export function phoneImage(playStore: boolean) {
-  return playStore ? PHONE_IMAGES.playStore : PHONE_IMAGES.standard;
+type PhoneImage = { image: string; devcontainerPath: string };
+
+// `sdk` is the version in Google's image name. From Android 17 it has a minor number, such as 37.2.
+function androidImages(version: number, api: number, sdk = String(api)) {
+  const path = `.devcontainer/phone-android-${version}`;
+  return {
+    version, api,
+    standard: {
+      image: `system-images;android-${sdk};google_apis;x86_64`,
+      devcontainerPath: `${path}/devcontainer.json`,
+    },
+    playStore: {
+      image: `system-images;android-${sdk};google_apis_playstore;x86_64`,
+      devcontainerPath: `${path}-playstore/devcontainer.json`,
+    },
+  };
+}
+
+/** The Android versions of a new phone, newest first. */
+export const ANDROID_VERSIONS = [
+  androidImages(17, 37, "37.2"),
+  { version: 16, api: 36, standard: PHONE_IMAGES.standard, playStore: PHONE_IMAGES.playStore },
+  androidImages(15, 35),
+  androidImages(14, 34),
+  androidImages(13, 33),
+  androidImages(12, 31),
+  androidImages(11, 30),
+] as const;
+
+export const DEFAULT_ANDROID_VERSION = 16;
+
+/** Versions that the New phone dialog shows as "Coming soon". Their prebuilds are not ready.
+    Remove a version when its prebuild is ready. The API and the CLI accept every version. */
+export const COMING_SOON_VERSIONS: readonly number[] = [17, 15, 14, 13, 12, 11];
+
+export function androidVersion(version: unknown) {
+  return ANDROID_VERSIONS.find(item => item.version === version);
+}
+
+/** The image for a phone. An unknown version is a bug in the caller. */
+export function phoneImage(playStore: boolean, version = DEFAULT_ANDROID_VERSION): PhoneImage {
+  const found = androidVersion(version);
+  const image = playStore ? found?.playStore : found?.standard;
+  if (!image) throw new Error(`No ${playStore ? "Google Play " : ""}image for Android ${version}`);
+  return image;
 }
 
 // Codespace image versions (docs/phone-image-versioning.md). Raise PHONE_IMAGE_VERSION when the

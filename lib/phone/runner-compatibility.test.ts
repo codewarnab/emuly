@@ -10,13 +10,14 @@ process.env.EMULY_TOKEN_KEY ??= Buffer.alloc(32, 7).toString("base64");
 // A secret in the shell would change the expected runner key.
 delete process.env.EMULY_DIRECT_SECRET;
 const SPACE = "space-a";
-const STANDARD: PhoneChoices = { preset: "generic", playStore: false };
+const STANDARD: PhoneChoices = { preset: "generic", playStore: false, androidVersion: 16 };
 
 test("saved choices: legacy rows are standard generic phones, and a value of a newer deploy is unknown", () => {
   assert.deepEqual(savedChoices({}), STANDARD);
   assert.deepEqual(savedChoices({ device_preset: null, play_store: null }), STANDARD);
-  assert.deepEqual(savedChoices({ device_preset: "pixel_9", play_store: 1 }), { preset: "pixel_9", playStore: true });
-  for (const row of [{ device_preset: "pixel_12" }, { device_preset: "" }, { device_preset: "generic", play_store: 2 }]) assert.equal(savedChoices(row), null);
+  assert.deepEqual(savedChoices({ device_preset: "pixel_9", play_store: 1 }), { preset: "pixel_9", playStore: true, androidVersion: 16 });
+  assert.deepEqual(savedChoices({ android_version: 13 }), { ...STANDARD, androidVersion: 13 });
+  for (const row of [{ device_preset: "pixel_12" }, { device_preset: "" }, { device_preset: "generic", play_store: 2 }, { android_version: 18 }]) assert.equal(savedChoices(row), null);
 });
 
 test("runner fit: a higher version is newer, whatever it says about its files", () => {
@@ -39,6 +40,9 @@ test("the key and the Android image are compared only with what the runner repor
   const play = { ...STANDARD, playStore: true };
   assert.deepEqual([imageConflict({ play_store: true }, STANDARD), imageConflict({ play_store: false }, play), imageConflict({ play_store: true }, play), imageConflict({}, play)],
     [true, true, false, false]);
+  const old = { ...STANDARD, androidVersion: 13 };
+  assert.deepEqual([imageConflict({ api_level: 33 }, old), imageConflict({ api_level: 36 }, old), imageConflict({ api_level: 36 }, STANDARD), imageConflict({}, old)],
+    [false, true, false, false]);
 });
 
 const realFetch = globalThis.fetch;
@@ -61,7 +65,7 @@ async function wake(choices: PhoneChoices | null, ...replies: (object | null)[])
 }
 
 test("wake: a matching runner is used after one question and no SSH", async () => {
-  for (const choices of [STANDARD, { preset: "pixel_9", playStore: true }]) {
+  for (const choices of [STANDARD, { ...STANDARD, preset: "pixel_9", playStore: true }]) {
     const health = { ok: true, version: RUNNER_VERSION, scripts: scriptsVersion(choices.playStore ? "playStore" : "standard"), play_store: choices.playStore };
     assert.deepEqual(await wake(choices, health), { usable: true, asks: 1, ssh: 0, warnings: [] });
   }
@@ -111,6 +115,7 @@ test("the Apps update writes the saved screen and Android image, and nothing for
   };
   assert.match(await run({ device_preset: "pixel_9", play_store: 1 }) ?? "", /google_apis_playstore;x86_64'\nEMULY_PRESET=pixel_9\n/);
   assert.match(await run({ device_preset: "generic", play_store: 0 }) ?? "", /google_apis;x86_64'\nEMULY_PRESET=generic\n/);
+  assert.match(await run({ android_version: 13 }) ?? "", /android-33;google_apis;x86_64/);
   assert.equal(await run({ device_preset: "pixel_12" }), undefined);
 
   const refused = createRunnerUpgrade({ phone: async () => ({ codespace_name: SPACE, device_preset: "pixel_12" }), setup: async () => ({ state: "working", reason: "unknown_choices" }),

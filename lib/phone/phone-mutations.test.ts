@@ -239,7 +239,7 @@ test("interrupted creation survives a restart, blocks replacement, and recovers 
     return Response.json({ codespaces: visible ? [recovered] : [] });
   });
   try {
-    await assert.rejects(f.service.create(1, { ...input, devicePreset: "pixel_9", playStore: true }), /Response timed out/);
+    await assert.rejects(f.service.create(1, { ...input, devicePreset: "pixel_9", playStore: true, androidVersion: 13 }), /Response timed out/);
     const before = f.database.prepare("SELECT id FROM phones").get()!;
     assert.equal(f.database.prepare("SELECT outcome FROM phone_creations").get()?.outcome, "unconfirmed");
     f.add("phone-bbbb", 2, "pending:phone-bbbb");
@@ -266,7 +266,7 @@ test("interrupted creation survives a restart, blocks replacement, and recovers 
     assert.equal(f.database.prepare("SELECT outcome FROM phone_creations WHERE phone_id = 'phone-bbbb'").get()?.outcome, "unconfirmed");
     await restarted.sync(1);
     await flush();
-    assert.deepEqual(setups, [{ preset: "pixel_9", playStore: true }]);
+    assert.deepEqual(setups, [{ preset: "pixel_9", playStore: true, androidVersion: 13 }]);
     await restarted.stop(1, String(before.id));
     assert.deepEqual(stopped, ["/user/codespaces/github-recovered/stop"]);
     assert.equal(posts, 1);
@@ -645,6 +645,22 @@ test("phone HTTP API authenticates, rejects cross-site creation, passes defaults
     const playId = (await play.json()).id;
     assert.equal(f.database.prepare("SELECT play_store FROM phones WHERE id = ?").get(playId)?.play_store, 1);
     assert.equal(f.database.prepare("SELECT play_store FROM phones WHERE id = ?").get(id)?.play_store, 0);
+    assert.equal(f.database.prepare("SELECT android_version FROM phones WHERE id = ?").get(id)?.android_version, 16);
+    const before = posts;
+    for (const android_version of [4, "11", null, 13.5, false]) {
+      const refusedVersion = await api.create(request(undefined, JSON.stringify({ android_version })));
+      assert.equal(refusedVersion.status, 400);
+      assert.equal((await refusedVersion.json()).field, "android_version");
+    }
+    const overflow = await api.create(request(undefined, '{ "android_version": 1e999 }'));
+    assert.equal(overflow.status, 400);
+    assert.equal(posts, before);
+    f.advance(60_000);
+    const old = await api.create(request(undefined, JSON.stringify({ android_version: 11, play_store: true })));
+    assert.equal(old.status, 201);
+    const oldPhone = f.database.prepare("SELECT android_version, play_store FROM phones WHERE id = ?").get((await old.json()).id);
+    assert.equal(oldPhone?.android_version, 11);
+    assert.equal(oldPhone?.play_store, 1);
   } finally { await f.close(); }
 });
 
@@ -909,12 +925,12 @@ for (const legacy of [false, true]) test(`a pending start watches GitHub and sta
     setup: async (_user, name, choices) => { runs.push([name, choices]); return "ready"; } });
   try {
     f.add("phone-aaaa", 1, current.name);
-    if (!legacy) f.database.exec("UPDATE phones SET device_preset='pixel_9', play_store=1");
+    if (!legacy) f.database.exec("UPDATE phones SET device_preset='pixel_9', play_store=1, android_version=13");
     await service.start(1, "phone-aaaa");
     assert.equal(f.database.prepare("SELECT state FROM phones").get()?.state, "booting");
     current = space(current.name, "Available");
     for (let i = 0; i < 200 && !runs.length; i++) await flush();
-    assert.deepEqual(runs, [["generated-phone-aaaa", { preset: legacy ? "generic" : "pixel_9", playStore: !legacy }]]);
+    assert.deepEqual(runs, [["generated-phone-aaaa", { preset: legacy ? "generic" : "pixel_9", playStore: !legacy, androidVersion: legacy ? 16 : 13 }]]);
   } finally { await f.close(); }
 });
 
@@ -968,6 +984,26 @@ test("the start watch stops when the phone is no longer booting", async () => {
     assert.equal(f.database.prepare("SELECT state FROM phones").get()?.state, "stopping");
     assert.equal(gets, 0, "the watch does not ask GitHub after the phone stops");
     assert.equal(setupCalls, 0);
+  } finally { await f.close(); }
+});
+
+test("setup names a disk wait and a full disk, and clears the wait text when the install goes on", async () => {
+  const f = fixture(async () => Response.json({ codespaces: [space("generated-phone-dddd", "Available")] }));
+  const step = { cursor: 0, progress: [], freshness: "unavailable" as const };
+  const results = [{ ...step, state: "working" as const, disk: "wait" as const }, { ...step, state: "working" as const },
+    { ...step, state: "failed" as const, disk: "low" as const }];
+  const seen: (string | null)[] = [];
+  const detail = () => (f.database.prepare("SELECT state_detail FROM phones WHERE id = 'phone-dddd'").get() as { state_detail: string | null }).state_detail;
+  const service = createPhoneService({ sleep: background, database: f.asyncDatabase, github: f.github, encrypt: (plain, context) => seal(plain, key, context),
+    setup: async () => { seen.push(detail()); return results[seen.length - 1]; } });
+  try {
+    f.add("phone-dddd");
+    await service.sync(1);
+    for (let i = 0; i < 200 && !/too full/.test(detail() ?? ""); i++) await flush();
+    assert.equal(seen.length, 3);
+    assert.match(seen[1] ?? "", /Waiting for GitHub to free disk space/);
+    assert.match(seen[2] ?? "", /Installing Android/);
+    assert.match(detail() ?? "", /disk is too full.*10 minutes/);
   } finally { await f.close(); }
 });
 
@@ -1200,7 +1236,7 @@ test("the wake check and setup get the saved choices; choices of a newer deploy 
   const phone = () => f.database.prepare("SELECT state, state_detail FROM phones WHERE id = 'phone-aaaa'").get()!;
   try {
     f.add("phone-aaaa");
-    const saved = { preset: "pixel_9", playStore: true };
+    const saved = { preset: "pixel_9", playStore: true, androidVersion: 16 };
     assert.deepEqual(await start("pixel_9", 1), [["check", saved], ["setup", saved]]);
     assert.equal(phone().state_detail, SETUP_NEWER_FILES_DETAIL);
 

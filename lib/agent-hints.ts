@@ -32,7 +32,10 @@ export const HINTS = {
   use_talkback_route: "TalkBack: POST /v1/phones/<id>/talkback {\"action\":\"on\"}, then next, previous, activate. "
     + "Taps through adb do not move TalkBack focus. Each reply gives what TalkBack said.",
   use_screenshot_route: "Screenshots: GET /v1/phones/<id>/screenshot?scale=0.5 - same screen, ~1/4 of the image tokens, "
-    + "shared within 1 s. Drop scale for a full-size picture for the user.",
+    + "shared within 1 s. Drop scale for a full-size picture for the user. "
+    + "Add format=webp if your image tool reads WebP: same pixels, about half the bytes.",
+  use_webp: "Smaller screenshots: if your image tool reads WebP, add format=webp to GET /v1/phones/<id>/screenshot "
+    + "(?format=webp, or &format=webp after scale). Same pixels, about half the bytes. Save it as .webp if Content-Type is image/webp.",
   tap_by_element: "Taps at guessed points miss when the layout moves. agent-device clicks real buttons by text and waits for them. "
     + "Setup: emuly-playbook references/tasks/agent-device.md (ask the user first). "
     + "Without it: GET /v1/phones/<id>/ui gives each element's tap point.",
@@ -119,7 +122,7 @@ export function createHintBox(now: () => number = Date.now): HintBox {
     // A 401 means the Bearer value is not a real key. Keep it out of the Map, so random values
     // cannot push real callers out (MAX_CALLERS) and reset their limit.
     if (response.status === 401) return response;
-    let trigger = extra ?? triggerOf(request, response, sent) ?? loopOf(caller, request, response) ?? shotsOf(caller, request, response) ?? await timelineOf(request, response);
+    let trigger = extra ?? triggerOf(request, response, sent) ?? loopOf(caller, request, response) ?? shotsOf(caller, request, response) ?? webpOf(request, response) ?? await timelineOf(request, response);
     // `emuly install` sends a small APK through /adb itself. Telling it to use `emuly install` is noise.
     if (trigger === "use_app_installs" && isCli(request.headers.get("x-emuly-client"))) trigger = undefined;
     if (trigger) owe(caller, trigger);
@@ -230,6 +233,15 @@ async function timelineOf(request: Request, response: Response): Promise<HintCod
   if (request.method !== "POST" || !response.ok || !/^\/v1\/phones\/[^/]+\/recording\/stop\/?$/.test(new URL(request.url).pathname)) return undefined;
   const timeline = (await readObject(response))?.timeline as { mode?: unknown } | null | undefined;
   return timeline?.mode === "off" ? "use_timeline" : undefined;
+}
+
+/**
+ * A PNG from the screenshot route when the caller named no format. An explicit format=png is a choice, and
+ * format=webp can still give a PNG on an old runner: no hint for either.
+ */
+function webpOf(request: Request, response: Response): HintCode | undefined {
+  if (!response.ok || !isScreenshot(request) || new URL(request.url).searchParams.get("format")) return undefined;
+  return (response.headers.get("content-type") ?? "").startsWith("image/png") ? "use_webp" : undefined;
 }
 
 /** The slow call this reply answers, if any. */

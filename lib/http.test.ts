@@ -50,7 +50,7 @@ test("readJsonObject accepts only a JSON object body", async () => {
 test("an unknown body key is a 400 that names the key, and a refused key says why", async () => {
   assert.equal(unknownField({ idle_timeout_min: 30 }, CREATE_FIELDS), null);
   const bogus = unknownField({ bogus: 1 }, CREATE_FIELDS)!;
-  assert.deepEqual(bogus.extra, { field: "bogus", allowed: ["idle_timeout_min", "device_preset", "play_store"] });
+  assert.deepEqual(bogus.extra, { field: "bogus", allowed: ["idle_timeout_min", "device_preset", "play_store", "android_version"] });
   const location = unknownField({ location: "WestEurope" }, CREATE_FIELDS)!;
   assert.equal(location.extra.field, "location");
   assert.match(location.message, /from your IP address/);

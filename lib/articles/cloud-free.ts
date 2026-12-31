@@ -3,10 +3,10 @@ import type { Article } from "./article";
 export const CLOUD_FREE: Article = {
   path: "/run-android-emulator-in-the-cloud-free",
   title: "How to run an Android emulator in the cloud for free",
-  description: "Run a full Android 16 emulator in the cloud for free, with no install and no card. Emuly starts it in your own GitHub Codespace and shows it in your browser. Steps, costs and limits.",
-  answer: "Yes, it is free. [Emuly](/) runs an Android 16 emulator in a GitHub Codespace on your own GitHub account. It uses the free Codespaces hours that GitHub gives every account. Copy the Emuly prompt into your coding agent, such as Claude Code, Codex or Cursor. Sign in to GitHub once. The agent starts the phone and gives you a link to open it in your browser. If your trial on another service expired, Emuly has no trial and no per-minute fee. Your free hours come back every month.",
+  description: "Run a full Android emulator in the cloud for free, with no install and no card. Emuly starts it in your own GitHub Codespace and shows it in your browser. Steps, costs and limits.",
+  answer: "Yes, it is free. [Emuly](/) runs an Android emulator, from Android 11 to 17, in a GitHub Codespace on your own GitHub account. It uses the free Codespaces hours that GitHub gives every account. Copy the Emuly prompt into your coding agent, such as Claude Code, Codex or Cursor. Sign in to GitHub once. The agent starts the phone and gives you a link to open it in your browser. If your trial on another service expired, Emuly has no trial and no per-minute fee. Your free hours come back every month.",
   published: "2026-11-29",
-  updated: "2026-12-07",
+  updated: "2026-12-31",
   readMin: 4,
   keywords: ["free Android emulator in the cloud", "run Android emulator online free", "cloud Android emulator free", "Android emulator in browser", "online Android emulator no install", "free Android emulator online", "Android emulator free trial expired", "cloud Android emulator without per-minute billing"],
   sections: [
@@ -47,10 +47,11 @@ export const CLOUD_FREE: Article = {
     ] },
     { id: "what", title: "What you get", blocks: [
       { list: [
-        ["Android 16", "A Google APIs x86_64 image with KVM acceleration, so apps open quickly."],
+        ["Android 11 to 17", "Google's own x86_64 images with KVM acceleration, so apps open quickly. Android 16 is the default. [Compare the versions](/android-emulator)."],
+        ["Google Play, if you want it", "Turn it on when you create the phone. See [the Play Store guide](/android-emulator-with-play-store)."],
         ["A browser view", "A live video stream of the screen with touch and keyboard input."],
         ["APK installs", "Install from a file or a URL. See [how to test an APK online](/test-apk-online)."],
-        ["An API for agents", "Your agent can take screenshots, read the screen, tap and type. See [the guide for AI agents](/free-cloud-android-emulator-for-ai-agents)."],
+        ["An API for agents", "Your agent can take screenshots, read the screen, tap and type. See [the guide for AI agents](/free-cloud-android-emulator-for-ai-agents), or [test on several Android versions](/test-app-on-different-android-versions)."],
         ["adb and scrcpy", "Connect your own tools when you want them."],
       ] },
     ] },
@@ -66,7 +67,7 @@ export const CLOUD_FREE: Article = {
     ] },
     { id: "other", title: "Other free options", blocks: [
       { table: { head: ["Option", "Free time", "Notes"], us: "Emuly", rows: [
-        ["Emuly", "About 30 h a month", "Android 16 in your own codespace. No card."],
+        ["Emuly", "About 30 h a month", "Android 11 to 17 in your own codespace. No card."],
         ["Appetize", "0.5 h a month", "3-minute sessions. Good for short demos."],
         ["BrowserStack App Live", "Trial, length not stated", "Real phones. One-time trial, then paid."],
         ["Local emulator", "Free", "Needs about 8 GB of RAM and VT-x on your computer."],
@@ -76,7 +77,7 @@ export const CLOUD_FREE: Article = {
   ],
   related: [
     { href: "/test-apk-online", title: "Install and test an APK online, without a phone" },
-    { href: "/android-emulator-for-low-ram-laptop", title: "Android emulator for a low-RAM laptop (4 GB or 8 GB)" },
+    { href: "/android-emulator-for-low-ram-laptop", title: "Android emulator for a low-end PC or laptop (4 GB or 8 GB of RAM)" },
     { href: "/compare", title: "Free Android emulators online, compared" },
   ],
 };

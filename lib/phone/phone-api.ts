@@ -9,7 +9,7 @@ import { openPhone } from "./open-phone.ts";
 
 /** What POST /v1/phones takes. Emuly picks the region from the caller's IP, so `location` is refused, not ignored. */
 export const CREATE_FIELDS: BodyFields = {
-  keys: ["idle_timeout_min", "device_preset", "play_store"],
+  keys: ["idle_timeout_min", "device_preset", "play_store", "android_version"],
   refused: { location: "Emuly picks the region from your IP address, so location cannot be set." },
 };
 

@@ -92,6 +92,7 @@ export default function ComparePage() {
         <h2 id="faq">Questions</h2>
         {COMPARE_FAQS.map(f => <section key={f.q}><h3>{f.q}</h3><p>{f.a}</p></section>)}
 
+        <p>Need a certain version? See the <Link href="/android-emulator">Android emulator for each version from 11 to 17</Link>, or <Link href="/test-app-on-different-android-versions">let your agent test several versions</Link>.</p>
         <p>More comparisons: <Link href="/alternatives">All alternatives</Link>, <Link href="/vs">all Emuly vs pages</Link>, <Link href="/alternatives/genymotion-cloud">Genymotion Cloud alternatives</Link>, <Link href="/vs/genymotion-cloud">Emuly vs Genymotion Cloud</Link>, <Link href="/alternatives/appetize">Appetize alternatives</Link>, <Link href="/vs/appetize">Emuly vs Appetize</Link>, <Link href="/alternatives/browserstack">BrowserStack alternatives</Link> and <Link href="/vs/browserstack">Emuly vs BrowserStack</Link>.</p>
 
         <p className={s.end}>Want to try it? <Link href="/">Start a free phone</Link>. It takes one prompt and a GitHub sign-in.</p>

@@ -1,4 +1,5 @@
 import { DEFAULT_DEVICE_PRESET, devicePreset } from "../shared/device-presets.ts";
+import { androidVersion, DEFAULT_ANDROID_VERSION } from "../shared/phone-images.ts";
 import type { RunnerHealth } from "./runner-update.ts";
 
 /**
@@ -20,23 +21,25 @@ import type { RunnerHealth } from "./runner-update.ts";
  *   it, delete ~/emuly/.setup-done in the codespace (gh codespace ssh) and start the phone again.
  * - Saved choices that this server does not know (null below) never cause an install. A start can still use a runner
  *   of this version or a newer one, because its files came from a server that knew the choices.
- * - /health `play_store` tells which Android image the phone really has. No setup can change it. The automatic update
+ * - /health `play_store` and `api_level` tell which Android image the phone really has. No setup can change it. The automatic update
  *   skips a phone whose image is not the saved one, because its runner works. A start does not refuse it: the user asked
  *   for the phone, and setup.sh leaves the existing Android and its data as they are.
  */
 
 /** The choices of a phone row that decide what setup installs. */
-export type PhoneChoices = { preset: string; playStore: boolean };
+export type PhoneChoices = { preset: string; playStore: boolean; androidVersion: number };
 
 /**
  * The saved choices, or null when a newer deploy saved one that this server does not know.
- * A legacy row without a value is a standard phone with the generic screen: that was the only kind.
+ * A legacy row without a value is a standard Android 16 phone with the generic screen: that was the only kind.
  */
-export function savedChoices(row: { device_preset?: unknown; play_store?: unknown }): PhoneChoices | null {
+export function savedChoices(row: { device_preset?: unknown; play_store?: unknown; android_version?: unknown }): PhoneChoices | null {
   const preset = row.device_preset ?? DEFAULT_DEVICE_PRESET;
   const playStore = Number(row.play_store ?? 0);
+  const version = androidVersion(Number(row.android_version ?? DEFAULT_ANDROID_VERSION));
+  if (!version) return null;
   if (typeof preset !== "string" || !devicePreset(preset) || (playStore !== 0 && playStore !== 1)) return null;
-  return { preset, playStore: playStore === 1 };
+  return { preset, playStore: playStore === 1, androidVersion: version.version };
 }
 
 /**
@@ -55,7 +58,8 @@ export function keyMatches(health: RunnerHealth, key: string | null | undefined)
   return key === undefined || (health.key ?? null) === key;
 }
 
-/** True when the phone has the other Android image than the saved one. A runner that does not report it proves nothing. */
+/** True when the phone has another Android image than the saved one. A runner that does not report it proves nothing. */
 export function imageConflict(health: RunnerHealth, choices: PhoneChoices) {
-  return typeof health.play_store === "boolean" && health.play_store !== choices.playStore;
+  return (typeof health.play_store === "boolean" && health.play_store !== choices.playStore)
+    || (typeof health.api_level === "number" && health.api_level !== androidVersion(choices.androidVersion)?.api);
 }

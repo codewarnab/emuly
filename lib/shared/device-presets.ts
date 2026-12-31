@@ -1,6 +1,6 @@
 /**
- * Screen presets for a new phone. Every preset uses the same Android 16 image; only the
- * screen changes. phone/scripts/boot.sh writes these values into the AVD config.ini before boot.
+ * Screen presets for a new phone. A preset changes only the
+ * screen, not the Android image. phone/scripts/boot.sh writes these values into the AVD config.ini before boot.
  * Every preset sets a size. avdmanager makes a 320x640 160 dpi AVD, too small to use, and a
  * phone moved from another preset back to "generic" must not keep that preset's screen.
  */

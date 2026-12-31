@@ -127,7 +127,11 @@ test("the OpenAPI file has a sound 3.1 structure", async () => {
     assert.ok(target, `$ref #/${ref} does not resolve`);
   }
   const response = openApiResponse(new Request(`${BASE}/v1/openapi.json`), BASE);
-  assert.equal((await response.json()).openapi, "3.1.0");
+  const published = await response.json();
+  assert.equal(published.openapi, "3.1.0");
+  const version = published.paths["/v1/phones"].post.requestBody.content["application/json"].schema.properties.android_version;
+  assert.equal(version.type, "integer");
+  assert.deepEqual(version.enum, [17, 16, 15, 14, 13, 12, 11]);
 });
 
 test("body field types match the handlers for adb/upload, webhooks, settings and app-installs", () => {

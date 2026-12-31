@@ -9,14 +9,17 @@ import s from "../../app/(marketing)/compare/compare.module.css";
 import { GuideCover } from "./guide-cover";
 import guide from "./article-page.module.css";
 
+// A page that sets openGraph loses the image of app/opengraph-image.png, so each guide names it.
+const CARD = { url: "/opengraph-image.png", width: 1200, height: 630, alt: "Emuly: a free Android emulator in the cloud" };
+
 export function articleMetadata(a: Article): Metadata {
   return {
     title: a.title,
     description: a.description,
     keywords: a.keywords,
     alternates: { canonical: a.path, types: { "text/markdown": `${a.path}.md` } },
-    openGraph: { type: "article", url: a.path, title: a.title, description: a.description, siteName: "Emuly" },
-    twitter: { card: "summary_large_image", title: a.title, description: a.description },
+    openGraph: { type: "article", url: a.path, title: a.title, description: a.description, siteName: "Emuly", publishedTime: a.published, modifiedTime: a.updated, images: [CARD] },
+    twitter: { card: "summary_large_image", title: a.title, description: a.description, images: [CARD] },
   };
 }
 
@@ -38,7 +41,11 @@ function BlockView({ block }: { block: Block }) {
   if ("note" in block) return <p className={s.callout}>{inline(block.note)}</p>;
   // The facts line is in the header. The .md copy keeps the full list here.
   if ("facts" in block) return null;
-  if ("code" in block) return <CodeBlock code={block.code} title={block.title} />;
+  if ("shots" in block) return <div className={block.wide ? guide.wide : guide.shots}>{block.shots.map(x => {
+    const picture = <><img src={x.src} alt={x.alt} width={x.width} height={x.height} loading="lazy" /><figcaption>{x.caption}</figcaption></>;
+    return <figure key={x.src}>{x.href ? <Link href={x.href}>{picture}</Link> : picture}</figure>;
+  })}</div>;
+  if ("code" in block) return <CodeBlock code={block.code} title={block.title} plain={block.language === "text"} />;
   if ("steps" in block) return <ol>{block.steps.map((x, i) => <li key={i}>{inline(x)}</li>)}</ol>;
   if ("list" in block) return <ul>{block.list.map(([k, v]) => <li key={k}><strong>{k}:</strong> {inline(v)}</li>)}</ul>;
   const { head, rows, us, checked } = block.table;

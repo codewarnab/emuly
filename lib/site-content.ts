@@ -1,10 +1,13 @@
 /** Public text for the landing page, its Markdown copy, llms.txt and the JSON-LD.
     One source, so the HTML page and the Markdown that AI agents read never differ. */
 
+import { agentGuides } from "./articles/coding-agents.ts";
+import { versionGuides } from "./articles/android-versions.ts";
+
 export const SITE_NAME = "Emuly";
 export const SITE_TITLE = "Emuly — a free Android emulator in the cloud";
 export const SITE_DESCRIPTION =
-  "Run an Android emulator in the cloud, for free. Use the Codespaces hours included in your GitHub plan. Paste one prompt into your coding agent.";
+  "Run a free Android emulator in the cloud, with Android 11 to 17. It uses the Codespaces hours in your GitHub plan. Paste one prompt into your coding agent.";
 export const REPO_URL = "https://github.com/codewarnab/emuly";
 
 /** `date` is when the answer was last updated, as YYYY-MM-DD.
@@ -14,32 +17,54 @@ export type Faq = { q: string; a: string; date: string; article?: string; link?:
   also?: { href: string; text: string }[] };
 
 export const FAQS: Faq[] = [
-  { q: "How do I run an Android emulator in the cloud for free?", date: "2026-11-28", article: "/run-android-emulator-in-the-cloud-free", link: { href: "/run-android-emulator-in-the-cloud-free", text: "Read the free cloud guide" }, also: [{ href: "/android-emulator-for-low-ram-laptop", text: "low-RAM laptops" }, { href: "/android-emulator-without-vt-x", text: "PCs without VT-x" }, { href: "/android-emulator-in-github-codespaces", text: "Codespaces setup" }, { href: "/android-mcp-for-ai-agents", text: "Android MCP" }], a: "Copy the Emuly prompt and paste it into your coding agent, such as Claude Code, Codex or Cursor. The agent asks you to sign in to GitHub once. Then it starts an Android emulator in your own GitHub Codespace, on the free hours your GitHub plan includes." },
+  { q: "How do I run an Android emulator in the cloud for free?", date: "2026-11-28", article: "/run-android-emulator-in-the-cloud-free", link: { href: "/run-android-emulator-in-the-cloud-free", text: "Read the free cloud guide" }, also: [{ href: "/android-emulator", text: "Android 11 to 17" }, { href: "/test-app-on-different-android-versions", text: "testing many versions with an agent" }, { href: "/android-emulator-for-low-ram-laptop", text: "low-end laptops" }, { href: "/android-emulator-without-vt-x", text: "PCs without VT-x" }, { href: "/android-emulator-in-github-codespaces", text: "Codespaces setup" }, { href: "/android-mcp-for-ai-agents", text: "Android MCP" }], a: "Copy the Emuly prompt and paste it into your coding agent, such as Claude Code, Codex or Cursor. The agent asks you to sign in to GitHub once. Then it starts an Android emulator in your own GitHub Codespace, on the free hours your GitHub plan includes." },
   { q: "Is Emuly free? What happens when my hours run out?", date: "2026-12-07", article: "/pricing", a: "Emuly is free and needs no card. Phones use the Codespaces hours in your GitHub plan: about 30 hours a month on GitHub Free and about 45 on Pro. Other codespaces share these hours. When they run out, GitHub stops your codespaces until next month, unless you set a spending limit.", link: { href: "/pricing", text: "See pricing and limits" } },
   { q: "How does it compare to BrowserStack, Appetize or Genymotion?", article: "/compare", date: "2026-10-14", a: "Those services give a one-time trial or a few free minutes a month. Emuly gives about 30 hours a month on GitHub Free, because it uses your own Codespaces hours. They do more in other areas, such as real phones or iOS.", link: { href: "/compare", text: "See the full comparison" } },
   { q: "Is Emuly the same as Emulo?", date: "2026-12-06", a: "No. Emuly (not Emulo) runs Android emulators in your own GitHub Codespaces. Emulo is a different tool for session logs." },
   { q: "Can I host it myself?", date: "2026-10-02", article: "/self-host", a: "Yes. One Docker container runs the whole app on your machine, with your own GitHub account. Your agent does the setup from one prompt. You only sign in to GitHub.", link: { href: "/self-host", text: "See how self-hosting works" } },
+  { q: "How do I give Claude Duet a free Android emulator in the cloud?", date: "2026-12-31", article: "/claude-duet-android-emulator", a: "Ask Claude Duet to open emuly.xyz/device/start in its browser and send you the sign-in link and code. Approve in your own browser. Duet can then control an Android phone using your included GitHub Codespaces hours, without a CLI or API key to paste.", link: { href: "/claude-duet-android-emulator", text: "Copy the Claude Duet prompt" } },
+  { q: "Can my AI agent test an app on different Android versions?", date: "2026-12-31", article: "/test-app-on-different-android-versions", a: "Yes. Tell Claude Code, Codex, Cursor or another agent which versions to use. With Emuly it creates a cloud phone for each version from Android 11 to 17, installs the app, repeats the same steps and sends you screenshots. This also helps you reproduce open source bug reports.", link: { href: "/test-app-on-different-android-versions", text: "Copy the test prompts" } },
+  { q: "Which Android versions can I run online?", date: "2026-12-31", article: "/android-emulator", a: "Emuly runs Android 11, 12, 13, 14, 15, 16 and 17 in your browser. Android 16 is the default. You choose the version when you create a phone, and each version can have Google Play.", link: { href: "/android-emulator", text: "Compare the Android versions" } },
+  { q: "Is there an online Android emulator with the Play Store?", date: "2026-12-31", article: "/android-emulator-with-play-store", a: "Yes. Turn on Google Play when you create an Emuly phone, or run `emuly create --play-store`. It is free and works on Android 11 to 17. A Google Play phone has no root access.", link: { href: "/android-emulator-with-play-store", text: "See when to use Google Play" } },
   { q: "Is there a free cloud Android emulator for AI agents?", date: "2026-11-29", article: "/free-cloud-android-emulator-for-ai-agents", a: "Yes. Emuly is a free cloud Android emulator that Claude Code, Codex, Cursor and other agents control through an HTTP API, with no install.", link: { href: "/free-cloud-android-emulator-for-ai-agents", text: "See the guide for AI agents" } },
   { q: "How do I run Android Studio's emulator in GitHub Codespaces?", date: "2026-11-29", article: "/android-emulator-in-github-codespaces", a: "Use a 4-core codespace with /dev/kvm, install the SDK command-line tools and an x86_64 image, and boot the emulator headless. Emuly does every step for you." },
   { q: "How do I install and test an APK online, without a phone?", date: "2026-11-29", article: "/test-apk-online", a: "Run the APK on a free cloud Android emulator such as Emuly. It shows the phone in your browser, and you install the APK with your agent or adb.", link: { href: "/test-apk-online", text: "See how to test an APK" } },
-  { q: "Which Android emulator works on a low-RAM laptop (4 GB or 8 GB)?", date: "2026-11-29", article: "/android-emulator-for-low-ram-laptop", a: "On 4 GB, use a real phone or a cloud emulator such as Emuly. On 8 GB, a local emulator can work with small settings, but it is slow." },
+  { q: "Which Android emulator works on a low-end laptop (4 GB or 8 GB of RAM)?", date: "2026-12-31", article: "/android-emulator-for-low-ram-laptop", a: "On 4 GB, use a real phone or a cloud emulator such as Emuly. On 8 GB, a local emulator can work with small settings, but it is slow." },
   { q: "Can I run an Android emulator without VT-x or virtualization?", date: "2026-11-29", article: "/android-emulator-without-vt-x", a: "Not locally at a usable speed. Turn VT-x or AMD-V on in the BIOS, or use a real phone or a cloud emulator such as Emuly, which runs the virtualization on a remote machine." },
   { q: "Can I test a React Native or Expo app on Emuly?", date: "2026-12-08", link: { href: "/test-apk-online#frameworks", text: "See the React Native and Expo steps" }, a: "Yes. Run `emuly dev <phone>` and your local adb sees the cloud phone like a phone on a cable. Then use `npx react-native run-android` or `npx expo run:android` with hot reload, or build an APK and install it." },
   { q: "What GitHub permissions does Emuly ask for?", date: "2026-12-08", link: { href: "/privacy", text: "Read what Emuly keeps" }, a: "Only the `codespace` scope, which lets it manage codespaces in your account. It asks for no other scope. It keeps the token encrypted and uses it only to create, start and stop your phones." },
+  ...versionGuides.map(({ version, article }) => ({
+    q: `How do I run an Android ${version} emulator online?`,
+    a: article.answer.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"), date: article.updated, article: article.path,
+    link: { href: article.path, text: `Read the Android ${version} guide` },
+  })),
+  ...agentGuides.map(({ name, article }) => ({
+    q: `How do I give ${name} a free Android emulator in the cloud?`,
+    a: article.answer, date: article.updated, article: article.path,
+    link: { href: article.path, text: `Read the ${name} guide` },
+  })),
 ];
+
+/** The Markdown copy of a page. A file, such as /v1/openapi.json, and a page with no copy keep their own link. */
+export const markdownHref = (href: string) => {
+  const [path = "", hash] = href.split("#");
+  const page = path === "/" ? "/index" : path;
+  return `${page}${page === "/privacy" || /\.\w+$/.test(page) ? "" : ".md"}${hash ? `#${hash}` : ""}`;
+};
 
 /** Short facts near the top of each public page and its Markdown copy. Agents copy this block. */
 export const KEY_FACTS: [string, string][] = [
   ["Price", "Free. It uses the Codespaces hours in your GitHub plan."],
   ["Free time", "About 30 hours a month on GitHub Free, about 45 on GitHub Pro"],
-  ["Platform", "Android 16 emulator with hardware acceleration (KVM). No iOS."],
+  ["Platform", "Android emulator with hardware acceleration (KVM). No iOS."],
+  ["Android versions", "11, 12, 13, 14, 15, 16 (default) and 17, each with or without Google Play"],
   ["Install", "Nothing on your computer. No Android SDK."],
   ["Control", "Browser, HTTP API, CLI, adb and scrcpy"],
   ["Agents", "Claude Code, Codex, Cursor, GitHub Copilot and any agent that can send HTTP requests"],
   ["Source", "Open source, MIT license"],
 ];
 /** The same facts in a few words each, for the one-line summary on HTML pages. */
-export const SHORT_FACTS = ["Free", "About 30 h a month", "Android 16", "No install", "HTTP API for agents", "Open source"];
+export const SHORT_FACTS = ["Free", "About 30 h a month", "Android 11 to 17", "No install", "HTTP API for agents", "Open source"];
 export const factsMarkdown = () => KEY_FACTS.map(([k, v]) => `- **${k}:** ${v}`).join("\n");
 
 /** GET /faq.md: every question and answer. */
@@ -51,11 +76,14 @@ ${FAQ_DESCRIPTION}
 
 ${factsMarkdown()}
 
-${FAQS.map(f => `## ${f.q}\n\n${f.a}${f.link ? ` [${f.link.text}](${b}${f.link.href}.md).` : ""}`).join("\n\n")}
+${FAQS.map(f => `## ${f.q}\n\n${f.a}${f.link ? ` [${f.link.text}](${b}${markdownHref(f.link.href)}).` : ""}`).join("\n\n")}
 
 ## Links
 
 - Start a free phone: ${b}
+- Android emulator online, all versions from 11 to 17: ${b}/android-emulator.md
+- Test an app on any Android version with an AI agent: ${b}/test-app-on-different-android-versions.md
+- Free Android emulator for Claude Duet: ${b}/claude-duet-android-emulator.md
 - Free cloud Android emulator for AI agents: ${b}/free-cloud-android-emulator-for-ai-agents.md
 - Compare free cloud emulators: ${b}/compare.md
 `;
@@ -70,7 +98,7 @@ export const faqId = (q: string) => q.toLowerCase().replace(/[^a-z0-9]+/g, "-").
 
 const trim = (base: string) => base.replace(/\/$/, "");
 const faqMarkdown = (base: string) =>
-  FAQS.map(f => `### ${f.q}\n\n${f.a}${f.link ? ` [${f.link.text}](${trim(base)}${f.link.href}.md).` : ""}`).join("\n\n");
+  FAQS.map(f => `### ${f.q}\n\n${f.a}${f.link ? ` [${f.link.text}](${trim(base)}${markdownHref(f.link.href)}).` : ""}`).join("\n\n");
 
 /** The landing page as Markdown: GET /index.md, or GET / with Accept: text/markdown. */
 // TODO(skills.sh): switch this install line to `npx skills add codewarnab/emuly` so installs count toward the skills.sh listing (needs a careful update; the URL install also drives skill updates).
@@ -97,6 +125,7 @@ Works with Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, Windsurf, Cli
 - **Free**: uses your Codespaces hours. No card.
 - **Safe to stop**: keeps its data until you delete it, or GitHub does after 30 stopped days.
 - **Your way**: use it in the browser, or with adb and scrcpy.
+- **Any version**: choose Android 11 to 17 for each phone, with or without Google Play.
 
 ## Questions
 
@@ -104,6 +133,9 @@ ${faqMarkdown(b)}
 
 ## Links
 
+- Android emulator online, all versions from 11 to 17: ${b}/android-emulator.md
+- Test an app on any Android version with an AI agent: ${b}/test-app-on-different-android-versions.md
+- Free Android emulator for Claude Duet: ${b}/claude-duet-android-emulator.md
 - Free cloud Android emulator for AI agents: ${b}/free-cloud-android-emulator-for-ai-agents.md
 - All questions: ${b}/faq.md
 - Self-host: ${b}/self-host.md
@@ -178,6 +210,8 @@ export function llmsTxt(base: string, skillUrl: string, guides: { path: string; 
 
 Emuly gives you and your AI agents a free Android emulator in the cloud. Each phone runs in the user's own GitHub Codespace with KVM acceleration. Agents control it over an HTTP API: screenshots, UI tree, taps, text, APK installs, adb and screen recording.
 
+A phone runs Android 11, 12, 13, 14, 15, 16 (default) or 17, with or without Google Play. Send \`android_version\` and \`play_store\` to \`POST ${b}/v1/phones\`, or run \`emuly create --android 13 --play-store\`. The choice is fixed when the phone is created.
+
 Sign-in for agents is the device sign-in (RFC 8628). The user approves each agent; no password or GitHub token reaches the agent.
 
 1. \`POST ${b}/v1/agent/device\` returns \`device_code\`, \`user_code\`, \`verification_uri_complete\` and \`interval\`.
@@ -231,6 +265,7 @@ export function jsonLd(base: string) {
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       image: `${b}/opengraph-image.png`,
       isAccessibleForFree: true,
+      featureList: ["Android 11, 12, 13, 14, 15, 16 and 17", "Optional Google Play Store", "Runs in the browser with no install", "HTTP API and CLI for AI coding agents", "APK installs, adb, scrcpy and screen recording"],
       license: "https://opensource.org/licenses/MIT",
       author: { "@type": "Person", name: "codewarnab", url: "https://github.com/codewarnab" },
       sameAs: [REPO_URL],

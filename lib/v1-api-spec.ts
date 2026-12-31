@@ -6,6 +6,7 @@
  */
 import { INSTALL_ABIS, TALKBACK_ACTIONS } from "../phone/runner/contracts.mjs";
 import { IDLE_MAX, IDLE_MIN } from "./shared/idle.ts";
+import { ANDROID_VERSIONS } from "./shared/phone-images.ts";
 
 export type FieldType = "string" | "integer" | "number" | "boolean" | "array" | "object";
 
@@ -17,7 +18,7 @@ export type Field = {
   /** One short line: what the field does, its limits, and its default. */
   note?: string;
   /** The only values the field takes. */
-  values?: readonly string[];
+  values?: readonly string[] | readonly number[];
 };
 
 /** Who may call: an agent key or a dashboard session, no auth at all, or a short ticket in the URL. */
@@ -102,7 +103,8 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
   { method: "POST", path: "/v1/phones", auth: "key", summary: "Create a phone (a new codespace). Uses core-hours: ask the user first.",
     body: [{ name: "idle_timeout_min", type: "integer", note: "Stop after this many idle minutes." },
       { name: "device_preset", type: "string", values: ["generic", "pixel_9", "pixel_9_pro", "small_phone", "galaxy_size", "pixel_tablet"], note: "Default generic." },
-      { name: "play_store", type: "boolean", note: "true: a Google Play phone with the Play Store and no root. Default false. Fixed at create." }],
+      { name: "play_store", type: "boolean", note: "true: a Google Play phone with the Play Store and no root. Default false. Fixed at create." },
+      { name: "android_version", type: "integer", values: ANDROID_VERSIONS.map(item => item.version), note: "Default 16. Fixed at create." }],
     example: { idle_timeout_min: 30, device_preset: "generic" }, errors: ["invalid_input", "github_refused", "limit_reached"], docs: PHONES },
   { method: "GET", path: "/v1/phones/{id}", auth: "key", summary: "One phone. With wait_for, the server holds the call until that state or timeout_s.",
     query: [{ name: "wait_for", type: "string", values: ["stopped", "running", "ready"] },
@@ -148,7 +150,7 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
       { name: "y", type: "integer", note: "focus only." },
       { name: "rate", type: "number", note: "rate only: speech speed from 0.5 to 4. 1 is normal. It stays until the next rate step." }],
     example: { action: "next" },
-    reply: { action: "next", spoken: "Sign in. Button", ms: 420 }, errors: ["talkback_off", "talkback_failed", "runner_update_required", "phone_not_ready"], docs: SHOTS },
+    reply: { action: "next", spoken: "Sign in. Button", ms: 420 }, errors: ["talkback_off", "talkback_failed", "talkback_unavailable", "runner_update_required", "phone_not_ready"], docs: SHOTS },
   { method: "GET", path: "/v1/phones/{id}/agent-device", auth: "key", summary: "How to reach agent-device on this phone (screen, taps, snapshots).", docs: DEVICE },
   { method: "GET", path: "/v1/phones/{id}/app-events", auth: "key", summary: "Recent app events (crashes, ANRs, installs) from the phone." },
   { method: "GET", path: "/v1/phones/{id}/net-check", auth: "key", summary: "Test from the phone whether it can reach host:port. The fix says how to link it.",

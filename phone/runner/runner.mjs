@@ -321,7 +321,20 @@ const events = createEvents({ file: join(ROOT, ".events"), log: message => conso
 const notifier = createInstallNotifier({
   send: (view, isStale) => events.send("install.state", { seq: view.seq, operation: view }, { stale: isStale }),
 });
-const apps = await createApps({ root: join(ROOT, "data", "app-installs"), sdk: SDK, run, adb, exclusive: lifecycle.exclusive, booted, onChange: view => notifier.notify(view) });
+// A Google Play phone (docs/play-store-plan.md) runs a production image: no su and no adb root.
+// setup.sh writes the image into the AVD config.ini, so this needs no adb and works before boot.
+// Only a successful read is cached: a missing config.ini (AVD not made yet) must not fix the answer at false.
+/** @type {import("./health.mjs").InstalledImage} */
+let image = {};
+async function phoneImage() {
+  if (image.playStore === undefined) image = await readFile(`${process.env.HOME}/.android/avd/t.avd/config.ini`, "utf8").then(installedImage, () => ({}));
+  return image;
+}
+const playStoreImage = async () => (await phoneImage()).playStore === true;
+/** The Android API level, for example 36 for Android 16, which is the only image that an unread config.ini can mean. */
+const apiLevel = async () => (await phoneImage()).apiLevel ?? 36;
+
+const apps = await createApps({ root: join(ROOT, "data", "app-installs"), sdk: SDK, run, adb, exclusive: lifecycle.exclusive, booted, apiLevel, onChange: view => notifier.notify(view) });
 
 // File fetch (file-fetch.mjs): a public HTTPS file goes from the internet to the phone with no stop on the way.
 // The dest passed fetchDest(): plain characters only, so it is safe inside the device shell quotes below.
@@ -404,16 +417,6 @@ void linksNotifier.check();
 // A new runner has no links, so any reverse rule on the phone is left from the last runner.
 void links.sweep().catch(() => {});
 
-// A Google Play phone (docs/play-store-plan.md) runs a production image: no su and no adb root.
-// setup.sh writes the image into the AVD config.ini, so this needs no adb and works before boot.
-// Only a successful read is cached: a missing config.ini (AVD not made yet) must not fix the answer at false.
-/** @type {import("./health.mjs").InstalledImage} */
-let image = {};
-async function phoneImage() {
-  if (image.playStore === undefined) image = await readFile(`${process.env.HOME}/.android/avd/t.avd/config.ini`, "utf8").then(installedImage, () => ({}));
-  return image;
-}
-const playStoreImage = async () => (await phoneImage()).playStore === true;
 async function requireRoot(feature) {
   if (await playStoreImage()) throw new HttpError(409, `${feature} needs root. This is a Google Play phone, which has no root. Use a phone without Google Play.`);
 }
@@ -425,7 +428,7 @@ let systemRestart;
 let inputAt = 0, touchedAt = 0;
 const screenChanged = () => { device.screenChanged(); inputAt = Date.now(); };
 // One shared scrcpy session per quality (scrcpy-hub.mjs). EMULY_SHARED_STREAM=0 gives each viewer its own.
-const scrcpy = createHub({ open: quality => openScrcpy({ adb, ADB, SERIAL, ROOT, quality }),
+const scrcpy = createHub({ open: async quality => openScrcpy({ adb, ADB, SERIAL, ROOT, quality, apiLevel: await apiLevel() }),
   share: process.env.EMULY_SHARED_STREAM !== "0", onInput: input => { screenChanged(); touchedAt = Date.now(); recorder.control(input); } });
 const device = createAndroidDevice({ adb, lifecycle, hub: scrcpy });
 

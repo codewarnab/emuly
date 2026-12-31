@@ -26,10 +26,12 @@ test("the setup check reports ready, working or failed from the EMULY_* markers 
         (await run("EMULY_FAILED\\n", 1)).state,
         (await run("EMULY_READY\\n", 1)).state,
         (await run("nothing useful\\n")).state,
+        (await run("EMULY_DISK=wait\\nEMULY_WORKING\\n")).disk,
+        (await run("EMULY_DISK=low\\nEMULY_FAILED\\n", 1)).disk,
       ]));
     `, pathToFileURL(resolve("lib/phone/phone-setup.ts")).href], { encoding: "utf8", timeout: 10_000,
     env: { ...process.env, EMULY_TOKEN_KEY: Buffer.alloc(32, 7).toString("base64") } });
-  assert.deepEqual(JSON.parse(result), ["ready", "working", "failed", "failed", "failed"]);
+  assert.deepEqual(JSON.parse(result), ["ready", "working", "failed", "failed", "failed", "wait", "low"]);
 });
 
 test("setup packages an Apps runner that loads with plain Node outside the repository", async () => {

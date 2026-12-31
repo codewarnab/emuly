@@ -50,15 +50,14 @@ function nativeAbis(lines) {
     ? tokens.map(token => token.slice(1, -1)) : null;
 }
 
-/** The phones run Android 16. */
-const MAX_MIN_SDK = 36;
 /**
  * Reads the output of `aapt2 dump badging`. It holds text from the app, and aapt2 does not escape it: a line
  * break in versionName starts a new line that can look like any field. So only the first line can name the
  * package, and a field that appears twice makes the file invalid.
  * @param {string} output
+ * @param {number} apiLevel the Android API level of this phone
  */
-function readBadging(output) {
+function readBadging(output, apiLevel) {
   const invalid = () => fail(400, "invalid_apk", "The APK has invalid package metadata.");
   const [first, ...lines] = output.split(/\r?\n/);
   const [, packageId, versionCode] = first.match(/^package: name='([^']*)' versionCode='(\d+)' /) ?? [];
@@ -71,7 +70,7 @@ function readBadging(output) {
   };
   // No line means no minSdkVersion, which Android reads as 1. A preview SDK gives a name, for example 'Baklava'.
   const minimum = field("minSdkVersion:") ?? "'1'";
-  if (!/^'\d+'$/.test(minimum) || Number(minimum.slice(1, -1)) > MAX_MIN_SDK) fail(400, "unsupported_sdk", "This APK requires a newer Android version.");
+  if (!/^'\d+'$/.test(minimum) || Number(minimum.slice(1, -1)) > apiLevel) fail(400, "unsupported_sdk", "This APK requires a newer Android version.");
   // aapt2 prints testOnly='-1' for true, and no line for false.
   return { packageId, versionCode, abis: nativeAbis(lines), testOnly: field("testOnly=") === "'-1'" };
 }
@@ -93,9 +92,9 @@ function safeFailure(error) {
 
 /**
  * Durable runner-owned operations. All paths derive from generated IDs, never filenames.
- * @param {{ root: any, sdk: any, run: any, adb: any, exclusive: any, booted: any, onChange?: (view: any) => void }} deps
+ * @param {{ root: any, sdk: any, run: any, adb: any, exclusive: any, booted: any, apiLevel?: () => Promise<number>, onChange?: (view: any) => void }} deps
  */
-export async function createApps({ root, sdk, run, adb, exclusive, booted, onChange }) {
+export async function createApps({ root, sdk, run, adb, exclusive, booted, apiLevel = async () => 36, onChange }) {
   await mkdir(root, { recursive: true, mode: 0o700 });
   const rootInfo = await lstat(root);
   if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error("Invalid app staging directory");
@@ -305,7 +304,7 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, onCha
     try {
       const buildTools = await buildToolsPath();
       // Not apkanalyzer: it fails on a valid APK that has a double quote in a manifest value.
-      Object.assign(record, readBadging(await sandbox(`${buildTools}/aapt2`, ["dump", "badging", "/input.apk"])));
+      Object.assign(record, readBadging(await sandbox(`${buildTools}/aapt2`, ["dump", "badging", "/input.apk"]), await apiLevel()));
       await sandbox(`${buildTools}/apksigner`, ["verify", "/input.apk"]);
     } catch (error) {
       if (error instanceof AppError) throw error;

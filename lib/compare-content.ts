@@ -52,7 +52,8 @@ export type Faq = { q: string; a: string };
 
 export const COMPARE_FAQS: Faq[] = [
   { q: "What is the best free Android emulator in the cloud?", a: "For long free use, Emuly. It runs in your own GitHub Codespace, so you get about 30 hours a month on GitHub Free and about 45 hours on GitHub Pro, with no card. Revyl comes next with 20 hours a month. Most other cloud emulators give a one-time trial or a few minutes a month." },
-  { q: "Can I run an Android emulator in my browser for free?", a: "Yes. Emuly streams an Android 16 emulator to your browser tab. You sign in with GitHub, and the phone runs in your own codespace. Nothing installs on your computer." },
+  { q: "Can I run an Android emulator in my browser for free?", a: "Yes. Emuly streams an Android emulator to your browser tab, and you choose Android 11 to 17. You sign in with GitHub, and the phone runs in your own codespace. Nothing installs on your computer." },
+  { q: "Which free cloud emulator lets me choose the Android version?", a: "Emuly runs Android 11 to 17, free every month, with or without Google Play. TestingBot lists Android 4.4 to 17 and gives 100 free test minutes, so it is the better choice for Android 10 or older." },
   { q: "Is there a free alternative to BrowserStack for Android?", a: "Yes. Emuly is free and open source (MIT). It runs Android emulators, not real phones. If you need real hardware, BrowserStack is still the better choice." },
   { q: "How does Emuly compare to Revyl?", a: "Revyl gives 20 free hours a month, 2 devices at once, and supports iOS. Emuly gives about 30 hours a month on GitHub Free, Android only, and is open source." },
   { q: "Is there a free alternative to Appetize?", a: "Yes. Emuly has no session limit and gives about 30 hours a month on GitHub Free. Appetize gives half an hour a month with 3-minute sessions, but it also supports iOS." },

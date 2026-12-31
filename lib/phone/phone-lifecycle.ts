@@ -88,6 +88,9 @@ export const STOP_GRACE_MS = 180_000;
 export const START_GRACE_MS = 120_000;
 /** Set by an Emuly start; only such a start may keep "booting" while GitHub still says Shutdown. */
 export const START_PENDING_DETAIL = "GitHub is starting the codespace.";
+export const SETUP_DETAIL = "Installing Android and starting the runner. The first setup takes several minutes.";
+/** Setup waits while GitHub removes its old images from a new codespace's disk (phone/scripts/env.sh). */
+export const DISK_WAIT_DETAIL = "Waiting for GitHub to free disk space on the new codespace. This takes about 2 minutes.";
 /** GitHub answers a start before it leaves Shutdown. Until then, Shutdown does not mean that the phone is stopped. */
 function startedRecently(phone: Pick<LifecyclePhone, "state" | "last_started_at">, now: number): boolean {
   return phone.state === "booting" && phone.last_started_at !== null
@@ -109,6 +112,7 @@ export function decideStop(phone: Pick<LifecyclePhone, "state" | "last_started_a
 }
 /** The state_detail of a failed setup that Emuly retries by itself. Shared, so a reader matches the writer. */
 export const SETUP_FAILURE_DETAIL = "Phone setup failed. Emuly tries again in about 10 minutes.";
+export const SETUP_DISK_DETAIL = "The codespace disk is too full to set up Android. Emuly tries again in about 10 minutes.";
 export const SETUP_NEWER_FILES_DETAIL = "A newer version of Emuly set up this phone, and its phone runner did not start. This older version did not replace it.";
 export const SETUP_UNKNOWN_CHOICES_DETAIL = "This version of Emuly does not know this phone's settings, so it installed nothing on the phone. The phone can start after Emuly is updated.";
 /** The activity messages of a setup attempt. phones.ts finds the start of a retry with them. */
@@ -144,7 +148,7 @@ export function decidePhoneTransition({ previous, codespace, androidState, setup
   const retention = state === "stopped" ? retentionExpiry({ ...previous, last_stopped_at: lastStopped,
     retention_at: codespace.retention_expires_at ?? (previous.state === "stopped" ? previous.retention_at : null) }) : null;
   const detail = stillStarting ? START_PENDING_DETAIL : state === "running" ? null : codespace.state === "Available"
-    ? (setupFailure ?? (setupAvailable ? "Installing Android and starting the runner. The first setup takes several minutes."
+    ? (setupFailure ?? (setupAvailable ? (previous.state_detail === DISK_WAIT_DETAIL ? DISK_WAIT_DETAIL : SETUP_DETAIL)
       : "Codespace available. Phone setup is not connected yet."))
     : codespace.state === "Unavailable" ? "GitHub reports the codespace as Unavailable. This is usually short. If it stays for 5 minutes, choose Stop, then Start."
     : state === "error" ? `GitHub reports ${codespace.state}. Check the codespace on GitHub.` : null;

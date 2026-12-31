@@ -9,7 +9,9 @@ import { skillVersion } from "./lib/agent-runbook.ts";
 // so every other route gets the hash at build time. CR removed, as app/v1/cli/route.ts serves the file.
 const cliSha7 = createHash("sha256").update(readFileSync("bin/emuly.mjs", "utf8").split(String.fromCharCode(13)).join("")).digest("hex").slice(0, 7);
 // Each guide serves HTML or Markdown by Accept. Keep in step with lib/articles/index.ts.
-const GUIDE_PATHS = ["/run-android-emulator-in-the-cloud-free", "/free-cloud-android-emulator-for-ai-agents", "/android-emulator-in-github-codespaces", "/test-apk-online", "/android-emulator-for-low-ram-laptop", "/android-emulator-without-vt-x",
+// The agent guides and the Android version guides, such as /android-emulator/android-17.
+const AGENT_GUIDE = "/android-emulator/:agent([a-z0-9-]+)";
+const GUIDE_PATHS = [AGENT_GUIDE, "/android-emulator", "/test-app-on-different-android-versions", "/android-emulator-with-play-store", "/run-android-emulator-in-the-cloud-free", "/free-cloud-android-emulator-for-ai-agents", "/claude-duet-android-emulator", "/android-emulator-in-github-codespaces", "/test-apk-online", "/android-emulator-for-low-ram-laptop", "/android-emulator-without-vt-x",
   "/pricing", "/android-mcp-for-ai-agents", "/alternatives", "/alternatives/genymotion-cloud", "/alternatives/appetize", "/alternatives/browserstack",
   "/vs", "/vs/genymotion-cloud", "/vs/appetize", "/vs/browserstack"];
 
@@ -49,6 +51,7 @@ const nextConfig: NextConfig = {
       { source: "/compare", has: md, destination: "/compare.md" },
       { source: "/faq", has: md, destination: "/faq.md" },
       ...GUIDE_PATHS.map(source => ({ source, has: md, destination: `${source}.md` })),
+      { source: `${AGENT_GUIDE}.md`, destination: "/android-emulator/:agent/markdown" },
     ] };
   },
   // :target-current marks the current section in the guide contents list. It is valid CSS and the build

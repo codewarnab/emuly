@@ -2,7 +2,7 @@ import { InputError } from "../http.ts";
 import { savedChoices, type PhoneChoices } from "./runner-compatibility.ts";
 import type { SetupResult } from "./phone-setup.ts";
 
-type StoredPhone = { codespace_name: string; device_preset?: unknown; play_store?: unknown };
+type StoredPhone = { codespace_name: string; device_preset?: unknown; play_store?: unknown; android_version?: unknown };
 
 /**
  * The Apps panel's runner update (POST /v1/phones/{id}/apps/update). It runs the same setup as a phone start, with the

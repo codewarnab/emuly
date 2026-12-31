@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { downloadRecording, usePhoneVideo } from "@/components/phone/use-phone-video";
 import { AgentOverlay } from "@/components/phone/agent-overlay";
 import { ScreenElements } from "@/components/phone/screen-elements";
+import { SCREEN_ACCEPT } from "@/components/phone/screen-accept";
 import { pngConnection } from "@/components/phone/png-connection";
 import { MAX_TEXT, textToSend } from "@/components/phone/phone-text-input";
 import { screenPoint, phoneKeys } from "@/lib/phone/phone-video";
@@ -91,7 +92,7 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
           attempt.signal.throwIfAborted();
           if (performance.now() - lastHttp < 5000) return;
           lastHttp = performance.now();
-          const response = await fetch(endpoint, { cache: "no-store",
+          const response = await fetch(endpoint, { cache: "no-store", headers: SCREEN_ACCEPT,
             signal: AbortSignal.any([attempt.signal, AbortSignal.timeout(15_000)]) });
           if (!response.ok) throw new Error("Screen unavailable");
           blob = await response.blob();
@@ -478,7 +479,7 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
       <RecordButton id={id} video={video} />
       <ScreenshotButton id={id} disabled={!frame && !video.painted} capture={async () => {
         const blob = video.painted && showCanvas ? await new Promise<Blob | null>(resolve => canvas.current!.toBlob(resolve, "image/png")) : null;
-        return blob ?? (frame ? await (await fetch(frame)).blob() : null);
+        return blob ?? (frame ? await asPng(await (await fetch(frame)).blob()) : null);
       }} />
     </div>
     </div>
@@ -491,6 +492,19 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
     {video.directBlocked && <NetworkNotice onDirect={spotlight} />}
   </div>;
 
+}
+
+/** The clipboard and the .png download need a real PNG. screen.png can be a lossless WebP. */
+async function asPng(blob: Blob): Promise<Blob | null> {
+  // The frame socket sends a PNG with no type. Only a WebP needs new bytes.
+  if (blob.type !== "image/webp") return blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width; canvas.height = bitmap.height;
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
+    return await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+  } finally { bitmap.close(); }
 }
 
 /** Copies a screenshot to the clipboard. A small panel then offers to download it. */
@@ -512,9 +526,8 @@ function ScreenshotButton({ id, disabled, capture }: { id: string; disabled: boo
     <button type="button" className={s.control} aria-label="Copy screenshot" title="Copy screenshot" disabled={disabled} onClick={async () => {
       const blob = await capture().catch(() => null);
       if (!blob) { notify("Screenshot unavailable. Try again."); return; }
-      const png = blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
-      const copied = await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]).then(() => true, () => false);
-      setShot({ blob: png, copied });
+      const copied = await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(() => true, () => false);
+      setShot({ blob, copied });
     }}><ControlIcon name="screenshot" /><span className={s.tooltip}>Copy screenshot</span></button>
     {shot && <div className={s.shotPanel} role="status" aria-live="polite">
       <span>{shot.copied ? "Copied" : "Copy blocked"}</span>
