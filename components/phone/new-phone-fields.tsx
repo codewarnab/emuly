@@ -1,7 +1,7 @@
 "use client";
 import { ClockIcon, CpuIcon, DownloadSimpleIcon, HardDriveIcon } from "@phosphor-icons/react";
 import { AudioLines, MapPinned, Flower, MessageCircle, Search, ContactRound, Link2, LayoutGrid, Check, ChevronRight, Info } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Usage } from "@/lib/data/usage";
 import s from "@/components/console.module.css";
@@ -21,7 +21,31 @@ const VERSIONS = ANDROID_VERSIONS.map(item => {
   const soon = COMING_SOON_VERSIONS.includes(item.version);
   return { value: String(item.version), label: `Android ${item.version}`, disabled: soon, note: soon ? "Coming soon" : item.version === DEFAULT_ANDROID_VERSION ? "Default" : undefined };
 });
+/** True: the dialog shows the iPhone tab, but nobody can choose it. The API still accepts an iPhone. */
+const IPHONE_SOON: boolean = true;
 const IDLE = [...IDLE_PRESETS.map(minutes => ({ value: String(minutes), label: idleLabel(minutes) })), { value: "custom", label: "Custom", note: `${IDLE_MIN}–${IDLE_MAX} min` }];
+
+/** The rows of the two platforms have different heights. The box goes from the old height to the new one, so the dialog does not jump. */
+function useSmoothSwap(shown: unknown) {
+  const box = useRef<HTMLDivElement>(null);
+  const before = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const from = before.current;
+    before.current = null;
+    if (from === null || !box.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = box.current.getBoundingClientRect().height;
+    const timing = { duration: 260, easing: "cubic-bezier(.32, .72, 0, 1)" };
+    const running = [
+      // Clipped only while it moves: the tips of the rows open outside the box.
+      box.current.animate([{ height: `${from}px`, overflow: "clip" }, { height: `${to}px`, overflow: "clip" }], timing),
+      ...Array.from(box.current.children, row => row.animate([{ opacity: 0 }, { opacity: 1 }], timing)),
+    ];
+    return () => running.forEach(animation => animation.cancel());
+  }, [shown]);
+  /** Call before the change. During a move it gives the height of that moment, so a quick second press turns around there. */
+  const hold = () => { before.current = box.current?.getBoundingClientRect().height ?? null; };
+  return { box, hold };
+}
 
 /** The choices of the New phone dialog: a settings list with one line for each choice. */
 export function NewPhoneFields({ defaultIdle, usage, stopped, pending, children }: {
@@ -34,30 +58,34 @@ export function NewPhoneFields({ defaultIdle, usage, stopped, pending, children 
   const [play, setPlay] = useState(DEFAULT_PLAY_STORE);
   const [idle, setIdle] = useState((IDLE_PRESETS as readonly number[]).includes(defaultIdle) ? String(defaultIdle) : "custom");
   const [custom, setCustom] = useState(String(defaultIdle));
+  const { box, hold } = useSmoothSwap(ios);
+  const choosePlatform = (next: boolean) => { if (next !== ios) { hold(); setIos(next); } };
   const preset = ios ? "iphone" : androidPreset;
   return <>
     <div className={f.rows}>
       <div>
         <span id="np-platform">Platform{ios && <small className={f.system}>{phoneSystemLabel(preset)}</small>}</span>
         <div role="group" aria-labelledby="np-platform" className={f.platforms}>
-          <button type="button" aria-pressed={!ios} onClick={() => setIos(false)}>Android</button>
-          <button type="button" aria-pressed={ios} onClick={() => setIos(true)}>iPhone <small>Beta</small></button>
+          <button type="button" aria-pressed={!ios} onClick={() => choosePlatform(false)}>Android</button>
+          <button type="button" aria-pressed={ios} disabled={IPHONE_SOON} onClick={() => choosePlatform(true)}>iPhone <small>{IPHONE_SOON ? "Soon" : "Beta"}</small></button>
         </div>
       </div>
-      {!ios && <div><label htmlFor="np-android">Version</label><span className={f.control}><Select id="np-android" describedBy="np-limits" value={String(version)} onChange={value => setVersion(Number(value))} options={VERSIONS} renderPreview={shown => <VersionPreview shown={shown} />} /></span></div>}
-      {!ios && <p id="np-limits" className={f.limits} role="status" aria-atomic="true">{androidLimits(version).map(([, text]) => text).join(" ")}</p>}
-      {!ios && <div><label htmlFor="np-type">Model</label><span className={f.control}><Select id="np-type" value={androidPreset} onChange={setAndroidPreset} options={TYPES} renderPreview={shown => <DevicePreview shown={shown} />} /></span></div>}
-      {ios && <ServicePicker selected={services} onChange={setServices} />}
-      {/* Fixed when the phone is made: a Google Play phone has its own image (docs/play-store-plan.md). */}
-      {ios ? <div><p className={f.notice}>First setup takes about 25 minutes. Rebuilding may erase your data.</p></div> : <div>
-        <span className={f.label}><label htmlFor="np-play">Google Play</label><InfoTip label="About Google Play phones">
-          Sign in with Google to get apps. Google Play phones have no root access, so you cannot install a system CA certificate.
-        </InfoTip></span>
-        <span className={f.end}>
-          {/* A button, not a checkbox: React resets the form after a refused create, which turned a checkbox off while `play` stayed on. */}
-          <button id="np-play" type="button" role="switch" aria-label="Google Play" aria-checked={play} className={f.switch} onClick={() => setPlay(!play)} />
-        </span>
-      </div>}
+      <div ref={box} className={f.swap}>
+        {!ios && <div><label htmlFor="np-android">Version</label><span className={f.control}><Select id="np-android" describedBy="np-limits" value={String(version)} onChange={value => setVersion(Number(value))} options={VERSIONS} renderPreview={shown => <VersionPreview shown={shown} />} /></span></div>}
+        {!ios && <p id="np-limits" className={f.limits} role="status" aria-atomic="true">{androidLimits(version).map(([, text]) => text).join(" ")}</p>}
+        {!ios && <div><label htmlFor="np-type">Model</label><span className={f.control}><Select id="np-type" value={androidPreset} onChange={setAndroidPreset} options={TYPES} renderPreview={shown => <DevicePreview shown={shown} />} /></span></div>}
+        {ios && <ServicePicker selected={services} onChange={setServices} />}
+        {/* Fixed when the phone is made: a Google Play phone has its own image (docs/play-store-plan.md). */}
+        {ios ? <div><p className={f.notice}>First setup takes about 25 minutes. Rebuilding may erase your data.</p></div> : <div>
+          <span className={f.label}><label htmlFor="np-play">Google Play</label><InfoTip label="About Google Play phones">
+            Sign in with Google to get apps. Google Play phones have no root access, so you cannot install a system CA certificate.
+          </InfoTip></span>
+          <span className={f.end}>
+            {/* A button, not a checkbox: React resets the form after a refused create, which turned a checkbox off while `play` stayed on. */}
+            <button id="np-play" type="button" role="switch" aria-label="Google Play" aria-checked={play} className={f.switch} onClick={() => setPlay(!play)} />
+          </span>
+        </div>}
+      </div>
       <div>
         <label htmlFor="np-idle">Stop after idle</label>
         <span className={f.end}>
