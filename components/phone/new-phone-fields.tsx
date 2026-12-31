@@ -4,7 +4,7 @@ import { InfoTip } from "@/components/ui/info-tip";
 import { Select } from "@/components/ui/select";
 import { DEFAULT_DEVICE_PRESET, DEVICE_PRESETS } from "@/lib/shared/device-presets";
 import { IDLE_MAX, IDLE_MIN, IDLE_PRESETS, idleLabel } from "@/lib/shared/idle";
-import { ANDROID_VERSION, DEFAULT_PLAY_STORE, PHONE_HOST } from "@/lib/shared/phone-config";
+import { phoneSystemLabel, DEFAULT_PLAY_STORE, PHONE_HOST } from "@/lib/shared/phone-config";
 import { DevicePreview } from "./device-preview";
 import f from "./new-phone-fields.module.css";
 
@@ -20,7 +20,7 @@ export function NewPhoneFields({ defaultIdle }: { defaultIdle: number }) {
   const ios = preset === "iphone";
   return <>
     {/* Every phone uses the 4-core machine (PHONE_MACHINE in lib/github/github.ts). */}
-    <p className={f.specs}>{ios ? "iOS 26.5" : `Android ${ANDROID_VERSION}`}<i />{PHONE_HOST.cores} cores<i />{PHONE_HOST.memoryGB} GB RAM<i />{PHONE_HOST.diskGB} GB disk</p>
+    <p className={f.specs}>{phoneSystemLabel(preset)}<i />{PHONE_HOST.cores} cores<i />{PHONE_HOST.memoryGB} GB RAM<i />{PHONE_HOST.diskGB} GB disk</p>
     <div className={f.rows}>
       <div><label htmlFor="np-type">Phone type</label><span className={f.control}><Select id="np-type" value={preset} onChange={setPreset} options={TYPES} renderPreview={shown => <DevicePreview shown={shown} />} /></span></div>
       {/* Fixed when the phone is made: a Google Play phone has its own image (docs/play-store-plan.md). */}

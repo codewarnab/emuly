@@ -2,15 +2,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DEVICE_PRESETS, devicePreset } from "@/lib/shared/device-presets";
-import { ANDROID_VERSION, PHONE_HOST } from "@/lib/shared/phone-config";
+import { phoneSystemLabel, PHONE_HOST } from "@/lib/shared/phone-config";
 import w from "./creating-phone.module.css";
 
 /** Most creates take 2 to 4 s. After this long the text says that the wait is longer than normal. */
 const SLOW_MS = 9_000;
 const VIEW = { width: 380, height: 184 };
-const PARTS = [
+const parts = (preset: string) => [
   { label: `${PHONE_HOST.cores} cores`, side: -1, y: 48 },
-  { label: `Android ${ANDROID_VERSION}`, side: 1, y: 48 },
+  { label: phoneSystemLabel(preset), side: 1, y: 48 },
   { label: `${PHONE_HOST.memoryGB} GB RAM`, side: -1, y: 128 },
   { label: `${PHONE_HOST.diskGB} GB disk`, side: 1, y: 128 },
 ] as const;
@@ -46,7 +46,7 @@ function Drawing({ id }: { id: string }) {
   const icons = Array.from({ length: columns * rows }, (_, index) => ({ column: index % columns, row: Math.floor(index / columns) }));
   const middle = VIEW.height / 2;
   return <svg className={w.art} viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} aria-hidden="true">
-    {PARTS.map((part, index) => {
+    {parts(id).map((part, index) => {
       const chipX = part.side < 0 ? 6 : VIEW.width - 6 - CHIP.width;
       const from = part.side < 0 ? chipX + CHIP.width : chipX;
       const to = part.side < 0 ? left - 3 : left + width + 3;
