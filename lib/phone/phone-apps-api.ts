@@ -184,7 +184,8 @@ export function createPhoneAppsApi({ user, phone, runner, check, upgrade, shared
       const { resource, fetchJob } = known;
       const options: AppsRequest = { method: request.method as AppsRequest["method"], signal: request.signal };
       const admissionId = `${identity.id}:${id}`;
-      let admissionKey = await sharedAdmission?.current(identity.id, id);
+      let admissionKey = route === "app-installs" || resource
+        ? await sharedAdmission?.current(identity.id, id) : undefined;
       if (request.method === "PUT") {
         if (request.headers.get("content-type") !== "application/octet-stream") bad(415, "Expected binary APK content.");
         if ((global.__appTransfers ?? 0) >= 6) bad(429, "Uploads are busy. Retry this chunk shortly.");

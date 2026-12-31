@@ -532,3 +532,151 @@ test("app-installs validates flags before forwarding upload and URL requests", a
     assert.deepEqual(calls.pop(), body);
   }
 });
+
+test("185-A1: apps, apps/open and file-fetches routes make 0 admission lookups", async () => {
+  const op = "11111111-1111-4111-8111-111111111111";
+  const openBody = JSON.stringify({ packageId: "com.example.app" });
+  const fetchBody = JSON.stringify({ key: op, url: "https://example.com/a.txt", dest: "/sdcard/Download/a.txt" });
+  const job = {
+    id: op, url_host: "example.com", dest: "/sdcard/Download/a.txt", stage: "downloading",
+    bytes_received: 0, total_bytes: null, created_at: "2026-11-20T00:00:00Z", updated_at: "2026-11-20T00:00:00Z", can_cancel: true,
+  };
+  const routes: [string, string[], string | undefined, unknown, number][] = [
+    ["GET", ["apps"], undefined, { apps: [{ packageId: "com.example.app", versionCode: null, launchable: true }], fetchedAt: "2026-11-08" }, 200],
+    ["POST", ["apps", "open"], openBody, { ok: true }, 200],
+    ["GET", ["file-fetches"], undefined, { fetches: [job] }, 200],
+    ["POST", ["file-fetches"], fetchBody, job, 202],
+    ["GET", ["file-fetches", op], undefined, job, 200],
+    ["POST", ["file-fetches", op, "cancel"], undefined, { ...job, stage: "cancelled", can_cancel: false }, 200],
+  ];
+  for (const [method, parts, body, payload, expectedStatus] of routes) {
+    let lookups = 0, runnerCalls = 0;
+    const api = createApi({
+      user: async () => ({ id: 81 }),
+      phone: () => ({ state: "running", android_state: "ready" }),
+      sharedAdmission: {
+        current: async () => { lookups++; return "22222222-2222-4222-8222-222222222222"; },
+        claim: async () => { assert.fail("non-install route must not claim admission"); },
+        release: async () => { assert.fail("non-install route must not release admission"); },
+      },
+      runner: async () => { runnerCalls++; return Response.json(payload); },
+    });
+    const response = await api(request(method, body), "one", parts);
+    assert.equal(lookups, 0, `${method} ${parts.join("/")}`);
+    assert.equal(runnerCalls, 1, `${method} ${parts.join("/")}`);
+    assert.equal(response.status, expectedStatus, `${method} ${parts.join("/")}`);
+  }
+});
+
+test("185-A3: when the admission lookup fails, apps, apps/open and file-fetches still reach the runner", async () => {
+  const op = "11111111-1111-4111-8111-111111111111";
+  const openBody = JSON.stringify({ packageId: "com.example.app" });
+  const fetchBody = JSON.stringify({ key: op, url: "https://example.com/a.txt", dest: "/sdcard/Download/a.txt" });
+  const job = {
+    id: op, url_host: "example.com", dest: "/sdcard/Download/a.txt", stage: "downloading",
+    bytes_received: 0, total_bytes: null, created_at: "2026-11-20T00:00:00Z", updated_at: "2026-11-20T00:00:00Z", can_cancel: true,
+  };
+  const routes: [string, string[], string | undefined, unknown, number][] = [
+    ["GET", ["apps"], undefined, { apps: [{ packageId: "com.example.app", versionCode: null, launchable: true }], fetchedAt: "2026-11-08" }, 200],
+    ["POST", ["apps", "open"], openBody, { ok: true }, 200],
+    ["GET", ["file-fetches"], undefined, { fetches: [job] }, 200],
+    ["POST", ["file-fetches"], fetchBody, job, 202],
+    ["GET", ["file-fetches", op], undefined, job, 200],
+    ["POST", ["file-fetches", op, "cancel"], undefined, { ...job, stage: "cancelled", can_cancel: false }, 200],
+  ];
+  for (const [method, parts, body, payload, expectedStatus] of routes) {
+    let runnerCalls = 0;
+    const api = createApi({
+      user: async () => ({ id: 85 }),
+      phone: () => ({ state: "running", android_state: "ready" }),
+      sharedAdmission: {
+        current: async () => { throw new Error("database down"); },
+        claim: async () => true,
+        release: async () => {},
+      },
+      runner: async () => { runnerCalls++; return Response.json(payload); },
+    });
+    const response = await api(request(method, body), "one", parts);
+    assert.equal(response.status, expectedStatus, `${method} ${parts.join("/")}`);
+    assert.equal(runnerCalls, 1, `${method} ${parts.join("/")}`);
+  }
+});
+
+test("185-A2/A4: app-installs routes still look up admission once, and finished installs and refused chunks still release their key", async () => {
+  const op = "11111111-1111-4111-8111-111111111111";
+  const admissionKey = "22222222-2222-4222-8222-222222222222";
+  const activeOp = {
+    id: op, source: "upload", filename: "app.apk", stage: "uploading",
+    bytesReceived: 4, totalBytes: 10, canCancel: true,
+  };
+  const finishedOp = {
+    id: op, source: "upload", filename: "app.apk", stage: "failed",
+    bytesReceived: 10, totalBytes: 10, canCancel: false,
+    errorCode: "install_failed", message: "Choose another APK.",
+  };
+  const installBody = JSON.stringify({ source: "url", key: op, url: "https://example.com/app.apk" });
+  const installRoutes: [string, string[], Request, unknown, number][] = [
+    ["GET app-installs", ["app-installs"], request("GET"), { operations: [activeOp] }, 200],
+    ["POST app-installs", ["app-installs"], request("POST", installBody), activeOp, 202],
+    ["GET app-installs/<id>", ["app-installs", op], request("GET"), activeOp, 200],
+    ["PUT app-installs/<id>/content", ["app-installs", op, "content"], new Request(`https://emuly.test/v1/phones/one/app-installs/${op}/content`, {
+      method: "PUT",
+      headers: { origin: "https://emuly.test", "content-type": "application/octet-stream", "x-upload-offset": "0", "x-chunk-sha256": "0".repeat(64) },
+      body: new Uint8Array(4),
+    }), activeOp, 200],
+    ["POST app-installs/<id>/complete", ["app-installs", op, "complete"], request("POST"), activeOp, 200],
+    ["POST app-installs/<id>/cancel", ["app-installs", op, "cancel"], request("POST"), { ...activeOp, stage: "cancelled", canCancel: false }, 200],
+  ];
+  for (const [label, parts, req, payload, expectedStatus] of installRoutes) {
+    let lookups = 0, runnerCalls = 0;
+    const api = createApi({
+      user: async () => ({ id: 82 }),
+      phone: () => ({ state: "running", android_state: "ready" }),
+      sharedAdmission: {
+        current: async () => { lookups++; return admissionKey; },
+        claim: async () => true,
+        release: async () => {},
+      },
+      runner: async () => { runnerCalls++; return Response.json(payload); },
+    });
+    const response = await api(req, "one", parts);
+    assert.equal(lookups, 1, label);
+    assert.equal(runnerCalls, 1, label);
+    assert.equal(response.status, expectedStatus, label);
+  }
+
+  // 185-A4: finished install on GET app-installs/<id> and GET app-installs releases the looked-up admissionKey (not op)
+  const finishedReleased: string[] = [];
+  const finishedApi = createApi({
+    user: async () => ({ id: 83 }),
+    phone: () => ({ state: "running", android_state: "ready" }),
+    sharedAdmission: {
+      current: async () => admissionKey,
+      claim: async () => true,
+      release: async (_user, _phone, key) => { finishedReleased.push(key); },
+    },
+    runner: async (_user, _id, path) => Response.json(path === "/app-installs" ? { operations: [finishedOp] } : finishedOp),
+  });
+  assert.equal((await finishedApi(request("GET"), "one", ["app-installs", op])).status, 200);
+  assert.equal((await finishedApi(request("GET"), "one", ["app-installs"])).status, 200);
+  assert.deepEqual(finishedReleased, [admissionKey, admissionKey]);
+
+  // 185-A4: refused relay chunk releases the looked-up admissionKey (not op)
+  const chunkReleased: string[] = [];
+  const chunkApi = createApi({
+    user: async () => ({ id: 84, authKind: "agent" }),
+    phone: () => ({ state: "running", android_state: "ready", codespace_name: "cs" }),
+    relay: {
+      allowance: async () => ({ used: 500 * MB, limit: 500 * MB, left: 0, resetsAt: "2026-12-14T00:00:00.000Z" }),
+      add: async () => {},
+    },
+    sharedAdmission: {
+      current: async () => admissionKey,
+      claim: async () => true,
+      release: async (_user, _phone, key) => { chunkReleased.push(key); },
+    },
+    runner: async () => Response.json({ ok: true }),
+  });
+  assert.equal((await chunkApi(chunk(MB), "one", ["app-installs", op, "content"])).status, 429);
+  assert.deepEqual(chunkReleased, [admissionKey]);
+});
