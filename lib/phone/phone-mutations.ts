@@ -7,6 +7,7 @@ import { holdLease, leaseHeld, withLease, independentWork, CoordinationBusyError
 import type { SetupResult } from "./phone-setup.ts";
 import { savedChoices, type PhoneChoices } from "./runner-compatibility.ts";
 import { DEFAULT_DEVICE_PRESET, devicePreset } from "../shared/device-presets.ts";
+import { androidVersion, DEFAULT_ANDROID_VERSION } from "../shared/phone-images.ts";
 import { PROVIDER_IDLE_MIN, validIdle } from "../shared/idle.ts";
 import { randomBytes } from "node:crypto";
 import { transaction, type DatabaseQueries } from "../data/async-database.ts";
@@ -16,8 +17,8 @@ import { GitHubError, PHONE_MACHINE, type Codespace, type createGitHubClient } f
 import { assertMutationRate } from "../data/rate-limit.ts";
 import { emitEvent, type EventEmitter } from "../data/events.ts";
 import type { Client } from "@libsql/client";
-import { createDefinitelyFailed, decideCreation, decideKeep, decidePhoneTransition, decideRequest, decideRunChanges, decideSetupRetry, decideStart, decideStop, isStillBooting,
-  KEEP_MAX_MS, phoneState, requestEvent, SETUP_CHECK_MS, SETUP_FAILED_EVENT, SETUP_FAILURE_DETAIL, SETUP_NEWER_FILES_DETAIL, SETUP_RETRY_MS, setupDescription, SETUP_STARTED_EVENT, SETUP_UNKNOWN_CHOICES_DETAIL, START_PENDING_DETAIL, STOP_GRACE_MS, UNCONFIRMED_CREATION_EXPIRY_MS } from "./phone-lifecycle.ts";
+import { createDefinitelyFailed, decideCreation, decideKeep, decidePhoneTransition, decideRequest, decideRunChanges, decideSetupRetry, decideStart, decideStop, DISK_WAIT_DETAIL, isStillBooting,
+  KEEP_MAX_MS, phoneState, requestEvent, SETUP_CHECK_MS, SETUP_DISK_DETAIL, SETUP_FAILED_EVENT, SETUP_FAILURE_DETAIL, SETUP_NEWER_FILES_DETAIL, SETUP_RETRY_MS, setupDescription, SETUP_STARTED_EVENT, SETUP_UNKNOWN_CHOICES_DETAIL, START_PENDING_DETAIL, STOP_GRACE_MS, UNCONFIRMED_CREATION_EXPIRY_MS } from "./phone-lifecycle.ts";
 import { candidatePhoneName, PHONE_ID } from "../shared/phone-name.ts";
 import { createDiagnostics, measure, newDiagnosticId } from "../diagnostics/diagnostics.ts";
 import { createStateCounts, stateErrorOf, type StateReason } from "../diagnostics/state-usage.ts";
@@ -28,7 +29,7 @@ type GitHub = ReturnType<typeof createGitHubClient>;
 type StoredPhone = {
   id: string; codespace_name: string; state: string; state_detail: string | null;
   retention_min: number; last_started_at: string | null; last_stopped_at: string | null;
-  cores: number | null; machine: string; idle_timeout_min: number; provider_idle_min?: number | null; device_preset?: string; play_store?: number; ios_services?: string | null;
+  cores: number | null; machine: string; idle_timeout_min: number; provider_idle_min?: number | null; device_preset?: string; play_store?: number; android_version?: number; ios_services?: string | null;
   retention_at: string | null;
   stop_reason: string | null; location: string | null;
   android_state: string; android_error: string | null;
@@ -257,12 +258,14 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
       let status: "ready" | "working" | "failed";
       // Setup can name why it did not finish. Any other failure, such as a broken connection, has the general text.
       let reason: string | undefined;
+      let disk: SetupResult["disk"];
       try {
         status = await diagnostics.scope(operationId, () => measure("setup_check", async () => {
           // A runner that autostart.sh started answers without SSH; skip the SSH connect.
           if (await setup.quickCheck?.(userId, codespaceName, choices, wake ? WAKE_CHECK_MS : 0)) return "ready";
           const result = await setup(userId, codespaceName, choices);
           const state = typeof result === "string" ? result : result.state;
+          if (typeof result !== "string") disk = result.disk;
           reason = typeof result === "string" ? undefined
             : result.reason && { unknown_choices: SETUP_UNKNOWN_CHOICES_DETAIL, newer_files: SETUP_NEWER_FILES_DETAIL }[result.reason];
           if (state === "failed") throw new Error("Phone setup failed.");
@@ -275,7 +278,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
       }
       // Recheck the attempt and phone inside the transaction after the remote call.
       const committed = await transaction(database, async queries => {
-        const current = (await queries.execute({ sql: `SELECT p.machine, p.last_started_at, p.android_state, p.device_preset FROM phone_setup_attempts a JOIN phones p ON p.id = a.phone_id
+        const current = (await queries.execute({ sql: `SELECT p.machine, p.last_started_at, p.android_state, p.state_detail, p.device_preset FROM phone_setup_attempts a JOIN phones p ON p.id = a.phone_id
           WHERE a.phone_id = ? AND a.attempt_id = ? AND p.state = 'booting' AND p.user_id = ? AND p.codespace_name = ?`, args: [id, attemptId, userId, codespaceName] })).rows[0];
         if (!current) return false;
         // A stop runs, and its state stays. If the stop fails, the next sync checks the setup again.
@@ -294,8 +297,12 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
             return "gave_up";
           }
           if (status === "failed") {
-            await queries.execute({ sql: "UPDATE phones SET state_detail = ? WHERE user_id = ? AND id = ?", args: [reason ?? SETUP_FAILURE_DETAIL, userId, id] });
+            await queries.execute({ sql: "UPDATE phones SET state_detail = ? WHERE user_id = ? AND id = ?", args: [reason ?? (disk === "low" ? SETUP_DISK_DETAIL : SETUP_FAILURE_DETAIL), userId, id] });
+            // Its own row: phones.ts finds a retry by the exact text of SETUP_FAILED_EVENT.
+            if (disk === "low") await event(userId, id, "error", "The codespace disk is too full to set up Android.", queries);
             await event(userId, id, "error", SETUP_FAILED_EVENT, queries);
+          } else if ((disk === "wait") !== (current.state_detail === DISK_WAIT_DETAIL)) {
+            await queries.execute({ sql: "UPDATE phones SET state_detail = ? WHERE user_id = ? AND id = ?", args: [disk === "wait" ? DISK_WAIT_DETAIL : setupDescription(current.device_preset as string), userId, id] });
           }
         } else {
           await queries.execute({ sql: "DELETE FROM phone_setup_attempts WHERE phone_id = ? AND attempt_id = ?", args: [id, attemptId] });
@@ -1001,8 +1008,10 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
     remove,
     autoKeep: (userId: number, id: string) => keep(userId, id, true),
     machines: (userId: number, repository: string) => github.machines(userId, repository),
-    async create(userId: number, input: { repository: string; repositoryId: number; machine?: string; idleTimeoutMin: number; devcontainerPath?: string; ref?: string; devicePreset?: string; playStore?: boolean; iosServices?: string; clientIp?: string; homeRepair?: boolean }) {
+    async create(userId: number, input: { repository: string; repositoryId: number; machine?: string; idleTimeoutMin: number; devcontainerPath?: string; ref?: string; devicePreset?: string; playStore?: boolean; androidVersion?: number; iosServices?: string; clientIp?: string; homeRepair?: boolean }) {
       if (input.devicePreset !== undefined && !devicePreset(input.devicePreset)) throw new PhoneInputError("Choose a valid phone type.");
+      const version = androidVersion(input.androidVersion === undefined ? DEFAULT_ANDROID_VERSION : input.androidVersion);
+      if (!version) throw new PhoneInputError("Choose a valid Android version.");
       if (!/^[\w.-]+\/[\w.-]+$/.test(input.repository) || !Number.isSafeInteger(input.repositoryId)
         || input.repositoryId <= 0 || !validIdle(input.idleTimeoutMin)
         || (input.devcontainerPath !== undefined && !/^\.?[\w./-]+\.json$/.test(input.devcontainerPath))
@@ -1028,7 +1037,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
           if (count >= maxPhones) throw new PhoneStateError("limit_reached", `You can have up to ${maxPhones} ${maxPhones === 1 ? "phone" : "phones"} here. Delete a phone to make another.`);
         }
         await queries.execute({ sql: `INSERT INTO phones (id, user_id, codespace_name, repo_full_name, machine, state,
-          created_at, idle_timeout_min, provider_idle_min, retention_min, device_preset, play_store, home_repair, ios_services) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, 43200, ?, ?, ?, ?)`, args: [id, userId, `pending:${id}`, input.repository, input.machine ?? "Choosing machine", iso(), input.idleTimeoutMin, PROVIDER_IDLE_MIN, input.devicePreset ?? DEFAULT_DEVICE_PRESET, input.playStore ? 1 : 0, input.homeRepair ? 1 : 0, input.iosServices ?? null] });
+          created_at, idle_timeout_min, provider_idle_min, retention_min, device_preset, play_store, android_version, home_repair, ios_services) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, 43200, ?, ?, ?, ?, ?)`, args: [id, userId, `pending:${id}`, input.repository, input.machine ?? "Choosing machine", iso(), input.idleTimeoutMin, PROVIDER_IDLE_MIN, input.devicePreset ?? DEFAULT_DEVICE_PRESET, input.playStore ? 1 : 0, version.version, input.homeRepair ? 1 : 0, input.iosServices ?? null] });
         await queries.execute({ sql: `INSERT INTO phone_creations (phone_id, display_name, outcome, requested_at)
           VALUES (?, ?, 'unconfirmed', ?)`, args: [id, id, iso()] });
       });

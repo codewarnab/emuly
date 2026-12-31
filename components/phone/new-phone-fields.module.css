@@ -14,7 +14,6 @@
 }
 @keyframes shine { to { background-position: 0% 50%; } }
 @media (max-width: 680px) { .platforms button { min-height: 38px; padding-inline: 8px; } }
-.version { padding-right: 6px; color: var(--dim); }
 .usage { color: var(--dim); font-size: 13px; line-height: 1.5; }
 .usage summary { cursor: pointer; padding-block: 6px; font-size: 14px; }
 .usage summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -28,8 +27,10 @@
 @media (max-width: 440px) { .breakdown dd { margin-left: auto; } }
 .rows { border: 1px solid var(--line2); border-radius: 12px; }
 .rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 0 10px 0 16px; font-size: 14px; }
-.rows > div + div { border-top: 1px solid var(--line2); }
+.rows > div + div, .rows > p + div { border-top: 1px solid var(--line2); }
 .notice { margin: 10px 0; color: var(--dim); line-height: 1.5; font-size: 13px; }
+.limits { margin: 0; color: var(--dim); font-size: 13px; line-height: 1.45; }
+.limits:not(:empty) { padding: 0 16px 12px; }
 .label, .end { display: inline-flex; align-items: center; }
 .end { gap: 10px; }
 /* One width, so the controls line up. */

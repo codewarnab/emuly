@@ -124,6 +124,7 @@ test("a boot failure becomes a code from the fixed list, never boot.sh output", 
     ["boot_timeout", { killed: true, stdout: "" }],
     ["kvm_unavailable", { stdout: "FATAL: /dev/kvm missing on this codespace; KVM tier required\n" }],
     ["avd_missing", { stdout: "FATAL: AVD t missing. Run setup.sh first.\n" }],
+    ["disk_full", { stdout: "FATAL: the codespace disk is too full for Android's data: 5000 MB free, 7630 MB needed\n" }],
     ["emulator_not_started", { stdout: "FATAL: another boot.sh did not start the emulator in 180 s\n" }],
     ["boot_failed", { stdout: secret, stderr: secret, message: secret }],
   ];

@@ -6,9 +6,9 @@ export const AGENT_MCP: Article = {
   path: "/android-mcp-for-ai-agents",
   title: "Android phone for Claude Code, Codex and Cursor: skill or MCP",
   description: "Give Claude Code, Codex or Cursor a free cloud Android phone. Emuly uses an agent skill instead of an MCP server, so it adds almost nothing to the agent's context. You can still use an adb MCP server with an Emuly phone.",
-  answer: "To let an AI coding agent test your Android app end to end, give it [Emuly](/): a free Android 16 emulator in your own GitHub Codespace. The agent drives it through a small skill and an HTTP API, not an MCP server. A skill puts only its name and description in the agent's context until the agent needs it. If you prefer MCP, connect an adb-based MCP server such as mobile-mcp to the Emuly phone over adb.",
+  answer: "To let an AI coding agent test your Android app end to end, give it [Emuly](/): a free Android emulator (Android 11 to 17) in your own GitHub Codespace. The agent drives it through a small skill and an HTTP API, not an MCP server. A skill puts only its name and description in the agent's context until the agent needs it. If you prefer MCP, connect an adb-based MCP server such as mobile-mcp to the Emuly phone over adb.",
   published: "2026-12-06",
-  updated: "2026-12-06",
+  updated: "2026-12-31",
   readMin: 4,
   keywords: ["Android MCP server", "Android emulator MCP", "MCP Android phone for Claude Code", "Android phone for Cursor", "Android phone for Codex", "let an AI agent test my Android app end to end", "mobile-mcp alternative", "agent skill vs MCP"],
   sections: [
@@ -52,6 +52,7 @@ export const AGENT_MCP: Article = {
     ["Is it free?", "Yes. See [pricing](/pricing). The phone uses the Codespaces hours in your GitHub plan."],
   ],
   related: [
+    { href: "/test-app-on-different-android-versions", title: "Test an app on any Android version with your AI agent" },
     { href: "/free-cloud-android-emulator-for-ai-agents", title: "Free cloud Android emulator for AI agents" },
     { href: "/android-emulator-in-github-codespaces", title: "Run the Android emulator in GitHub Codespaces" },
     { href: "/pricing", title: "Emuly pricing: free" },

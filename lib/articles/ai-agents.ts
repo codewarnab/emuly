@@ -20,6 +20,8 @@ curl -X POST "$base/v1/phones" -H "$auth" \
   -H "Content-Type: application/json" -d '{"idle_timeout_min":30}'
 id=<id>
 
+# For another version, add "android_version":13. For the Play Store, add "play_store":true.
+
 # 2. Wait until Android is ready. Call again while the reply has "timed_out": true.
 curl "$base/v1/phones/$id?wait_for=ready&timeout_s=60" -H "$auth"
 
@@ -40,11 +42,11 @@ export const AI_AGENTS: Article = {
   path: "/free-cloud-android-emulator-for-ai-agents",
   title: "Free cloud Android emulator for AI agents",
   description: "Emuly is a free cloud Android emulator that Claude Code, Codex, Cursor and other AI coding agents control through an HTTP API. No install, no card. It runs in your own GitHub Codespace.",
-  answer: "Emuly is a free cloud Android emulator that Claude Code, Codex, Cursor and other AI coding agents control through an HTTP API. There is nothing to install and no card. The phone runs in your own GitHub Codespace, on the hours your GitHub plan includes.",
+  answer: "Emuly is a free cloud Android emulator that Claude Code, Codex, Cursor and other AI coding agents control through an HTTP API. There is nothing to install and no card. The phone runs in your own GitHub Codespace, on the hours your GitHub plan includes. Your agent can choose any version from Android 11 to 17.",
   published: "2026-11-29",
   updated: "2026-12-31",
   readMin: 4,
-  keywords: ["free cloud Android emulator for AI agents", "Android emulator API", "Android emulator for Claude Code", "Android emulator for Codex", "Android emulator for Cursor", "hosted Android emulator no install", "Ramus alternative", "Phonebox alternative", "Android emulator HTTP API", "control Android emulator over HTTP", "test PWA on Android emulator"],
+  keywords: ["give AI agent an Android phone", "free cloud Android emulator for AI agents", "Android emulator API", "Android emulator for Claude Code", "Android emulator for Codex", "Android emulator for Cursor", "hosted Android emulator no install", "Ramus alternative", "Phonebox alternative", "Android emulator HTTP API", "control Android emulator over HTTP", "test PWA on Android emulator"],
   sections: [
     { id: "start", title: "How to start", blocks: [
       { steps: [
@@ -62,6 +64,7 @@ export const AI_AGENTS: Article = {
     ] },
     { id: "can-do", title: "What your agent can do", blocks: [
       { list: [
+        ["Choose the Android version", "Ask for Android 11 to 17, with or without Google Play. Your agent can [test the same steps on several versions](/test-app-on-different-android-versions)."],
         ["Start and stop phones", "Create a phone, wait until Android is ready, and stop it when the task ends."],
         ["See the screen", "Take a screenshot, or read the screen as a text tree of buttons and labels."],
         ["Tap and type", "Send adb input commands: tap, swipe, type text and press keys."],
@@ -83,6 +86,14 @@ export const AI_AGENTS: Article = {
         ["MCP", "Emuly has no MCP server of its own. See [skill or MCP](/android-mcp-for-ai-agents) to use an Android MCP server with an Emuly phone."],
       ] },
     ] },
+    { id: "versions", title: "Test on any Android version", blocks: [
+      { p: "Name the version in your request. The agent creates a phone with that version and checks it before the test." },
+      { language: "text", title: "Two versions in one request", code: `Test this branch on Android 11 and Android 16 with Emuly.
+Build the debug APK, install it and run the sign-in flow on both.
+Tell me what differs, with one screenshot from each phone.
+Stop both phones when you finish.` },
+      { p: "This helps when you check your `minSdk`, or when you reproduce a bug from an open source issue. See [the guide for several Android versions](/test-app-on-different-android-versions) and [all versions from 11 to 17](/android-emulator)." },
+    ] },
     { id: "options", title: "Other options", blocks: [
       { p: "There are other ways to give an agent an Android phone. Most give a few free minutes, or they need the Android SDK on your computer." },
       { table: { head: ["Option", "Free", "Notes"], us: "Emuly", rows: [
@@ -98,7 +109,13 @@ export const AI_AGENTS: Article = {
       { p: "Emuly runs Android only. It has no iOS and no real phones. A cold boot takes about 2 minutes. Running phones share your [Codespaces hours](/pricing), and Emuly stops an idle phone after the time you set, from 1 minute to 24 hours." },
     ] },
   ],
+  faq: [
+    ["How do I give my AI agent an Android phone?", "Copy the prompt from emuly.xyz and paste it into your agent. Approve the sign-in with GitHub. The agent then creates a cloud phone and controls it through the API."],
+    ["Does it work if my agent runs in the cloud?", "Yes, if the agent can send HTTPS requests to emuly.xyz. The phone does not run beside the agent, so the agent needs no KVM and no Android SDK."],
+    ["Can I watch what the agent does?", "Yes. Open the phone page in your browser. You see the live screen and an activity log, and you can tap the screen yourself."],
+  ],
   related: [
+    { href: "/test-app-on-different-android-versions", title: "Test an app on any Android version with your AI agent" },
     { href: "/android-emulator-in-github-codespaces", title: "Run the Android emulator in GitHub Codespaces" },
     { href: "/test-apk-online", title: "Install and test an APK online, without a phone" },
     { href: "/compare", title: "Free Android emulators online, compared" },

@@ -29,7 +29,8 @@ function highlight(line: string): ReactNode[] {
   return out;
 }
 
-export function CodeBlock({ code, title = "Terminal" }: { code: string; title?: string }) {
+/** `plain` is for a prompt in normal language: no shell colors. */
+export function CodeBlock({ code, title = "Terminal", plain }: { code: string; title?: string; plain?: boolean }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await navigator.clipboard.writeText(code);
@@ -42,6 +43,6 @@ export function CodeBlock({ code, title = "Terminal" }: { code: string; title?: 
       <span className={s.title}>{title}</span>
       <button type="button" className={s.copy} onClick={copy}>{copied ? "Copied" : "Copy"}</button>
     </figcaption>
-    <pre className={s.pre}><code>{code.split("\n").map((l, n) => <span key={n} className={s.line}>{highlight(l)}{"\n"}</span>)}</code></pre>
+    <pre className={s.pre}><code>{code.split("\n").map((l, n) => <span key={n} className={s.line}>{plain ? l : highlight(l)}{"\n"}</span>)}</code></pre>
   </figure>;
 }

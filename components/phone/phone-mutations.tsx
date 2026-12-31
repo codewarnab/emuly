@@ -12,6 +12,7 @@ import { usePhoneAction } from "@/components/phone/use-phone-action";
 import type { Usage } from "@/lib/data/usage";
 import s from "@/components/console.module.css";
 import { DEFAULT_DEVICE_PRESET } from "@/lib/shared/device-presets";
+import { DEFAULT_ANDROID_VERSION } from "@/lib/shared/phone-images";
 import sheet from "./new-phone-sheet.module.css";
 import w from "./creating-phone.module.css";
 
@@ -66,8 +67,9 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
     if (next.phoneId) router.push(phoneHref(next.phoneId));
     return next;
   }, { message: "" });
-  // The phone type that was sent, for the drawing.
+  // The phone type and Android version that were sent, for the drawing.
   const [preset, setPreset] = useState<string>(DEFAULT_DEVICE_PRESET);
+  const [version, setVersion] = useState(DEFAULT_ANDROID_VERSION);
   const createdHref = !pending && result.phoneId && dismissed !== result ? phoneHref(result.phoneId) : undefined;
   const waiting = pending || Boolean(createdHref);
   const creationError = useRef<HTMLParagraphElement>(null);
@@ -87,7 +89,11 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
         <Button onClick={() => { void show(); }}>Try again</Button>
       </div>
       : <div className={w.swap} data-waiting={waiting || undefined}><form action={action} className={s.createForm} inert={waiting}
-        onSubmit={event => setPreset(String(new FormData(event.currentTarget).get("devicePreset")))}>
+        onSubmit={event => {
+          const form = new FormData(event.currentTarget);
+          setPreset(String(form.get("devicePreset")));
+          setVersion(Number(form.get("androidVersion")));
+        }}>
         <input type="hidden" name="operation" value="create" />
         <NewPhoneFields defaultIdle={options.settings.default_idle_min ?? 30} usage={usage} stopped={stopped} pending={pending}>
           {result.message && !result.phoneId && dismissed !== result &&
@@ -95,7 +101,7 @@ export function NewPhone({ usage, stopped = 0 }: { usage: Usage; stopped?: numbe
         </NewPhoneFields>
         {result.message && dismissed !== result && !result.phoneId && !(result.refused && running) && /hour|quota|billing|spending/i.test(result.message) && <p className={s.createHint}><a href="https://github.com/settings/billing/usage" target="_blank" rel="noreferrer">Check exact usage on GitHub</a>, then try again.</p>}
       </form>
-        {waiting && <CreatingPhone preset={preset} href={createdHref} />}
+        {waiting && <CreatingPhone preset={preset} version={version} href={createdHref} />}
       </div>}
       {/* Outside the create form: forms cannot be nested. */}
       {options && !options.message && !waiting && result.refused && running && dismissed !== result && <div className={s.createForm}>

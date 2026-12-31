@@ -62,6 +62,28 @@ test("the preview card asks the runner for a quarter-scale PNG; other values get
   assert.deepEqual(queries, [{ scale: "0.25" }, undefined, undefined, undefined]);
 });
 
+test("a page that accepts WebP gets it; an older runner's PNG still works, and other bytes do not", async () => {
+  const png = Buffer.from("89504e470d0a1a0a00000000", "hex"), webp = Buffer.from("RIFF\0\0\0\0WEBPVP8L", "latin1");
+  const queries: unknown[] = [];
+  let reply: [Buffer, string] = [webp, "image/webp"];
+  const api = createPhoneScreenApi({ user: async () => ({ id: 1 }),
+    phone: () => ({ state: "running", android_state: "ready" }),
+    runner: async (_user, _id, _path, _body, query) => { queries.push(query); return new Response(new Uint8Array(reply[0]), { headers: { "Content-Type": reply[1] } }); } });
+  const get = async (search = "", accept = "image/webp,image/png") => {
+    const response = await api(new Request(`https://emuly.test/screen.png${search}`, { headers: { accept } }), "phone-aaaa");
+    return [response.status, response.headers.get("content-type")];
+  };
+  assert.deepEqual(await get(), [200, "image/webp"]);
+  assert.deepEqual(await get("?size=thumb"), [200, "image/webp"]);
+  assert.deepEqual(queries, [{ format: "webp" }, { scale: "0.25", format: "webp" }]);
+  assert.equal((await get("", "*/*"))[0], 502, "a WebP that the caller did not accept");
+  assert.equal(queries.at(-1), undefined);
+  reply = [png, "image/png"];
+  assert.deepEqual(await get(), [200, "image/png"]);
+  reply = [png, "image/webp"];
+  assert.equal((await get())[0], 502, "the bytes must match the type");
+});
+
 test("the elements route checks the session, the page origin, the owner and readiness before the runner", async () => {
   let identity: { id: number } | null = null, android = "ready", calls = 0;
   let query: Record<string, string> = {};

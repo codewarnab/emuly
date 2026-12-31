@@ -687,8 +687,8 @@ export const MIGRATIONS = [
   );
   CREATE INDEX agent_feedback_user ON agent_feedback(user_id, created_at);
   CREATE UNIQUE INDEX agent_feedback_key ON agent_feedback(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL;`,
-  // The Android version of the phone's system image (PR 99). Its code is not here yet, but production already ran
-  // this entry as version 67, so it keeps that number. Every phone before this column runs Android 16.
+  // The Android version of the phone's system image (lib/shared/phone-images.ts). Fixed when the phone is made.
+  // Every phone before this column runs Android 16.
   `ALTER TABLE phones ADD COLUMN android_version INTEGER NOT NULL DEFAULT 16;`,
   // The start of the Android boot, and the attempt (android_started_at) that it belongs to. Read both only
   // through lib/phone/boot-start.ts. They change only in a write that also changes android_started_at, which

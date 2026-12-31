@@ -18,7 +18,7 @@ async function pushJar(adb, ROOT) {
  * Events: "packet" (browser-framed video packet), "device" (control-socket message), "close" (once).
  * Methods: start() lets video flow; write(bytes) sends a control message; close() stops the server.
  */
-export async function openScrcpy({ adb, ADB, SERIAL, ROOT, quality }) {
+export async function openScrcpy({ adb, ADB, SERIAL, ROOT, quality, apiLevel = 36 }) {
   const scid = randomBytes(4).readUInt32BE() & 0x7fffffff;
   const name = `scrcpy_${scid.toString(16).padStart(8, "0")}`;
   const [size, fps, bitrate] = qualities[quality] ?? qualities.auto;
@@ -48,8 +48,9 @@ export async function openScrcpy({ adb, ADB, SERIAL, ROOT, quality }) {
     // audio_source=playback captures app audio before the volume step. The default "output" source
     // goes through remote_submix at volume 4 of 15: a film that peaks at -7.5 dB came out at -40 dB.
     // Measured 2026-11-18 with playback: peak -3.4 dB. Android 13+; apps that refuse capture are silent.
+    // Android 11 and 12 have only "output".
     child = spawn(ADB, ["-s", SERIAL, ...scrcpyServerArgs("/data/local/tmp/emuly-scrcpy.jar", scid, [
-      "tunnel_forward=true", "audio=true", "audio_source=playback", "audio_codec=opus", `audio_bit_rate=${AUDIO_BIT_RATE}`, "control=true", "video_codec=h264", `max_size=${size}`,
+      "tunnel_forward=true", "audio=true", `audio_source=${apiLevel >= 33 ? "playback" : "output"}`, "audio_codec=opus", `audio_bit_rate=${AUDIO_BIT_RATE}`, "control=true", "video_codec=h264", `max_size=${size}`,
       `max_fps=${fps}`, `video_bit_rate=${bitrate}`, "send_dummy_byte=true", "send_device_meta=false", "send_stream_meta=false",
       "clipboard_autosync=false", "cleanup=true"])], { stdio: "ignore" });
     child.on("error", close); child.on("exit", close);

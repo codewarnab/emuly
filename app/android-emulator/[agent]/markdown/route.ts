@@ -3,14 +3,18 @@ import { env } from "../../../../lib/env";
 import { SELF_HOST } from "../../../../lib/selfhost";
 import { articleMarkdown } from "../../../../lib/articles/article";
 import { agentGuides } from "../../../../lib/articles/coding-agents";
+import { versionGuides } from "../../../../lib/articles/android-versions";
+
+/** /android-emulator/claude-code and /android-emulator/android-17 are both guides under one path. */
+const guides = [...versionGuides, ...agentGuides];
 
 export function generateStaticParams() {
-  return agentGuides.map(({ slug }) => ({ agent: slug }));
+  return guides.map(({ slug }) => ({ agent: slug }));
 }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ agent: string }> }) {
   const { agent } = await params;
-  const guide = agentGuides.find(g => g.slug === agent);
+  const guide = guides.find(g => g.slug === agent);
   if (!guide) return new Response(null, { status: 404 });
   if (SELF_HOST) await connection();
   const base = env.baseUrl.replace(/\/$/, "");

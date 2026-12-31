@@ -8,7 +8,7 @@
 
 <p>Emuly (not Emulo) runs Android emulators in your own GitHub Codespaces.</p>
 
-<p>It runs in your own GitHub Codespace, on the hours your GitHub plan already includes.<br />Paste one prompt into your coding agent. It does the rest.</p>
+<p>It runs in your own GitHub Codespace, on the hours your GitHub plan already includes.<br />Choose Android 11 to 17, with or without Google Play.<br />Paste one prompt into your coding agent. It does the rest.</p>
 
 <p>
   <a href="https://emuly.xyz">Website</a>

@@ -1,9 +1,9 @@
 import { DEFAULT_DEVICE_PRESET, devicePreset } from "../shared/device-presets.ts";
 import { IOS_SERVICES, validIosServices } from "../shared/ios-services.ts";
-import { phoneImage } from "../shared/phone-images.ts";
+import { DEFAULT_ANDROID_VERSION, phoneImage } from "../shared/phone-images.ts";
 
 /** Shell lines for $HOME/emuly/device.env. Values come only from the preset and image lists. */
-export function deviceEnv(id: string, playStore = false, iosServices?: string): string {
+export function deviceEnv(id: string, playStore = false, version = DEFAULT_ANDROID_VERSION, iosServices?: string): string {
   if (id === "iphone") {
     if (iosServices === undefined) return "EMULY_PRESET=iphone\n";
     if (!validIosServices(iosServices)) throw new Error("Invalid iPhone services");
@@ -16,7 +16,7 @@ export function deviceEnv(id: string, playStore = false, iosServices?: string): 
   return [
     // setup.sh picks the system image from this line. Quoted: boot.sh sources this file,
     // and the image name has semicolons.
-    `EMULY_IMAGE='${phoneImage(playStore).image}'`,
+    `EMULY_IMAGE='${phoneImage(playStore, version).image}'`,
     `EMULY_PRESET=${preset.id}`,
     `EMULY_DEVICE=${preset.device ?? ""}`,
     `EMULY_LCD_WIDTH=${preset.width ?? ""}`,

@@ -15,14 +15,13 @@ ph_begin kvm
 # The system image (docs/play-store-plan.md). First ~/.emuly-image, which the Play Store devcontainer's
 # onCreateCommand wrote: the codespace's own record wins, so a server that sends a wrong device.env
 # (an old server, a bug) never puts a second 4 GB image on the disk. Then device.env from the server,
-# then the standard image. Only the two known names count.
+# then the standard image. Only the known names count.
 IMAGE_STANDARD="system-images;android-36;google_apis;x86_64"     # Android 16, with root
-IMAGE_PLAYSTORE="system-images;android-36;google_apis_playstore;x86_64"  # Android 16, Google Play, no root
 pick_image() {
   local want=""
   if [ -f "$HOME/.emuly-image" ]; then want=$(head -1 "$HOME/.emuly-image"); fi
   if [ -z "$want" ] && [ -f "$HOME/emuly/device.env" ]; then want=$(sed -n 's/^EMULY_IMAGE=//p' "$HOME/emuly/device.env" | tail -1 | tr -d "'\""); fi
-  case "$want" in "$IMAGE_STANDARD"|"$IMAGE_PLAYSTORE") echo "$want" ;; *) echo "$IMAGE_STANDARD" ;; esac
+  if valid_phone_image "$want"; then echo "$want"; else echo "$IMAGE_STANDARD"; fi
 }
 IMAGE="$(pick_image)"
 IMAGE_DIR="$(printf '%s' "$IMAGE" | tr ';' '/')"
@@ -100,9 +99,33 @@ if [ "$(cat "$SDK_STAMP" 2>/dev/null)" = "$SDK_WANT" ] && [ -x "$SDK_DIR/emulato
   ph_end succeeded none already_present
 else
   yes | sdkmanager --licenses >/dev/null 2>&1 || true
-  # Keep dependency resolution together until isolated comparison verifies splitting is equivalent.
-  sdkmanager --install "platform-tools" "emulator" "build-tools;36.0.0" "$IMAGE" > /dev/null 2>&1 \
-    || sdkmanager "platform-tools" "emulator" "build-tools;36.0.0" "$IMAGE" > /dev/null
+  SDK_LOG=/tmp/emuly-sdk-install.log
+  need=$(image_space_mb "$IMAGE")
+  # A phone that has the image already needs no room for it, also when its stamp is old or missing.
+  if [ -f "$SDK_DIR/$IMAGE_DIR/system.img" ]; then need=0; fi
+  installed=0
+  for _ in 1 2; do
+    # An install that was stopped leaves up to 10 GB here. The setup lock is held, so no other install uses it.
+    rm -rf "$SDK_DIR/.temp"
+    if ! wait_for_disk "$need"; then
+      echo "FATAL: the codespace disk is too full to install Android: $(free_disk_mb) MB free, $need MB needed"
+      disk_state low; exit 1
+    fi
+    # Keep dependency resolution together until isolated comparison verifies splitting is equivalent.
+    # The system.img check: sdkmanager can skip a package that did not unpack.
+    if sdkmanager --install "platform-tools" "emulator" "build-tools;36.0.0" "$IMAGE" > "$SDK_LOG" 2>&1 \
+      && [ -f "$SDK_DIR/$IMAGE_DIR/system.img" ]; then installed=1; break; fi
+    grep -E "Warning|Error|No space" "$SDK_LOG" | tail -3 || true
+    if grep -q "No space left" "$SDK_LOG"; then
+      # The image was larger than expected: ask for more room than there was at the start of this try.
+      need=$((need + 4096))
+      disk_state low
+    fi
+  done
+  rm -rf "$SDK_DIR/.temp"
+  [ "$installed" = 1 ] || { echo "FATAL: the Android SDK install failed"; exit 1; }
+  release_empty_blocks "$SDK_DIR/$IMAGE_DIR/system.img"
+  disk_state ""
   printf '%s' "$SDK_WANT" > "$SDK_STAMP"
   ph_end succeeded none installed
 fi
@@ -135,7 +158,7 @@ else
   echo "AVD: $AVD_NAME exists, left untouched (state preserved)"
 fi
 # The Play Store app shows only when config.ini says so. avdmanager may leave it out.
-if [ "$IMAGE" = "$IMAGE_PLAYSTORE" ] && [ -f "$HOME/.android/avd/${AVD_NAME}.avd/config.ini" ]; then
+if [[ "$IMAGE" == *";google_apis_playstore;"* ]] && [ -f "$HOME/.android/avd/${AVD_NAME}.avd/config.ini" ]; then
   set_cfg "$HOME/.android/avd/${AVD_NAME}.avd/config.ini" PlayStore.enabled true
 fi
 ph_end succeeded none "$disposition"
@@ -143,6 +166,11 @@ ph_end succeeded none "$disposition"
 if [ "$PREBUILD" = 1 ]; then echo "PREBUILD OK: SDK, image and AVD are ready."; exit 0; fi
 # Release the lock before later steps: a daemon they start would inherit fd 8 and hold it.
 exec 8>&-
+
+# The first boot needs room for Android's data. Wait here, where the server polls, not in POST /boot.
+ph_begin disk_wait
+wait_for_userdata_space || exit 1
+ph_end
 
 echo
 echo "SETUP OK. Serial hint: emulator-5554 (boot.sh uses -port 5554)."

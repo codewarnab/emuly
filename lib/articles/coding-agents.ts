@@ -287,12 +287,14 @@ export const agentGuides = profiles.map(({ slug, name, docs, task, start, detail
       { id: "test", title: task, blocks: [
         { p: detail },
         { language: "text", title: `${name} prompt after setup`, code: prompt },
+        { p: `Do you need another Android version? Tell ${name} which one, from Android 11 to 17. See [how to test an app on any Android version](/test-app-on-different-android-versions).` },
         { note: "Stop the phone when you finish to save compute hours. A stopped phone still uses storage. Check [free usage limits](/pricing) before a long run." },
       ] },
     ],
     faq: [[question, answer]],
     related: [
       { href: "/free-cloud-android-emulator-for-ai-agents", title: "Android setup for other AI agents" },
+      { href: "/test-app-on-different-android-versions", title: "Test an app on any Android version with your AI agent" },
       { href: "/test-apk-online", title: "Install and test an APK online" },
       { href: "/android-emulator-in-github-codespaces", title: "How Android runs in GitHub Codespaces" },
     ],

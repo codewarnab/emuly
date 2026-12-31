@@ -9,7 +9,7 @@ OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 javac -nowarn --release 17 -cp "$SDK/platforms/android-36/android.jar" -d "$OUT/classes" UiReader.java
 D8="$(ls -d "$SDK"/build-tools/*/d8 | sort -V | tail -n 1)"
-"$D8" --release --min-api 36 --lib "$SDK/platforms/android-36/android.jar" --output "$OUT/ui-reader.jar" "$OUT"/classes/dev/emuly/*.class
+"$D8" --release --min-api 30 --lib "$SDK/platforms/android-36/android.jar" --output "$OUT/ui-reader.jar" "$OUT"/classes/dev/emuly/*.class
 {
   echo "// Made by phone/ui-reader/build.sh from UiReader.java. Do not edit."
   echo "export const SOURCE_SHA256 = \"$(sha256sum UiReader.java | cut -d' ' -f1)\";"

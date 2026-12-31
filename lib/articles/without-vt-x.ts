@@ -6,7 +6,7 @@ export const NO_VTX: Article = {
   description: "Why the Android emulator needs VT-x or AMD-V, how to check and turn it on, and what to use when your computer cannot: a real phone or a free cloud emulator.",
   answer: "The modern Android emulator needs hardware virtualization: Intel VT-x or AMD-V on x86 computers. Without it, the emulator does not start, or it is far too slow to use. First check if your CPU has it and turn it on in the BIOS. If you cannot, use a real phone or a cloud emulator such as [Emuly](/), where the virtualization runs on a remote machine.",
   published: "2026-11-29",
-  updated: "2026-12-06",
+  updated: "2026-12-31",
   readMin: 7,
   keywords: ["Android emulator without VT-x", "Android emulator without virtualization", "VT-x not available Android emulator", "AMD-V Android emulator", "HAXM alternative", "Android emulator no hardware acceleration"],
   sections: [
@@ -44,7 +44,7 @@ export const NO_VTX: Article = {
       { p: "On Windows, the emulator needs a hypervisor driver. There are three, and only one is the right choice today." },
       { list: [
         ["WHPX (use this)", "Windows Hypervisor Platform. Google recommends it. It needs Windows 10 version 1803 or later, and it works at the same time as Hyper-V, WSL 2 and Docker Desktop."],
-        ["AEHD", "The Android Emulator hypervisor driver. It works only when Hyper-V is off. Google ends support on 31 December 2026."],
+        ["AEHD", "The Android Emulator hypervisor driver. It works only when Hyper-V is off. Google ended support on 31 December 2026, and Android Studio now helps you move to WHPX."],
         ["HAXM", "Intel stopped work on it in 2023. From emulator 36.2, the emulator does not use HAXM at all. Old guides that say \"install HAXM\" are out of date."],
       ] },
       { p: "Most conflicts come from AEHD or HAXM with Hyper-V. Hyper-V turns on with WSL 2, Docker Desktop, and Windows security features such as **Core Isolation** (memory integrity). You do not need to turn these off. Use WHPX:" },
@@ -68,7 +68,7 @@ export const NO_VTX: Article = {
     ] },
     { id: "options", title: "Options without VT-x", blocks: [
       { table: { head: ["Option", "Needs VT-x on your computer", "Cost", "Notes"], us: "Cloud emulator (Emuly)", rows: [
-        ["Cloud emulator (Emuly)", "No", "Free", "Android 16 with KVM on a remote machine. About 30 h a month on GitHub Free."],
+        ["Cloud emulator (Emuly)", "No", "Free", "[Android 11 to 17](/android-emulator) with KVM on a remote machine. About 30 h a month on GitHub Free."],
         ["Real phone over USB", "No", "Free", "The fastest choice if you have an Android phone."],
         ["Paid cloud device farm", "No", "Paid", "Real phones from many brands. Free trials are short."],
         ["Software emulation", "No", "Free", "Too slow for app testing on modern Android."],
@@ -78,8 +78,9 @@ export const NO_VTX: Article = {
     ] },
   ],
   related: [
-    { href: "/android-emulator-for-low-ram-laptop", title: "Android emulator for a low-RAM laptop (4 GB or 8 GB)" },
+    { href: "/android-emulator-for-low-ram-laptop", title: "Android emulator for a low-end PC or laptop (4 GB or 8 GB of RAM)" },
     { href: "/android-emulator-in-github-codespaces", title: "Run the Android emulator in GitHub Codespaces" },
+    { href: "/android-emulator", title: "Android emulator online: all versions from 11 to 17" },
     { href: "/compare", title: "Free Android emulators online, compared" },
   ],
 };

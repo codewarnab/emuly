@@ -7,6 +7,15 @@ import type { RunnerPath } from "./phone-link.ts";
 import { screenElements } from "./ui-labels.ts";
 
 type ScreenPhone = { state: string; android_state: string };
+/** The fixed type of a screen image, or undefined when the bytes are not a PNG or an allowed WebP. */
+function imageType(response: Response, bytes: ArrayBuffer, webp: boolean) {
+  if (!response.ok) return undefined;
+  const type = response.headers.get("content-type") ?? "", head = Buffer.from(bytes).subarray(0, 12);
+  if (type.startsWith("image/png") && head.subarray(0, 8).toString("hex") === "89504e470d0a1a0a") return "image/png";
+  if (webp && type.startsWith("image/webp") && head.toString("latin1", 0, 4) === "RIFF" && head.toString("latin1", 8, 12) === "WEBP") return "image/webp";
+  return undefined;
+}
+
 /** Session identity and ownership are checked on every frame and input request. */
 export function createPhoneScreenApi({ user, phone, runner }: {
   user: () => Promise<{ id: number; authKind?: "session" | "agent" } | null>;
@@ -60,11 +69,15 @@ export function createPhoneScreenApi({ user, phone, runner }: {
       // Transfer). Only this fixed value is passed on; the runner scales with ffmpeg. A runner without
       // scale support ignores the query and sends the full PNG, which still works.
       const thumb = new URL(request.url).searchParams.get("size") === "thumb";
-      const response = await runner(identity.id, id, "/screenshot", undefined, thumb ? { scale: "0.25" } : undefined);
+      // The dashboard names image/webp in Accept (SCREEN_ACCEPT) and gets a lossless WebP: the same pixels in
+      // about half the bytes. An older runner, or a failed encode, sends a PNG.
+      const webp = request.headers.get("accept")?.includes("image/webp") ?? false;
+      const query = { ...(thumb ? { scale: "0.25" } : {}), ...(webp ? { format: "webp" } : {}) };
+      const response = await runner(identity.id, id, "/screenshot", undefined, Object.keys(query).length ? query : undefined);
       const bytes = await response.arrayBuffer();
-      if (!response.ok || !response.headers.get("content-type")?.startsWith("image/png") ||
-        Buffer.from(bytes).subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") throw new Error("Invalid screenshot");
-      return new Response(bytes, { headers: { "Content-Type": "image/png", "Cache-Control": NO_STORE,
+      const type = imageType(response, bytes, webp);
+      if (!type) throw new Error("Invalid screenshot");
+      return new Response(bytes, { headers: { "Content-Type": type, "Cache-Control": NO_STORE,
         "X-Content-Type-Options": "nosniff" } });
     } catch { return json("Screen unavailable. Retrying…", 502); }
   };

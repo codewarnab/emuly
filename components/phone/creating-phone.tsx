@@ -8,9 +8,9 @@ import w from "./creating-phone.module.css";
 /** Most creates take 2 to 4 s. After this long the text says that the wait is longer than normal. */
 const SLOW_MS = 9_000;
 const VIEW = { width: 380, height: 184 };
-const parts = (preset: string) => [
+const parts = (preset: string, version: number) => [
   { label: `${PHONE_HOST.cores} cores`, side: -1, y: 48 },
-  { label: phoneSystemLabel(preset), side: 1, y: 48 },
+  { label: phoneSystemLabel(preset, version), side: 1, y: 48 },
   { label: `${PHONE_HOST.memoryGB} GB RAM`, side: -1, y: 128 },
   { label: `${PHONE_HOST.diskGB} GB disk`, side: 1, y: 128 },
 ] as const;
@@ -18,14 +18,14 @@ const CHIP = { width: 92, height: 30 };
 
 /** The waiting stage of the New phone dialog: the parts of the machine connect to the chosen phone while GitHub
     accepts the codespace. `href` is the page of the created phone, once there is one. */
-export function CreatingPhone({ preset, href }: { preset: string; href?: string }) {
+export function CreatingPhone({ preset, version, href }: { preset: string; version: number; href?: string }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), SLOW_MS);
     return () => clearTimeout(timer);
   }, []);
   return <div className={w.stage} data-done={href ? true : undefined}>
-    <Drawing id={preset} />
+    <Drawing id={preset} version={version} />
     <div role="status" className={w.text}>
       <b>{href ? "Phone created" : "Making your phone"}</b>
       <span>{href ? <>Opening it now{/* A fallback: it shows only when the page does not open. */} <Link className={w.open} href={href}>Open phone</Link></> : slow ? "GitHub is slower than normal. Keep this page open." : "GitHub is preparing its codespace"}</span>
@@ -33,7 +33,7 @@ export function CreatingPhone({ preset, href }: { preset: string; href?: string 
   </div>;
 }
 
-function Drawing({ id }: { id: string }) {
+function Drawing({ id, version }: { id: string; version: number }) {
   const preset = devicePreset(id) ?? DEVICE_PRESETS[0]!;
   const ratio = (preset.width ?? 1) / (preset.height ?? 2);
   // The shape of the chosen screen, as large as the space allows.
@@ -46,7 +46,7 @@ function Drawing({ id }: { id: string }) {
   const icons = Array.from({ length: columns * rows }, (_, index) => ({ column: index % columns, row: Math.floor(index / columns) }));
   const middle = VIEW.height / 2;
   return <svg className={w.art} viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} aria-hidden="true">
-    {parts(id).map((part, index) => {
+    {parts(id, version).map((part, index) => {
       const chipX = part.side < 0 ? 6 : VIEW.width - 6 - CHIP.width;
       const from = part.side < 0 ? chipX + CHIP.width : chipX;
       const to = part.side < 0 ? left - 3 : left + width + 3;

@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { agentGuides } from "./articles/coding-agents.ts";
-import { FAQS, faqPageMarkdown, llmsTxt } from "./site-content.ts";
+import { versionGuides } from "./articles/android-versions.ts";
+import { ANDROID_VERSIONS } from "./shared/phone-images.ts";
+import { FAQS, KEY_FACTS, faqPageMarkdown, llmsTxt } from "./site-content.ts";
 
 test("each coding agent has a unique guide linked from the FAQ and its Markdown copy", () => {
   const markdown = faqPageMarkdown("https://emuly.test/");
@@ -12,6 +14,18 @@ test("each coding agent has a unique guide linked from the FAQ and its Markdown 
     paths.add(article.path);
     assert.equal(FAQS.filter(f => f.article === article.path).length, 1);
     assert.ok(markdown.includes(`(https://emuly.test${article.path}.md)`));
+  }
+});
+
+// A new Android version in the New phone dialog must also get its guide, its FAQ entry and its place in the facts.
+test("each Android version that a phone can run has a guide, a FAQ entry and a fact", () => {
+  const markdown = faqPageMarkdown("https://emuly.test/");
+  assert.deepEqual(versionGuides.map(g => g.version), ANDROID_VERSIONS.map(v => v.version));
+  const facts = KEY_FACTS.find(([name]) => name === "Android versions")?.[1] ?? "";
+  for (const { version, article } of versionGuides) {
+    assert.equal(FAQS.filter(f => f.article === article.path).length, 1);
+    assert.ok(markdown.includes(`(https://emuly.test${article.path}.md)`));
+    assert.match(facts, new RegExp(`\\b${version}\\b`));
   }
 });
 

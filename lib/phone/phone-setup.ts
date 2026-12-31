@@ -34,7 +34,9 @@ export type SetupResult = { state: SetupStatus | "failed"; cursor: number; progr
    * unknown_choices ("working"): this server does not know the phone's saved choices, and nothing usable is installed.
    * Another server may install it. newer_files ("failed"): the files of a newer server do not start, and they stay.
    */
-  reason?: "unknown_choices" | "newer_files" };
+  reason?: "unknown_choices" | "newer_files";
+  /** "wait": setup waits for GitHub to free disk space. "low": setup failed because the disk stayed full (phone/scripts/env.sh). */
+  disk?: "wait" | "low" };
 
 /** Runs in the codespace in the background, so no connection stays open while Android installs. */
 const RUN = `#!/usr/bin/env bash
@@ -69,7 +71,7 @@ touch .failed
  * know the phone's choices. The script then holds no files. It writes the keys, uses or starts what is installed,
  * and prints EMULY_UNKNOWN when nothing usable is installed.
  */
-export function setupScript(cursor = 0, preset: string | null = DEFAULT_DEVICE_PRESET, directKey?: string, eventsFile?: string, runnerKey?: string, playStore = false, iosServices?: string) {
+export function setupScript(cursor = 0, preset: string | null = DEFAULT_DEVICE_PRESET, directKey?: string, eventsFile?: string, runnerKey?: string, playStore = false, androidVersion?: number, iosServices?: string) {
   const known = preset !== null;
   const configuration = phoneConfiguration(playStore, preset);
   const uploads = known ? readSetupFiles(setupFiles(configuration)) : [];
@@ -80,7 +82,7 @@ export function setupScript(cursor = 0, preset: string | null = DEFAULT_DEVICE_P
   const files: [string, string][] = !known ? [] : [...uploads.map(([file, text]) => [file, Buffer.from(text).toString("base64")] as [string, string]),
     ["runner/ws.cjs", readFileSync(join(process.cwd(), "node_modules/next/dist/compiled/ws/index.js")).toString("base64")],
     ["runner/ws.LICENSE", readFileSync(join(process.cwd(), "node_modules/next/dist/compiled/ws/LICENSE")).toString("base64")],
-    ["device.env", Buffer.from(deviceEnv(preset, playStore, iosServices)).toString("base64")],
+    ["device.env", Buffer.from(deviceEnv(preset, playStore, androidVersion, iosServices)).toString("base64")],
     ["run.sh", Buffer.from(run).toString("base64")]];
   const writes = files.map(([file, body]) => `mkdir -p "$(dirname "${file}")"\necho '${body}' | base64 -d > "${file}"`);
   const hash = known ? filesVersion(uploads) : "unknown";
@@ -124,6 +126,7 @@ emuly_reason() {
   h=$(curl -fsS -m 3 http://127.0.0.1:${PORTS.RUNNER}/health 2>/dev/null | grep -oE '"(version|scripts)":("[^"]*"|[0-9]+)' | tr '\\n' ' ')
   echo "EMULY_REASON $1 health=[$h] want_version=${RUNNER_VERSION} want_scripts=${hash} runners=$(pgrep -fc '^node (runner|ios)/runner[.]mjs$')"
 }
+emuly_disk() { [ ! -f .disk-state ] || echo "EMULY_DISK=$(cat .disk-state)"; }
 # A newer server finished its setup here: use or start its files, never write over them.
 # Without .setup-done that setup stopped half way, so its files do not count.
 emuly_newer() {
@@ -133,24 +136,24 @@ emuly_newer() {
 emuly_newer
 # Each launch writes .pid and a report removes it. So .failed without .pid is old: an earlier run.sh failed after the report.
 [ -f .pid ] || rm -f .failed
-if [ -f .failed ]; then rm -f .failed .pid; echo EMULY_FAILED; exit 1; fi
+if [ -f .failed ]; then rm -f .failed .pid; emuly_disk; echo EMULY_FAILED; exit 1; fi
 # Wait up to 75 s, below the 90 s tunnel timeout, so this call can report readiness.
 emuly_wait() {
   [ -f .pid ] && kill -0 "$(cat .pid)" 2>/dev/null || return 0
   for i in $(seq 1 75); do
-    if [ -f .failed ]; then rm -f .failed .pid; echo EMULY_FAILED; exit 1; fi
+    if [ -f .failed ]; then rm -f .failed .pid; emuly_disk; echo EMULY_FAILED; exit 1; fi
     if emuly_current; then echo EMULY_READY; exit 0; fi
     if ! kill -0 "$(cat .pid)" 2>/dev/null; then
       # Setup ended. Check once more: a runner that came up at the end is ready.
       if emuly_current; then echo EMULY_READY; exit 0; fi
       # After this server's own launch, an ended setup with no current runner is a failure, not "working".
       # Remove .failed too: run.sh may write it just after the check above, and the next call must not report it again.
-      if [ "$1" = final ]; then emuly_reason ended; rm -f .pid .failed; echo EMULY_FAILED; exit 1; fi
+      if [ "$1" = final ]; then emuly_reason ended; rm -f .pid .failed; emuly_disk; echo EMULY_FAILED; exit 1; fi
       return 0
     fi
     sleep 1
   done
-  emuly_reason waiting; echo EMULY_WORKING; exit 0
+  emuly_reason waiting; emuly_disk; echo EMULY_WORKING; exit 0
 }
 emuly_wait
 # Look again: the newer setup may have finished during the wait.
@@ -162,7 +165,7 @@ if emuly_newer; then
   emuly_reason kept; rm -f .pid .failed; echo EMULY_FAILED; exit 1
 fi
 ${known ? `# Not finished until run.sh ends: a stop in the middle must not let the next autostart trust these files.
-rm -f .setup-done
+rm -f .setup-done .disk-state
 ${writes[0]}
 export EMULY_DIAGNOSTICS=${diagnosticOperation() ? "1" : "0"}
 export PH_OPERATION_ID=${diagnosticOperation() ?? "disabled"}
@@ -188,7 +191,7 @@ export function createPhoneSetup({ token, exec = codespaceExec, openPort = openC
   exec?: typeof codespaceExec;
   openPort?: typeof openCodespacePort;
 }) {
-  async function ingest(output: string): Promise<Omit<SetupResult, "state">> {
+  async function ingest(output: string): Promise<Omit<SetupResult, "state" | "disk">> {
     const progress = output.split("\n").find(line => line.startsWith("EMULY_PROGRESS="));
     if (progress) {
       try {
@@ -279,7 +282,7 @@ export function createPhoneSetup({ token, exec = codespaceExec, openPort = openC
     const events = runnerEventsFile(codespaceName, { baseUrl: process.env.EMULY_BASE_URL, secret: env.tokenKeys[0], bypass: runnerEventsBypass() });
     let result;
     try {
-      result = await exec({ token: secret, codespaceName, command: "bash --noprofile --norc -s", stdin: setupScript(await progressCursor(), choices?.preset ?? null, directKeyFile(codespaceName), events, runnerKey, choices?.playStore, choices?.iosServices), timeoutMs: 90_000, outputLimit: 32768 });
+      result = await exec({ token: secret, codespaceName, command: "bash --noprofile --norc -s", stdin: setupScript(await progressCursor(), choices?.preset ?? null, directKeyFile(codespaceName), events, runnerKey, choices?.playStore, choices?.androidVersion, choices?.iosServices), timeoutMs: 90_000, outputLimit: 32768 });
     } catch (error) {
       throw new PhoneSetupError("Could not reach the codespace. Emuly will retry setup.");
     }
@@ -290,9 +293,10 @@ export function createPhoneSetup({ token, exec = codespaceExec, openPort = openC
     // Why setup is not ready yet (version and hash only), so a stuck setup names its cause in the logs.
     const reason = output.split("\n").find(line => line.startsWith("EMULY_REASON "));
     if (reason && !output.includes("EMULY_READY")) console.warn(`[setup] ${codespaceName} ${reason.slice(13, 240).replace(/[^\w .:=\[\]"-]/g, "_")}`);
+    const disk = /^EMULY_DISK=(wait|low)$/m.exec(output)?.[1] as "wait" | "low" | undefined;
     if (result.code === 0 && output.includes("EMULY_READY")) return { state: "ready", ...progress };
-    if (result.code === 0 && output.includes("EMULY_WORKING")) return { state: "working", ...progress };
+    if (result.code === 0 && output.includes("EMULY_WORKING")) return { state: "working", ...progress, ...(disk ? { disk } : {}) };
     if (result.code === 0 && output.includes("EMULY_UNKNOWN")) return { state: "working", ...progress, reason: "unknown_choices" };
-    return { state: "failed", ...progress, ...(output.includes("EMULY_NEWER") && output.includes("EMULY_FAILED") ? { reason: "newer_files" as const } : {}) };
+    return { state: "failed", ...progress, ...(disk ? { disk } : {}), ...(output.includes("EMULY_NEWER") && output.includes("EMULY_FAILED") ? { reason: "newer_files" as const } : {}) };
   }, { collect, quickCheck, readHealth });
 }

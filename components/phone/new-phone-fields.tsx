@@ -9,12 +9,18 @@ import { InfoTip } from "@/components/ui/info-tip";
 import { Select } from "@/components/ui/select";
 import { DEFAULT_DEVICE_PRESET, DEVICE_PRESETS } from "@/lib/shared/device-presets";
 import { IDLE_MAX, IDLE_MIN, IDLE_PRESETS, idleLabel } from "@/lib/shared/idle";
+import { ANDROID_VERSIONS, COMING_SOON_VERSIONS, DEFAULT_ANDROID_VERSION } from "@/lib/shared/phone-images";
 import { phoneSystemLabel, DEFAULT_PLAY_STORE, PHONE_HOST } from "@/lib/shared/phone-config";
 import { IOS_SERVICES } from "@/lib/shared/ios-services";
 import { DevicePreview } from "./device-preview";
+import { androidLimits, VersionPreview } from "./version-preview";
 import f from "./new-phone-fields.module.css";
 
 const TYPES = DEVICE_PRESETS.filter(item => item.id !== "iphone").map(item => ({ value: item.id, label: item.label, note: item.width ? `${item.width} × ${item.height}` : undefined }));
+const VERSIONS = ANDROID_VERSIONS.map(item => {
+  const soon = COMING_SOON_VERSIONS.includes(item.version);
+  return { value: String(item.version), label: `Android ${item.version}`, disabled: soon, note: soon ? "Coming soon" : item.version === DEFAULT_ANDROID_VERSION ? "Default" : undefined };
+});
 const IDLE = [...IDLE_PRESETS.map(minutes => ({ value: String(minutes), label: idleLabel(minutes) })), { value: "custom", label: "Custom", note: `${IDLE_MIN}–${IDLE_MAX} min` }];
 
 /** The choices of the New phone dialog: a settings list with one line for each choice. */
@@ -24,6 +30,7 @@ export function NewPhoneFields({ defaultIdle, usage, stopped, pending, children 
   const [ios, setIos] = useState(false);
   const [services, setServices] = useState<string[]>([]);
   const [androidPreset, setAndroidPreset] = useState(DEFAULT_DEVICE_PRESET);
+  const [version, setVersion] = useState(DEFAULT_ANDROID_VERSION);
   const [play, setPlay] = useState(DEFAULT_PLAY_STORE);
   const [idle, setIdle] = useState((IDLE_PRESETS as readonly number[]).includes(defaultIdle) ? String(defaultIdle) : "custom");
   const [custom, setCustom] = useState(String(defaultIdle));
@@ -37,7 +44,8 @@ export function NewPhoneFields({ defaultIdle, usage, stopped, pending, children 
           <button type="button" aria-pressed={ios} onClick={() => setIos(true)}>iPhone <small>Beta</small></button>
         </div>
       </div>
-      {!ios && <div><span>Version</span><span className={f.version}>{phoneSystemLabel(preset)}</span></div>}
+      {!ios && <div><label htmlFor="np-android">Version</label><span className={f.control}><Select id="np-android" describedBy="np-limits" value={String(version)} onChange={value => setVersion(Number(value))} options={VERSIONS} renderPreview={shown => <VersionPreview shown={shown} />} /></span></div>}
+      {!ios && <p id="np-limits" className={f.limits} role="status" aria-atomic="true">{androidLimits(version).map(([, text]) => text).join(" ")}</p>}
       {!ios && <div><label htmlFor="np-type">Model</label><span className={f.control}><Select id="np-type" value={androidPreset} onChange={setAndroidPreset} options={TYPES} renderPreview={shown => <DevicePreview shown={shown} />} /></span></div>}
       {ios && <ServicePicker selected={services} onChange={setServices} />}
       {/* Fixed when the phone is made: a Google Play phone has its own image (docs/play-store-plan.md). */}
@@ -62,6 +70,7 @@ export function NewPhoneFields({ defaultIdle, usage, stopped, pending, children 
       </div>
     </div>
     <input type="hidden" name="devicePreset" value={preset} />
+    {!ios && <input type="hidden" name="androidVersion" value={version} />}
     {!ios && play && <input type="hidden" name="playStore" value="1" />}
     {idle !== "custom" && <input type="hidden" name="idleTimeoutMin" value={idle} />}
     {children}

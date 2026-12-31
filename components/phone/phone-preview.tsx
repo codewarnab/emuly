@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import s from "@/components/console.module.css";
+import { SCREEN_ACCEPT } from "./screen-accept";
 
 export function PhonePreview({ id, ready, wide, className, imageClassName, children }: { id?: string; ready?: boolean; wide?: boolean; className?: string; imageClassName?: string; children: ReactNode }) {
   const [frame, setFrame] = useState("");
@@ -24,7 +25,7 @@ export function PhonePreview({ id, ready, wide, className, imageClassName, child
       let next = "";
       try {
         const response = await fetch(`/app/phones/${encodeURIComponent(id!)}/screen.png?size=thumb`, {
-          cache: "no-store", signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]),
+          cache: "no-store", headers: SCREEN_ACCEPT, signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]),
         });
         if (!response.ok) return;
         next = URL.createObjectURL(await response.blob());

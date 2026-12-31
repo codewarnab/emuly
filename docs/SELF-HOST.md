@@ -108,6 +108,34 @@ regions you use. Prebuild storage is billed to the fork owner. Set
 for Google Play phones (plus optional `EMULY_TEMPLATE_REF` for a non-default branch).
 Emulator and runner setup still runs after the Codespace becomes Available.
 
+### Android versions in a custom template
+
+Keep the `.devcontainer` folders and `phone/scripts` from Emuly on the template branch
+(`EMULY_TEMPLATE_REF`, or the repository default). Each folder contains a
+`devcontainer.json` whose `onCreateCommand` must select the matching image.
+
+| Android | Standard folder under `.devcontainer/` | Google Play folder |
+| --- | --- | --- |
+| 16 | `phone` | `phone-playstore` |
+| 11–15, 17 | `phone-android-13` for Android 13 | `phone-android-13-playstore` for Android 13 |
+
+Replace `13` with each version from 11 through 15, or 17. To use another layout, set
+repository-relative file paths in the Emuly server environment. For example,
+under `services.emuly` in Compose, add
+
+```yaml
+environment:
+  EMULY_TEMPLATE_REPO: owner/fork
+  EMULY_TEMPLATE_REPOSITORY_ID: "123456"
+  EMULY_DEVCONTAINER_PATH_13: .devcontainer/api33/devcontainer.json
+  EMULY_PLAYSTORE_DEVCONTAINER_PATH_13: .devcontainer/api33-play/devcontainer.json
+```
+
+Each override applies only to that version and image. Unset paths for Android
+11–15 and 17 use the folders above. For Android 16 use the same variables without the
+numeric suffix. If unset on a custom template, GitHub chooses its default
+devcontainer. Configure prebuilds separately for each branch and path you use.
+
 ## Volumes and backups
 
 | Volume        | Contents                                    |

@@ -8,13 +8,13 @@ export const BROWSERSTACK_ALTERNATIVES: Article = {
   description: "Free and paid alternatives to BrowserStack App Live for Android: Emuly, Appetize, Genymotion Cloud, AWS Device Farm, Firebase Test Lab and the local emulator, with free time and when each one fits.",
   answer: "BrowserStack App Live gives real phones in the browser. It is the right choice for tests on real hardware and iOS, but after a one-time trial it is paid. For a free Android emulator every month, use [Emuly](/): about 30 hours a month in your own GitHub Codespace.",
   published: "2026-12-06",
-  updated: "2026-12-06",
+  updated: "2026-12-31",
   readMin: 4,
   keywords: ["BrowserStack alternatives", "BrowserStack alternative free", "free BrowserStack alternative for Android", "BrowserStack App Live alternative", "cheaper than BrowserStack"],
   sections: [
     { id: "comparison", title: "Comparison", blocks: [
       { table: { head: ["Tool", "Type", "Free time (check the vendor)", "Best for"], us: "Emuly", rows: [
-        ["Emuly", "Android 16 emulator in your own GitHub Codespace", "About 30 h a month on GitHub Free", "Daily development, AI coding agents, manual tests"],
+        ["Emuly", "Android 11 to 17 emulator in your own GitHub Codespace", "About 30 h a month on GitHub Free", "Daily development, AI coding agents, manual tests"],
         ["[BrowserStack App Live](https://www.browserstack.com/pricing?product=app-live)", "Real phones", "One-time trial, then from about $39 a month", "Real hardware from many brands, iOS"],
         ["[Appetize](https://appetize.io/pricing)", "Android and iOS apps streamed in the browser", "30 min a month, 3-min sessions", "Demos and embeds"],
         ["Genymotion Cloud", "Cloud Android emulators", "1 h trial on request, then $0.06 a minute (SaaS, checked 8 Dec 2026)", "QA teams, CI at scale"],
@@ -57,7 +57,7 @@ export const VS_BROWSERSTACK: Article = {
   description: "Emuly vs BrowserStack App Live: price, real phones vs emulators, platforms, adb, agent access and limits, side by side.",
   answer: "[Emuly](/) is a free Android emulator in your own GitHub Codespace, with about 30 hours a month. BrowserStack App Live is a paid service with real Android and iOS phones, after a one-time trial. Use Emuly for daily development and agent tests. Use BrowserStack for checks on real hardware.",
   published: "2026-12-06",
-  updated: "2026-12-06",
+  updated: "2026-12-31",
   readMin: 3,
   keywords: ["Emuly vs BrowserStack", "BrowserStack vs Emuly", "BrowserStack App Live comparison", "free BrowserStack alternative"],
   sections: [
@@ -65,7 +65,7 @@ export const VS_BROWSERSTACK: Article = {
       { table: { head: ["", "Emuly", "BrowserStack App Live"], rows: [
         ["Price", "Free. About 30 h a month on GitHub Free, about 45 h on Pro", "One-time trial, then from about $39 a month"],
         ["Devices", "Android emulator", "Real phones from many brands"],
-        ["Platforms", "Android 16 (API 36)", "Android and iOS"],
+        ["Platforms", "[Android 11 to 17](/android-emulator)", "Android and iOS"],
         ["Where it runs", "A codespace in your GitHub account", "BrowserStack's device cloud"],
         ["adb", "Full adb, logcat and scrcpy", "Dev tools in the browser"],
         ["Agent access", "HTTP API, `emuly` CLI, agent skill", "Appium through App Automate (a separate product)"],

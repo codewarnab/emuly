@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { EMULATOR_SERIAL, TALKBACK_RATE, talkbackRatePercent } from "./contracts.mjs";
 import {
-  ACTIONS, DISABLE_SCRIPT, ESPEAK_PACKAGE, PIPER_PACKAGE, STATE_SCRIPT,
+  ACTIONS, DISABLE_SCRIPT, ESPEAK_PACKAGE, PIPER_PACKAGE, STATE_SCRIPT, TALKBACK_PACKAGE,
   createConsole, gesture, logTime, onScript, play, readState, spokenText,
 } from "./talkback.mjs";
 import { HttpError } from "./routes.mjs";
@@ -156,6 +156,11 @@ export function createTalkback({ adb, adbPath, espeakApk, piperApk, screenChange
   // A PID and preferences alone cannot prove startup finished after an unsuccessful on.
   let startupFailed = false;
   async function turnOn() {
+    // Google's Android 11 image has no TalkBack. Without this check, "on" would answer on: true and say nothing.
+    // Require the framework package as evidence that Package Manager answered.
+    const packages = (await adb(["shell", "pm list packages --user 0"], { timeout: 5000 })).trim().split(/\r?\n/);
+    if (!packages.includes("package:android")) throw new HttpError(503, "Could not check installed packages. Try again.", false);
+    if (!packages.includes(`package:${TALKBACK_PACKAGE}`)) throw new HttpError(501, "This phone has no TalkBack. Its Android version does not include it.", false);
     const start = Date.now();
     // Leave the on script its time; the voice steps get the rest of the budget.
     const left = () => start + ON_BUDGET_MS - ON_SCRIPT_MS - Date.now();

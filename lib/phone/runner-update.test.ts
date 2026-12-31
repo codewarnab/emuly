@@ -51,10 +51,10 @@ function harness(client: ReturnType<typeof createClient>, { start = 16, busy = q
 for (const legacy of [false, true]) test(`runner updates use ${legacy ? "legacy" : "saved"} screen and image`, async () => {
   const client = await database([["p1", "running", "ready"]]);
   try {
-    if (!legacy) await client.execute("UPDATE phones SET device_preset='pixel_9', play_store=1");
+    if (!legacy) await client.execute("UPDATE phones SET device_preset='pixel_9', play_store=1, android_version=13");
     const { updater, installed } = harness(client);
     await updater.pass();
-    assert.deepEqual(installed.map(p => p.choices), [{ preset: legacy ? "generic" : "pixel_9", playStore: !legacy }]);
+    assert.deepEqual(installed.map(p => p.choices), [{ preset: legacy ? "generic" : "pixel_9", playStore: !legacy, androidVersion: legacy ? 16 : 13 }]);
   } finally { client.close(); }
 });
 
@@ -316,8 +316,8 @@ test("a stop, a use or an unknown choice that comes during the check wins over t
 });
 
 test("the install gets the saved choices of that moment, and an old key alone is a reason to install", async () => {
-  const changed = await onePass([{ id: "p1" }], { on: async db => { await db.execute("UPDATE phones SET device_preset = 'pixel_9', play_store = 1"); } });
-  assert.deepEqual([changed.results, changed.chosen], [{ p1: "updated" }, [{ preset: "pixel_9", playStore: true }]]);
+  const changed = await onePass([{ id: "p1" }], { on: async db => { await db.execute("UPDATE phones SET device_preset = 'pixel_9', play_store = 1, android_version = 13"); } });
+  assert.deepEqual([changed.results, changed.chosen], [{ p1: "updated" }, [{ preset: "pixel_9", playStore: true, androidVersion: 13 }]]);
   changed.client.close();
   const current = { ok: true, version: 17, scripts: "standard" };
   for (const [key, result] of [["old", "updated"], ["new", "current"]] as const) {

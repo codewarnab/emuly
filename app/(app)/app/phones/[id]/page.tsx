@@ -44,6 +44,7 @@ import { SpeedNote } from "@/components/phone/speed-note";
 import { speedNoteOpen } from "../../../../../lib/shared/speed-note";
 import { env } from "../../../../../lib/env";
 import { optionalRead } from "../../../../../lib/optional-read";
+import { DEFAULT_ANDROID_VERSION } from "../../../../../lib/shared/phone-images";
 import { devicePreset, isWide, screenAspect } from "../../../../../lib/shared/device-presets";
 
 // A Stop server action may call the runner three times, up to 80 s each.
@@ -183,7 +184,7 @@ async function StoredPhone({ phone, user, search }: {
               : <p role="status">The activity log did not load. Reload the page to try again.</p>)}
           </Suspense>}
         </section>
-        <HostSpecs rows={[["Screen", devicePreset(phone.device_preset)?.short ?? "Generic"], ["System", ios ? "iOS 26.5" : phone.play_store === 1 ? "Google Play" : "Full access"], ...hostRows, ["Idle stop", idleLabel(phone.idle_timeout_min)]]} warn={storage ? ["Disk"] : []} />
+        <HostSpecs rows={[["Screen", devicePreset(phone.device_preset)?.short ?? "Generic"], ...(ios ? [] : [["Android", `Android ${phone.android_version ?? DEFAULT_ANDROID_VERSION}`] as [string, string]]), ["System", ios ? "iOS 26.5" : phone.play_store === 1 ? "Google Play" : "Full access"], ...hostRows, ["Idle stop", idleLabel(phone.idle_timeout_min)]]} warn={storage ? ["Disk"] : []} />
         <Suspense fallback={<p role="status">Loading links…</p>}>
           {/* With no stored links, the panel asks the runner once. */}
           {links.then(stored => <PhoneLinks id={phone.id} running={phone.state === "running"} push={linksPush} stored={stored ?? null} />)}

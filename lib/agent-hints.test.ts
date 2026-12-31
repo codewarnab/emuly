@@ -36,13 +36,13 @@ test("the JSON hint is sent at most once per 10 minutes", async () => {
   assert.ok((await cycle()).hints);
 });
 
-test("no hints for sessions, other keys, hints off, or the screenshot route", async () => {
+test("no hints for sessions, other keys, hints off, or a screenshot that names its format", async () => {
   const box = createHintBox();
   const session = await box.begin(req("POST", "/v1/phones/p1/adb", { cookie: "emuly_session=x" }))(png());
   assert.equal(session.headers.get("x-emuly-hint"), null);
   const off = await box.begin(req("POST", "/v1/phones/p1/adb", { ...key, "x-emuly-hints": "off" }))(png());
   assert.equal(off.headers.get("x-emuly-hint"), null);
-  const route = await box.begin(req("GET", "/v1/phones/p1/screenshot"))(png());
+  const route = await box.begin(req("GET", "/v1/phones/p1/screenshot?format=png"))(png());
   assert.equal(route.headers.get("x-emuly-hint"), null);
 
   await box.begin(req("POST", "/v1/phones/p1/adb"))(png());
@@ -216,8 +216,26 @@ test("the caller's own hint goes into the reply, and over 20 screenshots a minut
   const listed = await box.begin(new Request(`${base}/v1/phones`, { headers: key }))(json({ phones: [] }), "use_slower_poll");
   assert.equal((await listed.json()).hints[0].code, "use_slower_poll");
   const shoot = async () => { now += 1_000; return (await box.begin(new Request(`${base}/v1/phones/p1/screenshot`, { headers: key }))(png())).headers.get("x-emuly-hint"); };
-  for (let i = 0; i < 20; i++) assert.equal(await shoot(), null);
+  for (let i = 0; i < 20; i++) assert.equal(await shoot(), "use_webp");
   assert.equal(await shoot(), "use_live_feed");
   now += 60_000;
-  assert.equal(await shoot(), null);
+  assert.equal(await shoot(), "use_webp");
+});
+
+test("a PNG screenshot with no format gets the WebP hint; a named format, an error or a session does not", async () => {
+  const shot = async (query: string, response = png(), headers: Record<string, string> = key) => {
+    const box = createHintBox();
+    const reply = await box.begin(req("GET", `/v1/phones/p1/screenshot${query}`, headers))(response);
+    const next = await (await box.begin(req("GET", "/v1/phones/p1", headers))(json({}))).json() as { hints?: { code: string }[] };
+    return [reply.headers.get("x-emuly-hint"), next.hints?.map(hint => hint.code)];
+  };
+  assert.deepEqual(await shot(""), ["use_webp", ["use_webp"]]);
+  assert.deepEqual(await shot("?scale=0.5"), ["use_webp", ["use_webp"]]);
+  assert.deepEqual(await shot("?format="), ["use_webp", ["use_webp"]], "the route reads an empty format as PNG");
+  const none = [null, undefined];
+  assert.deepEqual(await shot("?format=webp", new Response("x", { headers: { "content-type": "image/webp" } })), none);
+  assert.deepEqual(await shot("?format=webp"), none, "an old runner answers PNG");
+  assert.deepEqual(await shot("?format=png"), none, "the caller chose PNG");
+  assert.deepEqual(await shot("", Response.json({ error: "timeout" }, { status: 504 })), none);
+  assert.deepEqual(await shot("", png(), { cookie: "emuly_session=x" }), none);
 });

@@ -152,10 +152,10 @@ needed). `GET <base>/v1?route=<METHOD /path>` gives one route in full, with an e
 ## Phone types (screen presets)
 
 `POST /v1/phones` takes an optional `device_preset`. The Android presets are `generic` (default),
-`pixel_9`, `pixel_9_pro`, `small_phone`, `galaxy_size` and `pixel_tablet`. All use the same
-Android 16 image. Only the screen size and density change. `GET /v1/phones` shows `device_preset`.
+`pixel_9`, `pixel_9_pro`, `small_phone`, `galaxy_size` and `pixel_tablet`. Only the screen
+size and density change. `GET /v1/phones` shows `device_preset`.
 
-- For an explicit iPhone request, use `iphone` without Google Play. This experimental iOS 26.5
+- For an explicit iPhone request, use `iphone` without Google Play or `android_version`. This experimental iOS 26.5
   simulator needs a privileged Codespace and a large first download. Use screenshot, tap and
   swipe. Send `POST /v1/phones/{id}/input` with `{"type":"tap","x":390,"y":800}` or
   `{"type":"swipe","x1":390,"y1":1300,"x2":390,"y2":400,"ms":300}` in full screenshot pixels.
@@ -167,6 +167,20 @@ Android 16 image. Only the screen size and density change. `GET /v1/phones` show
   small phone, a Galaxy-size screen or a tablet."
 - The type is fixed when the phone is made. A different type needs a new phone.
 - `galaxy_size` copies only the screen. Do not say that it is a real Samsung phone.
+
+## Android version
+
+`POST /v1/phones` takes an optional `android_version`: `17`, `16` (default), `15`, `14`, `13`, `12` or `11`. The choice is fixed: a phone cannot
+change it later. `GET /v1/phones` shows `android_version`.
+
+- Send another version only when the user asks for it, or must test an app on that Android.
+- Android 13 cannot run apps that have only ARM code. Use an APK with x86_64 code, or another Android version.
+- Android 11 and 12 have no TalkBack. `talkback` answers **409** `talkback_unavailable`.
+- On Android 13 and 14 `spoken` can be null after the first TalkBack `on` of a new phone. Stop and start the phone, then try again.
+- On Android 15 TalkBack turns on, but `spoken` is always null. Use an Android 16 phone to read what TalkBack says.
+- On Android 17 TalkBack turns on, but steps such as `next` and `focus` do not move it, and `spoken` is null. Use an Android 16 phone for TalkBack.
+- On Android 11 the sound can be missing when the video starts just after the Home key, or while the phone is
+  very busy. Close the video for a minute, then open it again.
 
 ## Google Play phones
 

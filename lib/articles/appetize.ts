@@ -8,13 +8,13 @@ export const APPETIZE_ALTERNATIVES: Article = {
   description: "Free and paid alternatives to Appetize: Emuly, BrowserStack, Genymotion Cloud, Firebase Test Lab and the local Android Studio emulator, with free time, limits and when each one fits.",
   answer: "Appetize streams Android and iOS apps in the browser. It is good for short demos and embeds, but the free plan gives 30 minutes a month in 3-minute sessions. For a free Android emulator with no session limit, use [Emuly](/): about 30 hours a month in your own GitHub Codespace. For iOS demos, Appetize is still the better choice.",
   published: "2026-12-06",
-  updated: "2026-12-06",
+  updated: "2026-12-31",
   readMin: 4,
   keywords: ["Appetize alternatives", "Appetize alternative free", "free Appetize alternative", "Appetize.io alternative", "app streaming in browser free"],
   sections: [
     { id: "comparison", title: "Comparison", blocks: [
       { table: { head: ["Tool", "Type", "Free time (check the vendor)", "Best for"], us: "Emuly", rows: [
-        ["Emuly", "Android 16 emulator in your own GitHub Codespace", "About 30 h a month on GitHub Free. No session limit", "Daily development, AI coding agents, manual tests"],
+        ["Emuly", "Android 11 to 17 emulator in your own GitHub Codespace", "About 30 h a month on GitHub Free. No session limit", "Daily development, AI coding agents, manual tests"],
         ["[Appetize](https://appetize.io/pricing)", "Android and iOS apps streamed in the browser", "30 min a month, 3-min sessions. Paid from about $59 a month", "Demos and embeds on a website"],
         ["[BrowserStack App Live](https://www.browserstack.com/pricing?product=app-live)", "Real phones", "One-time trial, then from about $39 a month", "Tests on real hardware"],
         ["Genymotion Cloud", "Cloud Android emulators", "1 h trial on request, then $0.06 a minute (SaaS, checked 8 Dec 2026)", "QA teams, CI at scale"],
@@ -55,7 +55,7 @@ export const VS_APPETIZE: Article = {
   description: "Emuly vs Appetize: free time, session length, platforms, adb, agent access and where each one runs, side by side.",
   answer: "Both stream a phone to your browser. [Emuly](/) is a free Android emulator in your own GitHub Codespace, with about 30 hours a month and full adb. Appetize streams Android and iOS apps, with 30 free minutes a month in 3-minute sessions, and is made for demos and embeds.",
   published: "2026-12-06",
-  updated: "2026-12-06",
+  updated: "2026-12-31",
   readMin: 3,
   keywords: ["Emuly vs Appetize", "Appetize vs Emuly", "Appetize comparison", "free Appetize alternative"],
   sections: [
@@ -64,7 +64,7 @@ export const VS_APPETIZE: Article = {
         ["Free time", "About 30 h a month on GitHub Free, about 45 h on Pro", "30 min a month"],
         ["Session length", "No limit. The phone stops after the idle time you set", "3 minutes on the free plan"],
         ["Paid plans", "None. Emuly is free", "From about $59 a month"],
-        ["Platforms", "Android 16 (API 36)", "Android and iOS"],
+        ["Platforms", "[Android 11 to 17](/android-emulator)", "Android and iOS"],
         ["Where it runs", "A codespace in your GitHub account", "Appetize's cloud"],
         ["adb", "Full adb, logcat and scrcpy", "Limited debug tools"],
         ["Agent access", "HTTP API, `emuly` CLI, agent skill", "REST API and JavaScript SDK"],

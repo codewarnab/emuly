@@ -1,4 +1,4 @@
-import { Bot, Box, ChartColumn, Cloud, Cpu, Laptop, Plug, Terminal, type LucideIcon } from "lucide-react";
+import { Bot, Box, ChartColumn, Layers, Play, Cloud, Cpu, Laptop, Plug, Terminal, type LucideIcon } from "lucide-react";
 import s from "./article-page.module.css";
 
 const topics: Record<string, [LucideIcon, string]> = {
@@ -9,11 +9,16 @@ const topics: Record<string, [LucideIcon, string]> = {
   "/android-emulator-in-github-codespaces": [Terminal, "Codespaces"],
   "/android-emulator-for-low-ram-laptop": [Laptop, "RAM"],
   "/android-emulator-without-vt-x": [Cpu, "VT-x"],
+  "/android-emulator": [Layers, "11 to 17"],
+  "/test-app-on-different-android-versions": [Layers, "11 to 17"],
+  "/android-emulator-with-play-store": [Play, "Play Store"],
   "/run-android-emulator-in-the-cloud-free": [Cloud, "Cloud"],
 };
 
 export function GuideCover({ path }: { path: string }) {
-  const [Icon, label] = path.startsWith("/android-emulator/") ? [Bot, "Agent"] as const : topics[path] ?? [ChartColumn, "Compare"];
+  // A version guide shows its number in place of an icon.
+  const version = /^\/android-emulator\/android-(\d+)$/.exec(path)?.[1];
+  const [Icon, label] = version ? [null, "Android"] as const : path.startsWith("/android-emulator/") ? [Bot, "Agent"] as const : topics[path] ?? [ChartColumn, "Compare"];
   return <svg className={s.cover} viewBox="0 0 360 280" fill="none" aria-hidden="true">
     <defs>
       <linearGradient id="screen" x2="0.8" y2="1">
@@ -39,7 +44,8 @@ export function GuideCover({ path }: { path: string }) {
     <g transform="translate(104 155) rotate(-10)">
       <rect x="-52" y="-48" width="108" height="108" rx="25" fill="#6185e4" />
       <rect x="-54" y="-54" width="108" height="108" rx="25" fill="url(#badge)" stroke="white" strokeWidth="2" />
-      <Icon x="-27" y="-37" size="54" color="#284eb6" strokeWidth={1.7} />
+      {Icon ? <Icon x="-27" y="-37" size="54" color="#284eb6" strokeWidth={1.7} />
+        : <text y="13" textAnchor="middle" fill="#284eb6" fontSize="58" fontWeight="750" letterSpacing="-3">{version}</text>}
       <text y="36" textAnchor="middle" fill="#294ea7" fontSize="14" fontWeight="700">{label}</text>
     </g>
     <g transform="translate(279 186)">

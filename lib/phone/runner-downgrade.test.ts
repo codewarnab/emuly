@@ -16,7 +16,7 @@ process.env.EMULY_TOKEN_KEY ??= Buffer.alloc(32, 7).toString("base64");
 // A secret in the shell would change the expected runner key.
 delete process.env.EMULY_DIRECT_SECRET;
 const SPACE = "space-a";
-const STANDARD: PhoneChoices = { preset: "generic", playStore: false };
+const STANDARD: PhoneChoices = { preset: "generic", playStore: false, androidVersion: 16 };
 const NEWER = RUNNER_VERSION + 1;
 const contracts = (version: number) => ({ "runner/contracts.mjs":
   readFileSync("phone/runner/contracts.mjs", "utf8").replace(`const RUNNER_VERSION = ${RUNNER_VERSION};`, `const RUNNER_VERSION = ${version};`) });

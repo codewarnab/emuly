@@ -2,10 +2,11 @@
 // What the runner knows about the Android device. GET /health shows it without a key (health.mjs), so a failure is
 // one word from a fixed list: never log text, a path or command output.
 
-/** Why a boot failed: boot.sh prints one of these lines (phone/scripts/boot.sh, kvm_fix in env.sh). */
+/** Why a boot failed: boot.sh prints one of these lines (phone/scripts/boot.sh, kvm_fix and wait_for_userdata_space in env.sh). */
 const BOOT_LINES = /** @type {const} */ ([
   ["kvm_unavailable", "FATAL: /dev/kvm"],
   ["avd_missing", "FATAL: AVD "],
+  ["disk_full", "FATAL: the codespace disk is too full"],
   ["emulator_not_started", "FATAL: another boot.sh"],
   ["emulator_exited", "EMULATOR DIED"],
   ["boot_timeout", "TIMEOUT: "],

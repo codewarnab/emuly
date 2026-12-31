@@ -1,4 +1,5 @@
 import type { Article } from "./article";
+import { versionGuides } from "./android-versions";
 
 export const CODESPACES: Article = {
   path: "/android-emulator-in-github-codespaces",
@@ -6,7 +7,7 @@ export const CODESPACES: Article = {
   description: "How to run the Android emulator in a GitHub Codespace: the machine size, KVM, the SDK packages, the headless flags and how to see the screen. Or let Emuly do every step for you.",
   answer: "Yes, the Android emulator runs in GitHub Codespaces. Use a 4-core machine, check that `/dev/kvm` exists, install the SDK command-line tools and an x86_64 system image, and start the emulator headless. Then stream the screen with scrcpy. [Emuly](/) does all of this for you in one prompt, for free.",
   published: "2026-11-29",
-  updated: "2026-12-06",
+  updated: "2026-12-31",
   readMin: 7,
   keywords: ["Android emulator GitHub Codespaces", "Android emulator Codespaces scrcpy", "Codespaces KVM", "headless Android emulator", "Android emulator in the cloud free", "Android emulator devcontainer"],
   sections: [
@@ -14,7 +15,7 @@ export const CODESPACES: Article = {
       { list: [
         ["Machine", "4 cores, 16 GB RAM. The emulator is too slow on 2 cores."],
         ["Acceleration", "KVM. Check that `/dev/kvm` exists in the codespace."],
-        ["Image", "`system-images;android-36;google_apis;x86_64` (Android 16)"],
+        ["Image", "`system-images;android-36;google_apis;x86_64` for Android 16. See the table for other versions."],
         ["Mode", "Headless: no window. You see the screen through scrcpy or a video stream."],
         ["Cold boot", "About 1 minute after the first setup"],
         ["Cost", "Free within the [Codespaces hours](/pricing) of your GitHub plan"],
@@ -36,6 +37,11 @@ export const CODESPACES: Article = {
     { id: "sdk", title: "2. Install the SDK packages", blocks: [
       { p: "The default codespace image has no Android SDK and misses some libraries that the emulator loads. Install the libraries, then the command-line tools and the packages." },
       { title: "Install the SDK", code: "sudo apt-get update && sudo apt-get install -y libx11-6 libxcomposite1 libxcursor1 \\\n  libxdamage1 libxi6 libxrandr2 libxtst6 libnss3 libgl1 libegl1 libgbm1 libpulse0 openjdk-21-jre-headless\n\n# After you unpack the command-line tools into $ANDROID_HOME/cmdline-tools/latest:\nyes | sdkmanager --licenses\nsdkmanager \"platform-tools\" \"emulator\" \"system-images;android-36;google_apis;x86_64\"" },
+      { p: "For another Android version, change the image name here and in step 3:" },
+      { table: { head: ["Version", "System image"], rows: versionGuides.map(({ version, image }) => [`[Android ${version}](/android-emulator/android-${version})`, `\`${image}\``]) } },
+      { p: "Use `google_apis_playstore` in place of `google_apis` for an image with the Play Store. It has no root access." },
+      { note: "A new codespace can run out of space. GitHub leaves old Docker images on the disk and removes them about 2 minutes after the creation commands end. We measured up to 19 GB. Wait for free space before you install a large image: Android 13 needs 8.2 GB and Android 17 needs 8.8 GB." },
+      { note: "On Android 17, turn on two more emulator features in step 3: `-feature -Vulkan,GLDirectMem,HasSharedSlotsHostMemoryAllocator`. Without them, screenshots crashed the graphics driver in our tests and Android restarted." },
       { note: "The SDK and the image are a few GB. Put them in the persistent home folder, not in `/tmp`. A codespace clears `/tmp` when it stops." },
     ] },
     { id: "boot", title: "3. Create the device and boot it headless", blocks: [
@@ -76,8 +82,9 @@ export const CODESPACES: Article = {
     ] },
   ],
   related: [
+    { href: "/android-emulator", title: "Android emulator online: all versions from 11 to 17" },
     { href: "/free-cloud-android-emulator-for-ai-agents", title: "Free cloud Android emulator for AI agents" },
     { href: "/android-emulator-without-vt-x", title: "Run an Android emulator without VT-x or virtualization" },
-    { href: "/android-emulator-for-low-ram-laptop", title: "Android emulator for a low-RAM laptop (4 GB or 8 GB)" },
+    { href: "/android-emulator-for-low-ram-laptop", title: "Android emulator for a low-end PC or laptop (4 GB or 8 GB of RAM)" },
   ],
 };

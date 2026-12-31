@@ -8,13 +8,13 @@ export const GENYMOTION_ALTERNATIVES: Article = {
   description: "Free and paid alternatives to Genymotion Cloud: Emuly, Appetize, BrowserStack, AWS Device Farm, Firebase Test Lab and the local Android Studio emulator, with prices and when each one fits.",
   answer: "Genymotion Cloud is a paid cloud for Android emulators. It is a good choice for QA teams that run many devices in CI. If you want it free, use [Emuly](/) or the local Android Studio emulator. If you want real phones, use BrowserStack or AWS Device Farm. If you want to share an app demo in a browser, use Appetize.",
   published: "2026-12-06",
-  updated: "2026-12-06",
+  updated: "2026-12-31",
   readMin: 4,
   keywords: ["Genymotion Cloud alternatives", "Genymotion alternative free", "Genymotion SaaS alternative", "cloud Android emulator alternatives", "free Genymotion alternative"],
   sections: [
     { id: "comparison", title: "Comparison", blocks: [
       { table: { head: ["Tool", "Type", "Price (check the vendor)", "Best for"], us: "Emuly", rows: [
-        ["Emuly", "Android 16 emulator in your own GitHub Codespace", "Free. It uses your Codespaces hours (about 30 h a month on GitHub Free)", "Solo developers, AI coding agents, quick manual tests"],
+        ["Emuly", "Android 11 to 17 emulator in your own GitHub Codespace", "Free. It uses your Codespaces hours (about 30 h a month on GitHub Free)", "Solo developers, AI coding agents, quick manual tests"],
         ["Genymotion Cloud", "Cloud Android emulators", "$0.06 a minute per device (SaaS, pay as you go), checked 8 Dec 2026", "QA teams, CI at scale"],
         ["Appetize", "Emulators that stream in the browser", "Free plan, then from about $59 a month", "Demos, embeds, support"],
         ["BrowserStack App Live", "Real devices", "From about $39 a month", "Real-device checks"],
@@ -57,7 +57,7 @@ export const VS_GENYMOTION: Article = {
   description: "Emuly vs Genymotion Cloud: price, where it runs, Android version, agent access, ADB, sensors and limits, side by side.",
   answer: "Both run Android in the cloud and stream the screen to your browser. [Emuly](/) is free and runs in your own GitHub account. Genymotion Cloud is a paid, managed service for QA teams that need many devices at once.",
   published: "2026-12-06",
-  updated: "2026-12-06",
+  updated: "2026-12-31",
   readMin: 3,
   keywords: ["Emuly vs Genymotion Cloud", "Genymotion Cloud vs Emuly", "Genymotion SaaS comparison", "free Genymotion Cloud alternative"],
   sections: [
@@ -65,7 +65,7 @@ export const VS_GENYMOTION: Article = {
       { table: { head: ["", "Emuly", "Genymotion Cloud"], rows: [
         ["Price", "Free. It uses your Codespaces hours (about 30 h a month on GitHub Free, about 45 h on Pro)", "SaaS: $0.06 a minute per device, or $219 a month per device for unlimited use. PaaS: $0.60 an hour per instance plus your cloud fees. Source: [Genymotion pricing](https://www.genymotion.com/pricing/), checked 8 Dec 2026"],
         ["Where it runs", "A codespace in your GitHub account", "Genymotion's cloud, or AWS, GCP, Azure or Alibaba"],
-        ["Android version", "Android 16 (API 36, Google APIs image)", "Many versions and device profiles"],
+        ["Android version", "[Android 11 to 17](/android-emulator), with or without Google Play", "Many versions and device profiles"],
         ["Acceleration", "KVM (hardware)", "Yes"],
         ["Agent access", "HTTP API (`/v1`), `emuly` CLI, agent skill", "HTTP API, `gmsaas` CLI"],
         ["ADB", "Remote adb and scrcpy", "`gmsaas adbconnect`"],

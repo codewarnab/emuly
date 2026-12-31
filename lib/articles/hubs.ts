@@ -22,7 +22,7 @@ function hub(prefix: "/alternatives" | "/vs", guides: Article[], page: Pick<Arti
 export const alternativesHub = (guides: Article[]) => hub("/alternatives", guides, {
   title: "Alternatives to Android cloud emulators and device clouds",
   description: "Free and paid alternatives to Genymotion Cloud, Appetize and BrowserStack, with prices, free time and when each one fits.",
-  answer: "Each page below lists the free and paid alternatives to one service, with a price table. [Emuly](/) is the free option in each list: an Android 16 emulator in your own GitHub Codespace, with about 30 hours a month on GitHub Free.",
+  answer: "Each page below lists the free and paid alternatives to one service, with a price table. [Emuly](/) is the free option in each list: an Android 11 to 17 emulator in your own GitHub Codespace, with about 30 hours a month on GitHub Free.",
   keywords: ["Android emulator alternatives", "Genymotion Cloud alternatives", "Appetize alternatives", "BrowserStack alternatives", "free device cloud alternative"],
 });
 

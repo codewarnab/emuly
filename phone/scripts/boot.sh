@@ -36,6 +36,12 @@ hide_anr_dialogs() {
 # KVM access re-fix (resets on every codespace stop/start)
 kvm_fix || exit 1
 
+# A new phone needs room for its data disk first. Before the lock: this can take minutes, and a second boot.sh
+# waits only 180 s for the lock. It returns at once when the data disk exists or qemu runs.
+ph_begin disk_wait
+wait_for_userdata_space || exit 1
+ph_end
+
 # One boot.sh at a time from here until qemu runs. On a wake the runner is up a few seconds after this
 # script starts, and its POST /boot runs a second boot.sh before the first has started qemu. Without the lock, the
 # second one would see no qemu, delete the first one's locks and start a second emulator on the same disk.
@@ -127,24 +133,16 @@ if [ -f "$avd_dir/config.ini" ]; then
   set_cfg "$avd_dir/config.ini" hw.ramSize 8192
 fi
 
-# 14 GB Android data partition (avdmanager writes 6 GB). The partition file is on the "/" disk
-# (~/.android/avd), so it shares the 30.5 GB codespace disk. A new slim-image phone has ~20 GB free:
-# 14 GB leaves ~6 GB for the codespace when Android is full. Settings rounds the total to a power of 2:
-# 14 GB shows "16 GB total"; 16 GB showed "32 GB total, 16 GB used" with 15 GB free. Old universal:2 phones have ~8 GB free
-# and keep 6 GB. The size counts only when the data disk is made: at the prebuild's first boot
-# (prebuild.sh), so new phones get 14 GB. An existing 6 GB disk does not grow (encrypted ext4 that
+# Android data partition: 14 GB, or the largest size that fits (avdmanager writes less). The partition file is on
+# the "/" disk (~/.android/avd), so it shares the 30.5 GB codespace disk. Settings rounds the total to a power of 2:
+# 14 GB shows "16 GB total"; 16 GB showed "32 GB total, 16 GB used" with 15 GB free. The size counts only when
+# the data disk is made, so it is set only then. An existing 6 GB disk does not grow (encrypted ext4 that
 # Android cannot grow while mounted; tested 11 Dec 2026), and its data stays safe.
-EMULY_DATA_BYTES=15032385536
-if [ -f "$avd_dir/config.ini" ]; then
-  cur=$(sed -n 's/^disk.dataPartition.size[ ]*=[ ]*//p' "$avd_dir/config.ini" | tail -1)
-  free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
-  if [ "${cur:-0}" = "$EMULY_DATA_BYTES" ]; then :
-  elif [ "${free_kb:-0}" -ge $((14 * 1024 * 1024)) ]; then
-    set_cfg "$avd_dir/config.ini" disk.dataPartition.size "$EMULY_DATA_BYTES"
-    echo "data partition: 14 GB"
-  else
-    echo "data partition: kept ${cur:-default}, free disk $((free_kb / 1024)) MB"
-  fi
+# wait_for_userdata_space ran above. The emulator needs 1.2 times the size free (env.sh).
+if [ -f "$avd_dir/config.ini" ] && ! has_userdata; then
+  data_gb=$(data_partition_gb) || data_gb=6
+  set_cfg "$avd_dir/config.ini" disk.dataPartition.size $((data_gb * 1024 * 1024 * 1024))
+  echo "data partition: $data_gb GB, free disk $(free_disk_mb) MB"
 fi
 
 ph_begin adb_init
@@ -160,8 +158,17 @@ ph_end
 # (median 36.7 s -> 31.4 s). Icons appeared sooner in only two pairs, and the median
 # wait from picture to icons grew from 12.7 s to 16.8 s. The median 95th-percentile
 # scrolling frame gap grew from 168 ms to 231 ms, with longer gaps in three pairs.
+
+# Android 17's graphics driver aborts when it reads the screen and the emulator does not offer DMA reads
+# ("Assertion failed: !...hasReadColorBufferDma"). A screenshot, the video and the launcher all read it, so Android
+# restarted every 30 s. Emulator 37.3.10 offers DMA reads only with both features below; GLDirectMem alone still
+# crashed (31 Dec 2026, android-37.2 rev 8, standard and Google Play). Other versions keep the emulator's defaults.
+features=-Vulkan
+if grep -qE '^image\.sysdir\.1[ ]*=.*/android-37\.' "$avd_dir/config.ini" 2>/dev/null; then
+  features="$features,GLDirectMem,HasSharedSlotsHostMemoryAllocator"
+fi
 flags=(-no-window -no-boot-anim -gpu swiftshader -no-metrics
-       -feature -Vulkan -camera-back none -camera-front none -port "$PORT"
+       -feature "$features" -camera-back none -camera-front none -port "$PORT"
        -no-snapshot)
 # -no-snapshot skips the load AND stops the save on exit. The save is the 2.5 GB
 # ram.bin write that made every stop take ~20 s and every wake load it again.
@@ -306,9 +313,14 @@ app_layer_state() {
     /^  Layer \[/ { if (h && !v) ok=1; h=0; v=0
       if ($0 !~ /InputSink/ && $0 ~ /#/ && (pkg != "" ? index($0, "] " pkg "/") : $0 ~ /[Ll]auncher.*(Activity|Launcher)#/)) h=1 }
     h && /invisible reason/ { v=1 }
+    # Android 13 and older: "+ BufferQueueLayer (<package>/<activity>#<id>)", then "Region VisibleRegion (this=0 count=N)".
+    # A layer that no one can see has count=0.
+    /^\+ [A-Za-z]*Layer \(/ { o=0
+      if ($0 !~ /InputSink/ && $0 ~ /#/ && (pkg != "" ? index($0, "(" pkg "/") : $0 ~ /[Ll]auncher.*(Activity|Launcher)#/)) o=1 }
+    o && /Region VisibleRegion .*count=[1-9]/ { ok=1 }
     END { if (h && !v) ok=1; exit !ok }'; then
     echo ok
-  elif [ "$(printf '%s\n' "$list" | grep -c '^  Layer \[')" -ge 10 ]; then echo missing
+  elif [ "$(printf '%s\n' "$list" | grep -cE '^  Layer \[|^\+ [A-Za-z]*Layer \(')" -ge 10 ]; then echo missing
   else echo unknown; fi
 }
 app_layer_ok() { [ "$(app_layer_state)" = ok ]; }

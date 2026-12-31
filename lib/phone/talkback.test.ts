@@ -164,6 +164,7 @@ test("TalkBack retries a lost log setting once and reports when speech stays una
     let attempts = 0;
     const adb = async (args: string[]) => {
       if (args[1].startsWith("pm path")) return "yes";
+      if (args[1].startsWith("pm list packages")) return "package:android\npackage:com.google.android.marvin.talkback\n";
       if (args[1].startsWith("date")) return "1";
       if (attempts === 2) return ready; // A PID and level can appear after startup timed out.
       return ++attempts === 1 ? first : second;
@@ -197,6 +198,7 @@ test("a failed Piper install is tried once per runner; the next on goes straight
       if (args[2] === PIPER) throw new Error("INSTALL_FAILED");
       return "Success";
     }
+    if (args[1]?.includes("pm list packages")) return "package:android\npackage:com.google.android.marvin.talkback\n";
     if (args[1]?.includes("pm path")) return "no";
     return "level=1\nengine=com.reecedunn.espeak\npid=";
   };
@@ -206,4 +208,22 @@ test("a failed Piper install is tried once per runner; the next on goes straight
   assert.deepEqual(installs, [PIPER, ESPEAK]);
   await talkback.run({ action: "on" });
   assert.deepEqual(installs, [PIPER, ESPEAK, ESPEAK], "Piper is not installed again; eSpeak is (the fake never reports it installed)");
+});
+
+test("a phone without TalkBack says so, and installs no voice", async () => {
+  const { createTalkback } = await import("../../phone/runner/talkback-route.mjs");
+  const calls: string[][] = [];
+  const adb = async (args: string[]) => { calls.push(args); return "package:android\n"; };
+  const talkback = createTalkback({ adb, adbPath: "adb", espeakApk: "e.apk", piperApk: "p.apk", screenChanged: () => {} });
+  await assert.rejects(talkback.run({ action: "on" }), (error: { status?: number; message: string }) => error.status === 501 && /no TalkBack/.test(error.message));
+  assert.equal(calls.length, 1);
+});
+
+test("a broken package manager is retryable, not a missing TalkBack package", async () => {
+  const { createTalkback } = await import("../../phone/runner/talkback-route.mjs");
+  for (const reply of ["", "Error: service unavailable", new Error("adb failed")]) {
+    const adb = async () => { if (reply instanceof Error) throw reply; return reply; };
+    const talkback = createTalkback({ adb, adbPath: "adb", espeakApk: "e.apk", piperApk: "p.apk", screenChanged: () => {} });
+    await assert.rejects(talkback.run({ action: "on" }), { status: 503 });
+  }
 });
