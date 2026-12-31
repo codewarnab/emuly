@@ -12,6 +12,26 @@ MLDR_ORIG_SHA256=6aca8c78998ad1f91ca1cc676ae0216bb9b4f623fb534f81a70afece088f0e3
 BUILD=23F73                            # iOS 26.5 RC, universal (x86_64 + arm64)
 step() { echo "=== $1 $(date -u +%T)"; }
 
+# A prebuilt disk took 67 s to load Vulkan, beyond x86sim's five-second
+# startup deadline. Warm the driver while downloading or before a wake.
+if [ "${1:-}" = warm ]; then
+  warm=$(mktemp -d)
+  trap 'rm -f "$warm/render.sock"; rmdir "$warm"' EXIT
+  timeout -k 5 120 /tmp/old/rt/linux/mtlvk/target/release/mtlvk "$warm/render.sock" >/dev/null 2>&1 &
+  renderer=$!
+  for _ in $(seq 1 120); do
+    if [ -S "$warm/render.sock" ]; then
+      step "renderer warmed"
+      kill "$renderer" 2>/dev/null || true
+      break
+    fi
+    kill -0 "$renderer" 2>/dev/null || break
+    sleep 1
+  done
+  wait "$renderer" || true
+  exit 0
+fi
+
 # launchd_sim logs to the simulator's syslog socket before syslogd reads it. With Linux's default 213 kB send
 # queue it blocks in sendto, and every iOS process waits on launchd: the boot hangs with no frame.
 step sysctl
@@ -116,24 +136,7 @@ if [ ! -e /tmp/old/.runtime-done ]; then
     patch --batch -d /tmp/old/rt -p0 < "$HERE/runtime-links.patch"
     touch /tmp/old/.links-patched
   fi
-  # A cold prebuilt disk took 67 s to load Vulkan. Warm the driver during
-  # download so x86sim can meet its five-second renderer startup deadline.
-  (
-    warm=$(mktemp -d)
-    trap 'rm -f "$warm/render.sock"; rmdir "$warm"' EXIT
-    timeout -k 5 120 /tmp/old/rt/linux/mtlvk/target/release/mtlvk "$warm/render.sock" >/dev/null 2>&1 &
-    renderer=$!
-    for _ in $(seq 1 120); do
-      if [ -S "$warm/render.sock" ]; then
-        step "renderer warmed"
-        kill "$renderer" 2>/dev/null || true
-        break
-      fi
-      kill -0 "$renderer" 2>/dev/null || break
-      sleep 1
-    done
-    wait "$renderer" || true
-  ) 9>&- &
+  bash "$HERE/setup.sh" warm 9>&- &
   step "fetch runtime $BUILD"
   PATH=$P/bin:$PATH python3 /tmp/old/rt/a/b/c/runtime-fetch.py fetch "$BUILD"
   sudo setfacl -R -b /tmp/old && chmod -R go-w /tmp/old/rt

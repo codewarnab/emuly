@@ -26,9 +26,12 @@ case "$1" in
     bash "$(dirname "$0")/setup.sh" sysctl
     mkdir -p "$X86SIM_ROOT"
     zstd -dc "$archive" | tar -xf - -C "$X86SIM_ROOT"
+    bash "$(dirname "$0")/setup.sh" warm &
+    warm_pid=$!
     # A restored cache refers to yesterday's inode numbers.
     x86sim cache localize "$X86SIM_ROOT/runtimes/dyld-cache-23F73-x86_64" \
       "$X86SIM_ROOT/runtimes/ios-26.5-23F73-universal/RuntimeRoot"
+    wait "$warm_pid" || true
     touch /tmp/old/.payload-done /tmp/old/.runtime-done /tmp/old/.cache-done
     ;;
   cache)
