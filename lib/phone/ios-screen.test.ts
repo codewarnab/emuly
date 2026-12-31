@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createIosScreenRoutes } from "../../phone/ios/screen.mjs";
+import { iosControl, touchWriter } from "../../phone/ios/stream.mjs";
 import { HttpError } from "../../phone/runner/routes.mjs";
 
 test("iOS uses the common screen controls without advertising Android operations", async () => {
@@ -35,4 +36,18 @@ test("iOS reads the local capture socket and recovers after a failed frame", asy
   await assert.rejects(capture(), { status: 503 });
   body = png;
   assert.deepEqual(await capture(), { png });
+});
+
+test("a second viewer cannot move or release the first viewer's iPhone touch", () => {
+  const lines: string[] = [];
+  const write = touchWriter((line: string) => lines.push(line));
+  const touch = (action: string, pointerBase: number, x = 393) =>
+    write(iosControl({ type: "touch", action, pointer: 0, width: 786, height: 1704, x, y: 852 }, { pointerBase }));
+  touch("down", 0);
+  touch("move", 32);
+  touch("up", 32);
+  touch("cancel", 0);
+  touch("down", 32);
+  assert.throws(() => touch("move", 32, 787));
+  assert.deepEqual(lines, ["touch down 0.500000 0.500000\n", "touch up 0.500000 0.500000\n", "touch down 0.500000 0.500000\n"]);
 });

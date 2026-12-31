@@ -5,7 +5,7 @@ import { PHONE_MACHINE } from "../github/github.ts";
 
 export type Template = (playStore?: boolean) => { repository: string; repositoryId: number; devcontainerPath?: string; ref?: string };
 
-/** All presets accept either image. Identity and infrastructure never come from the body. */
+/** The iPhone uses a dedicated Codespace. Identity and infrastructure never come from the body. */
 export function resolveCreation(body: Record<string, unknown>, defaultIdle: number | undefined, template: Template) {
   const idle = body.idle_timeout_min ?? defaultIdle;
   if (!validIdle(idle)) {
@@ -23,7 +23,11 @@ export function resolveCreation(body: Record<string, unknown>, defaultIdle: numb
     return { issue: { error: "invalid_input", message: "play_store must be true or false. true makes a Google Play phone (no root).",
       field: "play_store", allowed: [true, false] } } as const;
   }
-  return { input: { ...template(playStore), machine: PHONE_MACHINE.name, idleTimeoutMin: idle, devicePreset: device.id, playStore } };
+  const ios = device.id === "iphone";
+  if (ios && playStore) {
+    return { issue: { error: "invalid_input", message: "Google Play requires Android.", field: "play_store", allowed: [false] } } as const;
+  }
+  return { input: { ...template(playStore), ...(ios && { devcontainerPath: ".devcontainer/ios/devcontainer.json" }), machine: PHONE_MACHINE.name, idleTimeoutMin: idle, devicePreset: device.id, playStore } };
 }
 
 const fields = ["devicePreset", "idleTimeoutMin", "playStore"];

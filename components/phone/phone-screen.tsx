@@ -36,7 +36,7 @@ function ControlIcon({ name }: { name: keyof typeof controlIcons }) {
 }
 
 /** `aspect` is the screen width / height, so the placeholder has the same shape as the video. */
-export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5, elements = false }: { id: string; live: boolean; resting: boolean; quality?: StreamQuality; aspect?: number; elements?: boolean }) {
+export function PhoneScreen({ id, ios = false, live, resting, quality = "auto", aspect = 0.5, elements = false }: { id: string; ios?: boolean; live: boolean; resting: boolean; quality?: StreamQuality; aspect?: number; elements?: boolean }) {
   const [frame, setFrame] = useState("");
   const [screenshotFresh, setScreenshotFresh] = useState(false);
   const [screenshotAt, setScreenshotAt] = useState(0);
@@ -298,7 +298,7 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
   const showCanvas = video.painted && (video.active || !frame || video.lastFrameAt.current >= screenshotAt);
   const fresh = live && !video.stopped && (video.active || screenshotFresh);
   const reconnecting = live && !video.stopped && !fresh;
-  const connectionLabel = video.stopped ? "Phone stopped" : !live ? resting ? "Resting" : "Waiting for Android"
+  const connectionLabel = video.stopped ? "Phone stopped" : !live ? resting ? "Resting" : "Waiting for phone"
     : video.active ? "Live" : screenshotFresh ? "Screenshot view" : frame || video.painted ? "Reconnecting · showing last image" : "Connecting";
   const agentAgo = lastAgentAt && agentNow ? Math.max(0, Math.floor((agentNow - lastAgentAt) / 1000)) : 0;
   const agentWorking = lastAgentAt > 0 && agentNow > 0 && agentNow - lastAgentAt < 10_000;
@@ -439,20 +439,20 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
       }}>
       <textarea ref={textInput} className={s.textInput} aria-hidden="true" tabIndex={-1} autoComplete="off"
         autoCorrect="off" autoCapitalize="off" spellCheck={false} />
-      <canvas ref={canvas} className={s.screenImage} style={{ display: showCanvas ? "block" : "none" }} aria-label="Live Android screen" />
-      {frame && <img ref={image} src={frame} alt="Android screen" className={s.screenImage} style={{ display: showCanvas ? "none" : "block" }} />}
-      {!frame && !video.painted && <div className={s.screenPlaceholder} style={{ aspectRatio: aspect, width: `calc(var(--screen-height) * ${aspect})` }}>{video.stopped ? "Phone stopped" : live ? (video.starting ? "Starting video..." : "Connecting to the screen...") : resting ? "Resting" : "Waiting for Android..."}</div>}
+      <canvas ref={canvas} className={s.screenImage} style={{ display: showCanvas ? "block" : "none" }} aria-label={ios ? "Live iPhone screen" : "Live Android screen"} />
+      {frame && <img ref={image} src={frame} alt={ios ? "iPhone screen" : "Android screen"} className={s.screenImage} style={{ display: showCanvas ? "none" : "block" }} />}
+      {!frame && !video.painted && <div className={s.screenPlaceholder} style={{ aspectRatio: aspect, width: `calc(var(--screen-height) * ${aspect})` }}>{video.stopped ? "Phone stopped" : live ? (video.starting ? "Starting video..." : "Connecting to the screen...") : resting ? "Resting" : "Waiting for phone..."}</div>}
       {elements && fresh && <ScreenElements id={id} staleRef={elementsStale} onTap={tapAt} />}
       <div ref={ripples} className={s.tapLayer} aria-hidden="true" />
       <AgentOverlay id={id} live={live} delayMs={video.active ? video.stats.delay : 0}
         onActivity={at => { setLastAgentAt(at); setAgentNow(at); }} />
     </div>
-    <div className={s.navigation} role="group" aria-label="Android navigation">
-      {control("back", "Back")}{control("home", "Home")}{control("recent", "Recent apps")}
+    <div className={s.navigation} role="group" aria-label={ios ? "iPhone navigation" : "Android navigation"}>
+      {!ios && control("back", "Back")}{control("home", "Home")}{!ios && control("recent", "Recent apps")}
     </div>
     </div>
     <div className={s.tools} role="group" aria-label="Device tools">
-      {control("volumeUp", "Volume up")}{control("volumeDown", "Volume down")}
+      {!ios && <>{control("volumeUp", "Volume up")}{control("volumeDown", "Volume down")}
       <SoundButton video={video} />
       <span className={s.divider} />
       <div className={s.clipboardAnchor}>
@@ -475,7 +475,7 @@ export function PhoneScreen({ id, live, resting, quality = "auto", aspect = 0.5,
         </div>}
         {desktopOpen && <DesktopPopover id={id} onClose={() => setDesktopOpen(false)} />}
       </div>
-      <RecordButton id={id} video={video} />
+      <RecordButton id={id} video={video} /></>}
       <ScreenshotButton id={id} disabled={!frame && !video.painted} capture={async () => {
         const blob = video.painted && showCanvas ? await new Promise<Blob | null>(resolve => canvas.current!.toBlob(resolve, "image/png")) : null;
         return blob ?? (frame ? await (await fetch(frame)).blob() : null);

@@ -204,7 +204,7 @@ export const CALL_REPLY_HEADER = "x-emuly-direct";
  * The private routes that a call may use. Not here, so only on the private port: /boot, /stop, /direct/revoke, the
  * sockets (/stream, /links/relay), and the laptop proxy and system settings.
  */
-const CALL_PATHS = /^\/(?:health|screenshot|ui|tap|key|talkback|agent-device-info|adb|apps(?:\/open)?|recording(?:\/[a-z0-9/]+)?|app-installs(?:\/[0-9a-f-]{36}(?:\/(?:content|complete|cancel))?)?|file-fetches(?:\/[0-9a-f-]{36}(?:\/cancel)?)?|agent-device\/[\w./~%-]*)$/;
+const CALL_PATHS = /^\/(?:health|screenshot|ui|tap|swipe|key|talkback|agent-device-info|adb|apps(?:\/open)?|recording(?:\/[a-z0-9/]+)?|app-installs(?:\/[0-9a-f-]{36}(?:\/(?:content|complete|cancel))?)?|file-fetches(?:\/[0-9a-f-]{36}(?:\/cancel)?)?|agent-device\/[\w./~%-]*)$/;
 const CALL_METHODS = new Set(["GET", "POST", "PUT", "DELETE"]);
 const CALL_KEY_LABEL = "emuly-call-ticket-v1";
 const callKey = phoneKey => labelKey(phoneKey, CALL_KEY_LABEL);

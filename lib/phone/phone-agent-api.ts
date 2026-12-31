@@ -228,12 +228,12 @@ export function alreadyThere(id: string, operation: "start" | "stop", stage: Pho
 }
 
 /** Pure: the 202 body for a change that Emuly accepted. */
-function changeAccepted(id: string, operation: "start" | "stop") {
+function changeAccepted(id: string, operation: "start" | "stop", ios: boolean) {
   const wait = changeWait(id, operation);
   return { id, status: operation === "start" ? "starting" : "stopping", wait,
     message: operation === "start"
-      ? `Start accepted. GET ${wait} answers when Android is ready, or after 60 s. Repeat it until done is true.`
-      : `Stop accepted. Android saves its state, then GitHub stops the codespace. GET ${wait} answers when the phone is stopped, or after 60 s.` };
+      ? `Start accepted. GET ${wait} answers when ${ios ? "iOS" : "Android"} is ready, or after 60 s. Repeat it until done is true.`
+      : `Stop accepted. ${ios ? "The simulator stops" : "Android saves its state"}, then GitHub stops the codespace. GET ${wait} answers when the phone is stopped, or after 60 s.` };
 }
 
 /** The agent-facing phone routes: list/read plus lifecycle and adb. Both auth kinds may use them. */
@@ -249,7 +249,7 @@ function gridQuery(query: URLSearchParams) {
   return body;
 }
 
-export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadTicket, agentDevice, recording, screenshot, ui, talkback, baseUrl, log, action, update, skillUpdate, networkHint, waitStepMs = 1_000, waitHoldS = WAIT_HOLD_S }: {
+export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadTicket, agentDevice, recording, screenshot, input, ui, talkback, baseUrl, log, action, update, skillUpdate, networkHint, waitStepMs = 1_000, waitHoldS = WAIT_HOLD_S }: {
   user: () => Promise<Identity | null>;
   phones: (userId: number) => Promise<PhoneView[]>;
   phone: (userId: number, id: string) => Promise<PhoneView | undefined>;
@@ -262,6 +262,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
   /** Screen recording on the runner. Optional so tests and older wiring need not supply it. */
   recording?: (userId: number, id: string, action: RecordingAction, body?: Record<string, unknown>, codespaceName?: string) => Promise<Response>;
   /** A PNG screenshot from the runner, or a lossless WebP. scale (0.1 to 1) makes it smaller. Optional like recording. */
+  input?: (userId: number, id: string, path: "/tap" | "/swipe", body: Record<string, number>) => Promise<Response>;
   screenshot?: (userId: number, id: string, scale?: number, codespaceName?: string, format?: "webp") => Promise<Response>;
   /** The UI tree as JSON from the runner (phone/runner/ui-tree.mjs). all: every node. Optional like recording. */
   ui?: (userId: number, id: string, all: boolean, codespaceName?: string, read?: UiRead) => Promise<Response>;
@@ -332,7 +333,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
       if (operation === "stop") await (service.requestStop ?? service.stop)(identity.id, id);
       // A dashboard session is a person; an agent key is not (phones.home_repair).
       else await service.start(identity.id, id, identity.authKind === "session");
-      return json({ ...tell, ...changeAccepted(id, operation), ...open }, 202);
+      return json({ ...tell, ...changeAccepted(id, operation, stored?.device_preset === "iphone"), ...open }, 202);
     } catch (error) {
       return fail(identity, error, `The ${operation} request could not be confirmed. Check the phone before retrying.`);
     }
@@ -662,6 +663,34 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
         await act(identity, id, `TalkBack ${action.replaceAll("_", " ")}`, `POST talkback ${action}`, request);
         return json(value);
       } catch (error) { return fail(identity, error, "The TalkBack step failed. Retry."); }
+    },
+    async input(request: Request, id: string) {
+      const identity = await user();
+      if (!identity) return json({ error: "unauthorized" }, 401);
+      if (crossOrigin(request, identity.authKind)) return json({ error: "forbidden" }, 403);
+      if (!input) return json({ error: "not_available" }, 503);
+      try {
+        const body = await readJson(request, 1024);
+        const type = body.type;
+        if (type !== "tap" && type !== "swipe") return json({ error: "invalid_input", field: "type" }, 400);
+        const fields = type === "tap" ? ["x", "y"] : ["x1", "y1", "x2", "y2", ...(body.ms === undefined ? [] : ["ms"])];
+        const values: Record<string, number> = {};
+        for (const field of fields) {
+          const value = body[field];
+          if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 10000) {
+            return json({ error: "invalid_input", field }, 400);
+          }
+          values[field] = value;
+        }
+        const stored = await phone(identity.id, id);
+        if (!stored) return json({ error: "not_found" }, 404);
+        if (stored.state !== "running" || stored.android_state !== "ready") return notReady(id, stored);
+        const result = await input(identity.id, id, type === "tap" ? "/tap" : "/swipe", values);
+        await result.body?.cancel();
+        if (!result.ok) return json({ error: "input_failed" }, 502);
+        await act(identity, id, type === "tap" ? "Tapped the screen" : "Swiped the screen", `POST input ${type}`, request);
+        return json({ ok: true });
+      } catch (error) { return fail(identity, error, "Input was not confirmed. Check the screen before repeating it."); }
     },
     async adb(request: Request, id: string) {
       const note = readAgentNote(request);

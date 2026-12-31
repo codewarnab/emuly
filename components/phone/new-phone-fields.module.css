@@ -4,6 +4,7 @@
 .rows { border: 1px solid var(--line2); border-radius: 12px; }
 .rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 0 10px 0 16px; font-size: 14px; }
 .rows > div + div { border-top: 1px solid var(--line2); }
+.notice { margin: 10px 0; color: var(--dim); line-height: 1.5; font-size: 13px; }
 .label, .end { display: inline-flex; align-items: center; }
 .end { gap: 10px; }
 /* One width, so the controls line up. */

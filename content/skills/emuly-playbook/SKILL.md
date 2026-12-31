@@ -151,10 +151,15 @@ needed). `GET <base>/v1?route=<METHOD /path>` gives one route in full, with an e
 
 ## Phone types (screen presets)
 
-`POST /v1/phones` takes an optional `device_preset`. The values are `generic` (default),
+`POST /v1/phones` takes an optional `device_preset`. The Android presets are `generic` (default),
 `pixel_9`, `pixel_9_pro`, `small_phone`, `galaxy_size` and `pixel_tablet`. All use the same
 Android 16 image. Only the screen size and density change. `GET /v1/phones` shows `device_preset`.
 
+- For an explicit iPhone request, use `iphone` without Google Play. This experimental iOS 26.5
+  simulator needs a privileged Codespace and a large first download. Use screenshot, tap and
+  swipe. Send `POST /v1/phones/{id}/input` with `{"type":"tap","x":390,"y":800}` or
+  `{"type":"swipe","x1":390,"y1":1300,"x2":390,"y2":400,"ms":300}` in full screenshot pixels.
+  Android tools such as adb and APK installation do not apply.
 - If the user names a phone type, send the matching value. For example "a tablet" is
   `pixel_tablet`, and "a Samsung" or "a Galaxy" is `galaxy_size`.
 - If the user names no type, do not ask first. Make a `generic` phone. Then tell the user

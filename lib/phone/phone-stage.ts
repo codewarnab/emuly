@@ -14,6 +14,7 @@ export type PhoneStage = "codespace_creating" | "codespace_starting" | "android_
 
 /** The stored facts a stage needs. Extra columns are optional, so a narrow caller still compiles. */
 export type PhoneFacts = {
+  device_preset?: string;
   state: string;
   android_state?: string | null;
   /** 1 while a Keep it runs: the codespace starts only to reset GitHub's retention, never Android. */

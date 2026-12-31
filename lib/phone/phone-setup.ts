@@ -71,12 +71,17 @@ touch .failed
  */
 export function setupScript(cursor = 0, preset: string | null = DEFAULT_DEVICE_PRESET, directKey?: string, eventsFile?: string, runnerKey?: string, playStore = false) {
   const known = preset !== null;
-  const uploads = known ? readSetupFiles(setupFiles(phoneConfiguration(playStore))) : [];
+  const configuration = phoneConfiguration(playStore, preset);
+  const uploads = known ? readSetupFiles(setupFiles(configuration)) : [];
+  // The simulator and its build tools do not need the Codespace session environment.
+  const run = configuration === "ios"
+    ? 'cd "$HOME/emuly" && env -i HOME="$HOME" USER="$USER" PATH="$PATH" LANG=C.UTF-8 bash ios/run.sh || touch .failed\n'
+    : RUN.replace('builtin cd', `export EMULY_DIAGNOSTICS=${diagnosticOperation() ? "1" : "0"}\nexport PH_OPERATION_ID=${diagnosticOperation() ?? "disabled"}\n${agentDeviceExport()}\nbuiltin cd`);
   const files: [string, string][] = !known ? [] : [...uploads.map(([file, text]) => [file, Buffer.from(text).toString("base64")] as [string, string]),
     ["runner/ws.cjs", readFileSync(join(process.cwd(), "node_modules/next/dist/compiled/ws/index.js")).toString("base64")],
     ["runner/ws.LICENSE", readFileSync(join(process.cwd(), "node_modules/next/dist/compiled/ws/LICENSE")).toString("base64")],
     ["device.env", Buffer.from(deviceEnv(preset, playStore)).toString("base64")],
-    ["run.sh", Buffer.from(RUN.replace('builtin cd', `export EMULY_DIAGNOSTICS=${diagnosticOperation() ? "1" : "0"}\nexport PH_OPERATION_ID=${diagnosticOperation() ?? "disabled"}\n${agentDeviceExport()}\nbuiltin cd`)).toString("base64")]];
+    ["run.sh", Buffer.from(run).toString("base64")]];
   const writes = files.map(([file, body]) => `mkdir -p "$(dirname "${file}")"\necho '${body}' | base64 -d > "${file}"`);
   const hash = known ? filesVersion(uploads) : "unknown";
   writes.push(`echo '${hash}' > .scripts-version`);
@@ -246,7 +251,7 @@ export function createPhoneSetup({ token, exec = codespaceExec, openPort = openC
   function canUse(health: RunnerHealth | null, codespaceName: string, choices: PhoneChoices | null) {
     // No answer yet: do not read and hash the files for each question of a wake.
     if (health?.ok !== true) return false;
-    const fit = runnerFit(health, RUNNER_VERSION, choices && scriptsVersion(phoneConfiguration(choices.playStore)));
+    const fit = runnerFit(health, RUNNER_VERSION, choices && scriptsVersion(phoneConfiguration(choices.playStore, choices.preset)));
     // A changed EMULY_DIRECT_SECRET leaves the old key on disk; a mismatch sends setup over SSH, which writes the new one.
     if ((fit !== "current" && fit !== "newer") || !keyMatches(health, runnerKeyFingerprint(runnerSecret(codespaceName)))) return false;
     if (choices && imageConflict(health, choices)) console.warn(`[setup] ${codespaceName} has another Android image than the saved one; it starts as it is`);

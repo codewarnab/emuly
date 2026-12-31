@@ -17,13 +17,14 @@ export function NewPhoneFields({ defaultIdle }: { defaultIdle: number }) {
   const [play, setPlay] = useState(DEFAULT_PLAY_STORE);
   const [idle, setIdle] = useState((IDLE_PRESETS as readonly number[]).includes(defaultIdle) ? String(defaultIdle) : "custom");
   const [custom, setCustom] = useState(String(defaultIdle));
+  const ios = preset === "iphone";
   return <>
     {/* Every phone uses the 4-core machine (PHONE_MACHINE in lib/github/github.ts). */}
-    <p className={f.specs}>Android {ANDROID_VERSION}<i />{PHONE_HOST.cores} cores<i />{PHONE_HOST.memoryGB} GB RAM<i />{PHONE_HOST.diskGB} GB disk</p>
+    <p className={f.specs}>{ios ? "iOS 26.5" : `Android ${ANDROID_VERSION}`}<i />{PHONE_HOST.cores} cores<i />{PHONE_HOST.memoryGB} GB RAM<i />{PHONE_HOST.diskGB} GB disk</p>
     <div className={f.rows}>
       <div><label htmlFor="np-type">Phone type</label><span className={f.control}><Select id="np-type" value={preset} onChange={setPreset} options={TYPES} renderPreview={shown => <DevicePreview shown={shown} />} /></span></div>
       {/* Fixed when the phone is made: a Google Play phone has its own image (docs/play-store-plan.md). */}
-      <div>
+      {ios ? <div><p className={f.notice}>This simulator uses a privileged Codespace. Allow about 25 minutes for the first setup and an 11 GB download. Rebuilding can erase simulator data.</p></div> : <div>
         <span className={f.label}><label htmlFor="np-play">Google Play</label><InfoTip label="About Google Play phones">
           Sign in with Google to get apps. Google Play phones have no root access, so you cannot install a system CA certificate.
         </InfoTip></span>
@@ -31,7 +32,7 @@ export function NewPhoneFields({ defaultIdle }: { defaultIdle: number }) {
           {/* A button, not a checkbox: React resets the form after a refused create, which turned a checkbox off while `play` stayed on. */}
           <button id="np-play" type="button" role="switch" aria-label="Google Play" aria-checked={play} className={f.switch} onClick={() => setPlay(!play)} />
         </span>
-      </div>
+      </div>}
       <div>
         <label htmlFor="np-idle">Stop after idle</label>
         <span className={f.end}>
@@ -44,7 +45,7 @@ export function NewPhoneFields({ defaultIdle }: { defaultIdle: number }) {
       </div>
     </div>
     <input type="hidden" name="devicePreset" value={preset} />
-    {play && <input type="hidden" name="playStore" value="1" />}
+    {!ios && play && <input type="hidden" name="playStore" value="1" />}
     {idle !== "custom" && <input type="hidden" name="idleTimeoutMin" value={idle} />}
   </>;
 }

@@ -10,7 +10,7 @@ import { installedImage } from "../../phone/runner/health.mjs";
 
 const read = (file: string) => readFileSync(new URL("../../" + file, import.meta.url), "utf8");
 
-test("the defaults and every preset with either image work in the form and API", () => {
+test("the form and API agree on supported phone and image combinations", () => {
   const defaults = resolveCreation({}, 45, templateRepository).input!;
   assert.equal(defaults.devicePreset, DEFAULT_DEVICE_PRESET);
   assert.equal(defaults.playStore, DEFAULT_PLAY_STORE);
@@ -21,7 +21,13 @@ test("the defaults and every preset with either image work in the form and API",
     form.set("devicePreset", id);
     if (play) form.set("playStore", "1");
     const body = { device_preset: id, play_store: play };
+    if (id === "iphone" && play) {
+      assert.equal(resolveCreation(body, 45, templateRepository).issue?.field, "play_store");
+      assert.ok(formCreation(form, 45, templateRepository).issue);
+      continue;
+    }
     const input = resolveCreation(body, 45, templateRepository).input!;
+    if (id === "iphone") assert.equal(input.devcontainerPath, ".devcontainer/ios/devcontainer.json");
     assert.equal(input.devicePreset, id);
     assert.equal(input.playStore, play);
     assert.deepEqual(formCreation(form, 45, templateRepository), { input });

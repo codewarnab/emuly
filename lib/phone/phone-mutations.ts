@@ -17,7 +17,7 @@ import { assertMutationRate } from "../data/rate-limit.ts";
 import { emitEvent, type EventEmitter } from "../data/events.ts";
 import type { Client } from "@libsql/client";
 import { createDefinitelyFailed, decideCreation, decideKeep, decidePhoneTransition, decideRequest, decideRunChanges, decideSetupRetry, decideStart, decideStop, isStillBooting,
-  KEEP_MAX_MS, phoneState, requestEvent, SETUP_CHECK_MS, SETUP_FAILED_EVENT, SETUP_FAILURE_DETAIL, SETUP_NEWER_FILES_DETAIL, SETUP_RETRY_MS, SETUP_STARTED_EVENT, SETUP_UNKNOWN_CHOICES_DETAIL, START_PENDING_DETAIL, STOP_GRACE_MS, UNCONFIRMED_CREATION_EXPIRY_MS } from "./phone-lifecycle.ts";
+  KEEP_MAX_MS, phoneState, requestEvent, SETUP_CHECK_MS, SETUP_FAILED_EVENT, SETUP_FAILURE_DETAIL, SETUP_NEWER_FILES_DETAIL, SETUP_RETRY_MS, setupDescription, SETUP_STARTED_EVENT, SETUP_UNKNOWN_CHOICES_DETAIL, START_PENDING_DETAIL, STOP_GRACE_MS, UNCONFIRMED_CREATION_EXPIRY_MS } from "./phone-lifecycle.ts";
 import { candidatePhoneName, PHONE_ID } from "../shared/phone-name.ts";
 import { createDiagnostics, measure, newDiagnosticId } from "../diagnostics/diagnostics.ts";
 import { createStateCounts, stateErrorOf, type StateReason } from "../diagnostics/state-usage.ts";
@@ -248,7 +248,7 @@ export function createPhoneService({ database, github, clock = Date.now, maxPhon
             operation_id = excluded.operation_id, attempt_id = excluded.attempt_id, failed = 0`, args: [id, next, clock() + SETUP_CHECK_MS, operationId ?? null, attemptId] });
         // No attempt row: this is the first check of this setup, so show that it started.
         if (!saved || saved.failed) {
-          await queries.execute({ sql: "UPDATE phones SET state_detail = ? WHERE user_id = ? AND id = ?", args: ["Installing Android and starting the runner. The first setup takes several minutes.", userId, id] });
+          await queries.execute({ sql: "UPDATE phones SET state_detail = ? WHERE user_id = ? AND id = ?", args: [setupDescription(current.device_preset), userId, id] });
           await event(userId, id, "step", SETUP_STARTED_EVENT, queries);
         }
         return next;

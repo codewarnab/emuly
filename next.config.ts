@@ -64,7 +64,7 @@ const nextConfig: NextConfig = {
   // GET /v1/cli serves this file; a traced deployment must contain it.
   // lib/phone/phone-setup-files.ts reads phone/ by a dynamic path with turbopackIgnore, because
   // a traced dynamic path copies the whole repo (about 38 MB) into each function.
-  outputFileTracingIncludes: { "/v1/cli": ["./bin/emuly.mjs"], "*": ["./phone/runner/*.mjs", "./phone/scripts/*"] },
+  outputFileTracingIncludes: { "/v1/cli": ["./bin/emuly.mjs"], "*": ["./phone/runner/*.mjs", "./phone/scripts/*", "./phone/ios/*"] },
   // Vercel uses Turso through @libsql/client/web, so native SQLite (about 9 MB per function) is dead
   // weight. lib/data/async-database.ts loads it only for file: URLs. Self-host copies full node_modules.
   outputFileTracingExcludes: { "*": ["node_modules/**/@libsql/{linux,darwin,win32}-*/**", "node_modules/**/libsql/**"] },

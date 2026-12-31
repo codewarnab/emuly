@@ -68,7 +68,7 @@ export function createPhoneApi({ user, service, template, usage, defaults, clien
         if (!baseUrl) return json({ id }, 201);
         const wait = `/v1/phones/${encodeURIComponent(id)}?wait_for=ready&timeout_s=60`;
         return json({ id, status: "starting", wait, open_phone: openPhone(baseUrl(), id),
-          message: `Create accepted. GET ${wait} answers when Android is ready, or after 60 s. Repeat it until done is true.` }, 201);
+          message: `Create accepted. GET ${wait} answers when ${result.input.devicePreset === "iphone" ? "iOS" : "Android"} is ready, or after 60 s. Repeat it until done is true.` }, 201);
       } catch (error) {
         if (error instanceof PhoneInputError) { const reply = phoneInputReply(error); return json(reply.body, reply.status, reply.headers); }
         return errorResponse(error, identity.login, "The request could not be confirmed. Check GitHub before trying again.");

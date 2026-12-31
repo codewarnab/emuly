@@ -1,7 +1,13 @@
 import { retentionExpiry } from "../data/retention.ts";
 
 /** Snapshot needed to reconcile provider state; contains no persistence handles. */
+export function setupDescription(preset?: string) {
+  return preset === "iphone" ? "Installing and booting iOS. First setup takes about 25 minutes."
+    : "Installing Android and starting the runner. The first setup takes several minutes.";
+}
+
 type LifecyclePhone = {
+  device_preset?: string;
   state: string; state_detail?: string | null; last_started_at: string | null; last_stopped_at: string | null;
   retention_at: string | null; retention_min: number;
 };
@@ -144,7 +150,7 @@ export function decidePhoneTransition({ previous, codespace, androidState, setup
   const retention = state === "stopped" ? retentionExpiry({ ...previous, last_stopped_at: lastStopped,
     retention_at: codespace.retention_expires_at ?? (previous.state === "stopped" ? previous.retention_at : null) }) : null;
   const detail = stillStarting ? START_PENDING_DETAIL : state === "running" ? null : codespace.state === "Available"
-    ? (setupFailure ?? (setupAvailable ? "Installing Android and starting the runner. The first setup takes several minutes."
+    ? (setupFailure ?? (setupAvailable ? setupDescription(previous.device_preset)
       : "Codespace available. Phone setup is not connected yet."))
     : codespace.state === "Unavailable" ? "GitHub reports the codespace as Unavailable. This is usually short. If it stays for 5 minutes, choose Stop, then Start."
     : state === "error" ? `GitHub reports ${codespace.state}. Check the codespace on GitHub.` : null;

@@ -31,6 +31,28 @@ const post = (path: string, body?: unknown, headers: Record<string, string> = {}
   method: "POST", headers: { "content-type": "application/json", ...headers },
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
+test("screen input requires an owner, a ready phone and integer coordinates", async () => {
+  const calls: unknown[] = [];
+  const { api } = fixture({
+    user: async () => ({ id: 7, authKind: "agent" }),
+    input: async (...args) => { calls.push(args); return Response.json({ ok: true }); },
+  });
+  const tap = { type: "tap", x: 5, y: 8 };
+  const send = (data: unknown, id = stored.id) => api.input(post("/input", data), id);
+  assert.equal((await fixture({ user: async () => null }).api.input(post("/input", tap), stored.id)).status, 401);
+  assert.equal((await send(tap, "other")).status, 404);
+  const stopped = fixture({ user: async () => ({ id: 7, authKind: "agent" }), phone: async () => ({ ...stored, state: "stopped" }),
+    input: async () => assert.fail("must not forward to a stopped phone") });
+  assert.equal((await stopped.api.input(post("/input", tap), stored.id)).status, 409);
+  assert.equal((await api.input(post("/input", tap, { origin: "https://other.test" }), stored.id)).status, 403);
+  assert.equal((await send({ ...tap, x: 1.5 })).status, 400);
+  assert.equal((await send({ type: "swipe", ms: -1 })).status, 400);
+  assert.equal((await send(tap)).status, 200);
+  const swipe = { x1: 1, y1: 2, x2: 3, y2: 4, ms: 250 };
+  assert.equal((await send({ type: "swipe", ...swipe })).status, 200);
+  assert.deepEqual(calls, [[7, stored.id, "/tap", { x: 5, y: 8 }], [7, stored.id, "/swipe", swipe]]);
+});
+
 const multipart = (path: string, args: unknown, files: { name: string; body: string }[] = [],
   extra: Record<string, string> = {}) => {
   const form = new FormData();

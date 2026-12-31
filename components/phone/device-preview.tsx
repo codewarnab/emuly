@@ -7,6 +7,7 @@ const HINTS: Record<string, string> = {
   pixel_9_pro: "As large as the Pixel 9, but sharper.",
   small_phone: "A short screen. Shows if your app fits.",
   galaxy_size: "The same screen size as a Samsung Galaxy.",
+  iphone: "iOS 26.5 simulator. Supports screen sharing, taps and swipes.",
   pixel_tablet: "A wide screen, to test tablet layouts.",
 };
 /** Pixels in the drawing for one inch. One scale for all, so the sizes compare. The tablet is 8 inches wide. */

@@ -3,19 +3,20 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PHONE_IMAGES } from "../shared/phone-images.ts";
 
-/** What a phone installs from. A phone gets one of these when it is made and keeps it (phones.play_store). */
-export type PhoneConfiguration = keyof typeof PHONE_IMAGES;
-export const phoneConfiguration = (playStore: boolean): PhoneConfiguration => playStore ? "playStore" : "standard";
+/** The saved preset identifies iOS. Existing Android phones keep their play_store image choice. */
+export type PhoneConfiguration = keyof typeof PHONE_IMAGES | "ios";
+export const phoneConfiguration = (playStore: boolean, preset?: string | null): PhoneConfiguration => preset === "iphone" ? "ios" : playStore ? "playStore" : "standard";
 
 /**
  * What a file is for:
  * - setup: starts setup in the codespace and reports its progress.
  * - runner: parts of the runner that are not about Android, such as keys, events, the direct port and the network.
+ * - ios: simulator installation, boot, runner, capture and input.
  * - android: installs, boots and stops the emulator, and starts the runner with its Android SDK.
  * - androidRunner: the runner itself and its Android tools, such as adb, scrcpy, apps, links and recordings.
  * Files of the first two groups never need a file of the last two (phone-setup-files.test.ts).
  */
-type SetupFileGroup = "setup" | "runner" | "android" | "androidRunner";
+type SetupFileGroup = "setup" | "runner" | "android" | "androidRunner" | "ios";
 
 /**
  * Every file that setup can copy into a codespace, relative to `phone/` in this repository.
@@ -50,8 +51,8 @@ export const SETUP_FILES: readonly (readonly [SetupFileGroup, string])[] = [
   ["runner", "runner/safe-download.mjs"],
   ["androidRunner", "runner/file-fetch.mjs"],
   ["androidRunner", "runner/scrcpy.mjs"],
-  ["androidRunner", "runner/scrcpy-hub.mjs"],
-  ["androidRunner", "runner/scrcpy-protocol.mjs"],
+  ["runner", "runner/scrcpy-hub.mjs"],
+  ["runner", "runner/scrcpy-protocol.mjs"],
   ["androidRunner", "runner/paste-text.mjs"],
   ["androidRunner", "runner/recording.mjs"],
   ["androidRunner", "runner/timeline.mjs"],
@@ -64,7 +65,7 @@ export const SETUP_FILES: readonly (readonly [SetupFileGroup, string])[] = [
   ["androidRunner", "runner/ui-reader-jar.mjs"],
   ["androidRunner", "runner/talkback.mjs"],
   ["androidRunner", "runner/talkback-route.mjs"],
-  ["androidRunner", "runner/mp4-mux.mjs"],
+  ["runner", "runner/mp4-mux.mjs"],
   ["androidRunner", "runner/links.mjs"],
   ["runner", "runner/links-protocol.mjs"],
   ["runner", "runner/direct-ticket.mjs"],
@@ -83,10 +84,26 @@ export const SETUP_FILES: readonly (readonly [SetupFileGroup, string])[] = [
   ["android", "scripts/ports.sh"],
   ["android", "scripts/env.sh"],
   ["setup", "scripts/launch-setup.sh"],
+  ["ios", "ios/setup.sh"],
+  ["ios", "ios/boot.sh"],
+  ["ios", "ios/build-mldr.sh"],
+  ["ios", "ios/mldr-fork-safe-bitmap.patch"],
+  ["ios", "ios/env.sh"],
+  ["ios", "ios/patch-mksimdevice.py"],
+  ["ios", "ios/seed-location.py"],
+  ["ios", "ios/frames.py"],
+  ["ios", "ios/screen.mjs"],
+  ["ios", "ios/screenshot.py"],
+  ["ios", "ios/run.sh"],
+  ["ios", "ios/storage.sh"],
+  ["ios", "ios/runner.mjs"],
+  ["ios", "ios/video.py"],
+  ["ios", "ios/stream.mjs"],
 ];
 
 /** The runner imports its Android tools, so both Android configurations need all four groups today. */
 const GROUPS: Record<PhoneConfiguration, readonly SetupFileGroup[]> = {
+  ios: ["setup", "runner", "ios"],
   standard: ["setup", "runner", "android", "androidRunner"],
   playStore: ["setup", "runner", "android", "androidRunner"],
 };

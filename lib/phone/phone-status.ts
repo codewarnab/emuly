@@ -8,7 +8,20 @@ type PhoneStatus = { kind: PillKind; label: string; title: string; description: 
  * as it does for the API. This file holds only the words and the pill for each stage.
  */
 export function phoneStatus(phone: PhoneFacts): PhoneStatus {
-  return STATUS[phoneStage(phone)](phone);
+  const stage = phoneStage(phone);
+  const status = STATUS[stage](phone);
+  if (phone.device_preset !== "iphone") return status;
+  switch (stage) {
+    case "android_setup": return { ...status, title: "Setting up iOS",
+      description: "Installing and booting the simulator. First setup takes about 25 minutes." };
+    case "emulator_booting": return { ...status, title: "Starting iOS", label: "starting iOS", description: "Waiting for the iPhone screen." };
+    case "ready": return { ...status, description: "iOS is ready." };
+    case "stopping": return { ...status, title: "Stopping iPhone", description: "Stopping the simulator and its Codespace." };
+    case "failed": return phone.state === "running"
+      ? { ...status, label: "iOS failed", title: "iOS boot failed", description: "The Codespace is running, but iOS failed to start." }
+      : status;
+    default: return status;
+  }
 }
 
 const STATUS: Record<PhoneStage, (phone: PhoneFacts) => PhoneStatus> = {
@@ -65,12 +78,11 @@ export function controlState(phone: PhoneFacts): string {
 /** Clarify historical messages without rewriting the stored activity log. */
 export function phoneEventMessage(message: string): string {
   if (message === "Phone ready") return "Phone runner ready";
-  if (message === "Phone setup started") return "Android setup started";
   const codespaceMessages: Record<string, string> = {
     "Codespace Provisioning": "Codespace creation started",
     "Codespace Creating": "Codespace creation started",
     "Codespace Starting": "Codespace start reported by GitHub",
-    "Codespace Available": "Codespace available; Android readiness checked separately",
+    "Codespace Available": "Codespace available. Checking the phone.",
     "Codespace ShuttingDown": "Codespace stop reported by GitHub",
     "Codespace Shutdown": "Codespace stopped",
   };

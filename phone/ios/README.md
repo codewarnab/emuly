@@ -1,35 +1,24 @@
-# iOS screen controls
+# iPhone simulator (experimental)
 
-This is the first part of the iOS runner. A running x86sim phone in the Codespace can use the same screenshot, tap and swipe handlers as Android. The dashboard cannot create an iOS phone yet.
+Select **iPhone (Beta)** in New phone or send `{"device_preset":"iphone"}` to `POST /v1/phones`. For a branch preview set `EMULY_TEMPLATE_REF` to the branch containing the iOS devcontainer before starting Emuly. The default Android presets and Google Play image stay separate.
 
-## Try a running simulator
+## What runs where
 
-From the repo root in a Linux Codespace with the simulator already booted, set X86SIM_ROOT to the absolute runtime directory containing cli/x86sim. Use Python 3 with NumPy and Pillow. Start the capture service as the simulator user. It reads SIMFB_RING_LINUX and listens on a private Unix socket.
+- The saved preset selects a privileged Ubuntu Codespace. Darling needs mounts and namespaces. Use a dedicated Codespace, keep unrelated credentials out of it and install only software you trust.
+- The normal setup tunnel uploads the iOS manifest. `run.sh` installs the x86sim payload and iOS 26.5 runtime, builds the cache, then boots and checks for a changing frame on Settings and Home. Allow about 25 minutes and an 11 GB download on first use. GitHub clears `/tmp` on stop. The runner keeps a compressed copy of the runtime and a separate device directory under `/workspaces/.emuly-ios`. A wake extracts the runtime again and updates its dyld cache for the new filesystem. A container rebuild can require setup again. No Apple images are distributed with Emuly.
+- The private runner uses the existing runner key, direct tickets, revocation and relay. The browser shares a single H.264 encoder across viewers. It starts on demand. A drag goes to the simulator input socket and ends on release or disconnect.
+- The capture service reads frames on a private Unix socket. The agent does not need a browser or a video encoder. Use `GET /v1/phones/{id}/screenshot` for a full PNG. Send one of these bodies to `POST /v1/phones/{id}/input` with the same bearer key.
 
-```sh
-python3 -I phone/ios/screenshot.py serve /tmp/ios-screenshot.sock
+```json
+{"type":"tap","x":393,"y":852}
 ```
 
-In another terminal with the same simulator environment, run this read-only check.
-
-```sh
-node --input-type=module <<'JS'
-import { createIosScreenRoutes } from "./phone/ios/screen.mjs"
-const routes = createIosScreenRoutes({
-  root: process.env.X86SIM_ROOT,
-  socket: "/tmp/ios-screenshot.sock"
-})
-const { png } = await routes["GET /screenshot"]()
-console.log(png.length, "PNG bytes")
-JS
+```json
+{"type":"swipe","x1":393,"y1":1300,"x2":393,"y2":400,"ms":300}
 ```
 
-Use the existing runner request bodies for POST /tap and POST /swipe. Coordinates are pixels of the full screenshot. Only the simulator adapter knows how to invoke x86sim. The capture service always reads a fresh frame and reuses the encoding only when the frame number and pixels match.
+Coordinates use the 786 × 1704 screenshot. After a timeout, check the screen before repeating a gesture. A timeout can arrive after the gesture ran.
 
-## Next integration steps
+## Scope
 
-- Select the adapter when provisioning an iOS Codespace and manage the capture service with the simulator.
-- Connect the handlers behind runner authentication. Report only supported operations in health.
-- Connect browser video and touch, then verify the same phone through the browser and agent API. Agent operations must keep working with the browser closed.
-
-Keep Android setup independent of the iOS runtime. No Apple software or simulator images are included.
+One finger, Home and full-size video. No audio, clipboard, recording, Android app management, adb, UI tree or agent-device support. The API keeps the existing `android_state` lifecycle field for compatibility. A new simulator or encoder must keep the runner health, screen and video contracts. Keep new iOS-only dependencies in the iOS group of `lib/phone/phone-setup-files.ts`.

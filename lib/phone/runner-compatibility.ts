@@ -35,6 +35,7 @@ export type PhoneChoices = { preset: string; playStore: boolean };
 export function savedChoices(row: { device_preset?: unknown; play_store?: unknown }): PhoneChoices | null {
   const preset = row.device_preset ?? DEFAULT_DEVICE_PRESET;
   const playStore = Number(row.play_store ?? 0);
+  if (preset === "iphone" && playStore) return null;
   if (typeof preset !== "string" || !devicePreset(preset) || (playStore !== 0 && playStore !== 1)) return null;
   return { preset, playStore: playStore === 1 };
 }
