@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Source this file. Environment for the iOS 26.5 x86_64 experiment (x86sim v0.1.0-pre2) in a privileged codespace.
 # Every path is on /tmp: it is ext4, and Darling cannot put its overlay on the container's overlayfs home.
 export X86SIM_ROOT=/tmp/old/rt X86SIM_PREFIX=/opt/x86code/darling

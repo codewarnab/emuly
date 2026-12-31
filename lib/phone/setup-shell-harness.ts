@@ -49,8 +49,8 @@ const COMMANDS: Record<string, string> = {
   curl: `case "$*" in *http://127.0.0.1:${PORTS.RUNNER}/health*) ;; *) echo "curl $*" >> "$HOME/calls"; exit 7 ;; esac
 mapfile -d '' -t caller < "/proc/$PPID/cmdline"; echo "\${caller[*]}" >> "$HOME/asks"
 cat "$HOME/health" 2>/dev/null || exit 7`,
-  // Only this command line stops the runner. `kills` gets each call.
-  pkill: `echo "$*" >> "$HOME/kills"; [ "$*" != "-f node runner/runner.mjs" ] || rm -f "$HOME/health"`,
+  // As the real pkill -f: the runner stops only when the pattern matches its command line.
+  pkill: `[ "$1" != -f ] || ! echo "node runner/runner.mjs" | grep -qE -- "$2" || rm -f "$HOME/health"`,
   // The setup script kills each process that ss shows, so it must never see the real ones of this computer.
   ss: "",
   sudo: `echo "sudo $*" >> "$HOME/calls"; exit 1`,

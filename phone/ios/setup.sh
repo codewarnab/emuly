@@ -149,4 +149,4 @@ if [ ! -e /tmp/old/.cache-done ]; then
   x86sim cache build
   touch /tmp/old/.cache-done
 fi
-step done
+step "done"
