@@ -45,10 +45,6 @@ export const ANDROID_VERSIONS = [
 
 export const DEFAULT_ANDROID_VERSION = 16;
 
-/** Versions that the New phone dialog shows as "Coming soon". Their prebuilds are not ready.
-    Remove a version when its prebuild is ready. The API and the CLI accept every version. */
-export const COMING_SOON_VERSIONS: readonly number[] = [17, 15, 14, 13, 12, 11];
-
 export function androidVersion(version: unknown) {
   return ANDROID_VERSIONS.find(item => item.version === version);
 }
