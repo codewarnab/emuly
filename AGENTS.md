@@ -21,6 +21,12 @@ Judge every change by these rules, in this order:
 3. **Minimal user effort.** Use good defaults and detect what you can, such as the region from the IP. Each extra click, field or setup step needs a strong reason.
 4. **Speed.** Low latency is a feature. Count the network trips (browser → Vercel `bom1` → Turso → codespace) and remove the ones you can. Measure before and after.
 
+## Engineering standard
+
+Do the hard, right thing. Reject workarounds, embrace the pain, and fix root causes. Caching, timeouts, limits, caps are a crutch until the code is fast.
+
+Push to the limits of physics. On hot paths and scale, never accept the first working result. Compute hardware limits in bandwidth, cycles, cores, or frame time, iterate hard until near them, and keep only measured gains. Leave cold bugfixes simple.
+
 ## Before changing behavior (everyone)
 
 1. For issue work, read the whole issue, comments, linked PRs and review discussions. Compare the assumptions with the latest target branch. Distinguish merged changes and maintainer decisions from proposals.
