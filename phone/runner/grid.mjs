@@ -2,8 +2,9 @@
 // ffmpeg takes frames at a fixed rate and tiles them into one JPEG, each with its time.
 // An agent sees short-lived toasts and snackbars in one image, without a video player.
 // A long recording has more frames than one sheet holds: ?page=N returns the next sheet.
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { access } from "node:fs/promises";
+import { scalePngInWorker } from "./png-scale.mjs";
 
 export const GRID_LIMITS = {
   fps: { min: 0.1, max: 10, default: 2 },
@@ -110,13 +111,14 @@ export function screenshotFormat(params) {
 
 // The capture buffer changes on fresh input. Only share work for that exact frame and scale.
 const encodes = new WeakMap();
-export function encodeScreenshot(full, format, scale, { webp = webpFromPng, resize = scalePng } = {}) {
+export function encodeScreenshot(full, format, scale, { webp = webpFromPng, resize = resizePng, loading = () => ffmpegLoading } = {}) {
   let pending = encodes.get(full);
   if (!pending) encodes.set(full, pending = new Map());
   const key = `${format}:${scale}`;
   if (!pending.has(key)) {
     const encode = async () => {
-      if (format === "webp") {
+      // While ffmpeg loads, a WebP would reach its limit and become a PNG. Send the PNG at once.
+      if (format === "webp" && !loading()) {
         const bytes = await webp(full, scale).catch(() => null);
         if (bytes) return { bytes, type: "image/webp", scale: scale ?? 1 };
       }
@@ -141,8 +143,31 @@ export function webpFromPng(png, scale, { ffmpeg = "ffmpeg" } = {}) {
   { input: png, timeoutMs: 5_000, what: "the screenshot" });
 }
 
+/** Node makes the PNG smaller. ffmpeg does it only for a PNG type that Node cannot read, or after a failure. */
+export function resizePng(png, scale, { node = scalePngInWorker, fallback = scalePng } = {}) {
+  return node(png, scale).catch(() => fallback(png, scale));
+}
+
+/** True while preloadFfmpeg runs. */
+let ffmpegLoading = false;
+
+// The program and every library that it loads, read in full. On a cold codespace disk, large reads in order are much
+// faster than the small scattered reads of a program start.
+const PRELOAD = 'f=$(command -v ffmpeg) && { echo "$f"; ldd "$f" | grep -o "/[^ ]*"; } | xargs cat > /dev/null';
+
 /**
- * Makes a PNG smaller. scale 0.5 gives half the width and height, so about a quarter of the image tokens.
+ * Loads ffmpeg into memory after a boot (about 220 MB of files). Without it, the first WebP waits for the slow disk,
+ * reaches its 5 s limit and becomes a PNG. It took 33 s on a cold disk. Low priority, and a failure is ignored.
+ */
+export function preloadFfmpeg({ run = execFile } = {}) {
+  ffmpegLoading = true;
+  return new Promise(resolve => {
+    try { run("nice", ["-n", "19", "sh", "-c", PRELOAD], { timeout: 120_000 }, error => resolve(!error)); } catch { resolve(false); }
+  }).finally(() => { ffmpegLoading = false; });
+}
+
+/**
+ * Makes a PNG smaller with ffmpeg. scale 0.5 gives half the width and height, so about a quarter of the image tokens.
  * The server waits 20 s for a screenshot in all, so a resize after a failed WebP (5 s) must end well before that.
  */
 export function scalePng(png, scale, { ffmpeg = "ffmpeg" } = {}) {

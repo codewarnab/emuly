@@ -59,6 +59,7 @@ export const SETUP_FILES: readonly (readonly [SetupFileGroup, string])[] = [
   ["androidRunner", "runner/timeline-text.mjs"],
   ["androidRunner", "runner/recording-frame.mjs"],
   ["androidRunner", "runner/grid.mjs"],
+  ["androidRunner", "runner/png-scale.mjs"],
   ["androidRunner", "runner/ui-tree.mjs"],
   ["androidRunner", "runner/ui-session.mjs"],
   ["androidRunner", "runner/ui-live.mjs"],

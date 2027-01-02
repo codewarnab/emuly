@@ -6,7 +6,7 @@ import ws from "./ws.cjs";
 import { openScrcpy } from "./scrcpy.mjs";
 import { createHub } from "./scrcpy-hub.mjs";
 import { createRecorder } from "./recording.mjs";
-import { encodeScreenshot, gridOptions, makeGrid, screenshotFormat, screenshotScale } from "./grid.mjs";
+import { encodeScreenshot, gridOptions, makeGrid, preloadFfmpeg, screenshotFormat, screenshotScale } from "./grid.mjs";
 import { createUiReader, runUiRead, uiAdb, UI_BUDGET_MS } from "./ui-tree.mjs";
 import { createLiveUi, usesUiAutomation } from "./ui-live.mjs";
 import { openUiSession } from "./ui-session.mjs";
@@ -80,6 +80,7 @@ const lifecycle = createAndroidLifecycle({ root: ROOT, script, booted,
     links.clear();
   },
   onBoot: (ok, attempt, note) => {
+    if (ok) void preloadFfmpeg();
     if (attempt) void events.send(ok ? "boot.ready" : "boot.failed", { attempt, ...(note ? { note } : {}) });
   },
 });
