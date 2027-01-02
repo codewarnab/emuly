@@ -156,7 +156,7 @@ issue requests. The `codewarnab` PR exception above still applies.
 | [Issue compliance](../.github/review-prompts/issue-compliance.md) | Missing requirements, tests or evidence |
 | [Correctness](../.github/review-prompts/correctness.md) | Boundaries, compatibility and permissions |
 | [Verification](../.github/review-prompts/verification.md) | Tests that can pass with broken code and results others cannot reproduce |
-| [Simplicity](../.github/review-prompts/simplicity.md) | Unrelated edits, unnecessary abstractions and duplication |
+| [Simplicity](../.github/review-prompts/simplicity.md) | Unrelated edits, unnecessary abstractions, duplication and the [design principles](design-principles.md) |
 | [Integration](../.github/review-prompts/integration.md) | Whether real callers reach the change and receive the expected result |
 
 ### Report the outcome

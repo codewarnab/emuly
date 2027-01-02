@@ -22,6 +22,12 @@ body:
     validations:
       required: true
   - type: textarea
+    id: design
+    attributes:
+      label: Design guidance
+      description: Optional. Which [design principles](https://github.com/codewarnab/emuly/blob/main/docs/design-principles.md) matter for this task? Name the files and functions. This is guidance, not extra acceptance criteria.
+      placeholder: "- **One source of truth (DRY):** Add the new code to `ERROR_CODES` in `lib/error-codes.ts`. Do not keep a second list in the runner."
+  - type: textarea
     id: evidence
     attributes:
       label: Evidence we need

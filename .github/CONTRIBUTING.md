@@ -50,7 +50,7 @@ OAuth App: callback `http://localhost:4321/auth/callback`, expiring user tokens 
 
 ## Contributor review workflow
 
-1. **Before editing**, read [AGENTS.md](../AGENTS.md), the entire linked issue and its evidence requirements. Check the relevant code and existing tests. Plan how to verify each requirement.
+1. **Before editing**, read [AGENTS.md](../AGENTS.md), the entire linked issue and its evidence requirements. Check the relevant code and existing tests. Pick the [design principles](../docs/design-principles.md) that affect your change, starting with any **Design guidance** in the issue. Plan how to verify each requirement.
 2. **Make one focused change.** Fork the repository and branch from `main`. Capture a baseline before changing behavior. Add or update tests in `lib/**/*.test.ts` when behavior changes.
 3. **Verify the result.** Run `pnpm lint`, `pnpm test` and `pnpm build`. Follow the [verification guide](../docs/contributor-verification.md) for the checks specific to your issue.
 4. **Choose the [independent reviews](../docs/contributor-verification.md#independent-reviews) for your change.** Use fresh agents or independent human reviewers. Address findings, rerun affected checks and inspect the final diff yourself.
@@ -69,9 +69,12 @@ you can submit those findings separately.
 
 When defining a task for contributors, use the **Contributor task** issue form.
 Fill in the evidence section below the marker and state any allowed exceptions.
+Add [design guidance](../docs/design-principles.md#how-to-write-design-guidance-for-an-issue)
+when you know which files or rules the change should build on.
 
 ## Code rules
 
+- Follow the [design principles](../docs/design-principles.md) that apply to your change.
 - This project uses Next.js 16. Its APIs differ from older versions. Read the docs in
   `node_modules/next/dist/docs/` before you use a Next.js API.
 - Put schema changes in a new migration in `lib/data/migrations.ts`. Never edit an old migration.
