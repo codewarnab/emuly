@@ -161,6 +161,23 @@ issue requests. The `codewarnab` PR exception above still applies.
 | [Simplicity](../.github/review-prompts/simplicity.md) | Unrelated edits, unnecessary abstractions, duplication and the [design principles](design-principles.md) |
 | [Integration](../.github/review-prompts/integration.md) | Whether real callers reach the change and receive the expected result |
 
+### Common causes of past bugs
+
+We traced 17 bug issues to the commits that introduced them. Most bugs were in
+the feature from its first commit. These five causes explain most of
+them, and the prompts above ask about each one. Check your own diff for them
+before you request a review.
+
+| Cause | Prompt | Examples |
+| --- | --- | --- |
+| The real reason for a failure is lost or wrong | Integration | [#88](https://github.com/codewarnab/emuly/issues/88), [#183](https://github.com/codewarnab/emuly/issues/183), [#188](https://github.com/codewarnab/emuly/issues/188) |
+| A change does not reach every reader | Integration | [#102](https://github.com/codewarnab/emuly/issues/102), [#103](https://github.com/codewarnab/emuly/issues/103), [#158](https://github.com/codewarnab/emuly/issues/158) |
+| A weak sign counts as proof that a step finished | Correctness | [#161](https://github.com/codewarnab/emuly/issues/161), [#170](https://github.com/codewarnab/emuly/issues/170), [#179](https://github.com/codewarnab/emuly/issues/179) |
+| Two requests pass the same check | Correctness | [#160](https://github.com/codewarnab/emuly/issues/160) |
+| An assumption about a tool was never tested | Verification | [#49](https://github.com/codewarnab/emuly/issues/49), [#77](https://github.com/codewarnab/emuly/issues/77) |
+
+Each issue has a comment with the cause, the commit and the prevention steps.
+
 ### Report the outcome
 
 In the PR, list each pass, finding, decision and reason. For accepted findings,
