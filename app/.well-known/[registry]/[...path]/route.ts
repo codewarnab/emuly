@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { SKILL_NAME, skillFile, skillIndex } from "../../../../lib/agent-runbook";
+import { SKILL_NAME, skillFile, skillIndex, skillNotFound } from "../../../../lib/agent-runbook";
 import { env } from "../../../../lib/env";
 import { countSkillDownload } from "../../../../lib/diagnostics/api-usage-route";
 
@@ -19,6 +19,6 @@ export async function GET(_request: NextRequest, ctx: RouteContext<"/.well-known
     return Response.json(skillIndex(env.baseUrl));
   }
   const doc = path[0] === SKILL_NAME ? skillFile(path.slice(1).join("/"), env.baseUrl) : null;
-  if (!doc) return new Response("# Not found\n", { status: 404, headers: MD });
+  if (!doc) return new Response(skillNotFound(env.baseUrl, registry), { status: 404, headers: MD });
   return new Response(doc, { headers: MD });
 }

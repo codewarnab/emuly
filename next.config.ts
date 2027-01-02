@@ -3,6 +3,7 @@ assertSelfHostEnvironment();
 import type { NextConfig } from "next";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { agentRedirects } from "./lib/agent-redirects.ts";
 import { skillVersion } from "./lib/agent-runbook.ts";
 
 // The CLI hash for the old_cli count (lib/diagnostics/api-usage.ts). Only /v1/cli ships bin/emuly.mjs,
@@ -41,6 +42,9 @@ const nextConfig: NextConfig = {
       { source: "/faq", headers: [{ key: "Vary", value: "Accept" }] },
       ...GUIDE_PATHS.map(source => ({ source, headers: [{ key: "Vary", value: "Accept" }] })),
     ];
+  },
+  async redirects() {
+    return agentRedirects;
   },
   // AI agents that send Accept: text/markdown get the Markdown copy of the page.
   async rewrites() {

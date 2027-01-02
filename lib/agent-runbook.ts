@@ -83,6 +83,17 @@ export function skillIndex(baseUrl: string) {
   return { skills: [{ name: SKILL_NAME, description, files: skillFiles() }] };
 }
 
+/** The 404 body for a wrong address in a skills folder, with the addresses that work. */
+export function skillNotFound(baseUrl: string, registry: string) {
+  const base = trim(baseUrl);
+  return `# Not found
+
+- Skill list: ${base}/.well-known/${registry}/index.json
+- Skill: ${base}/.well-known/${registry}/${SKILL_NAME}/SKILL.md
+- All pages for agents: ${base}/llms.txt
+`;
+}
+
 export function skillUrl(baseUrl: string, file = "SKILL.md") {
   return `${trim(baseUrl)}/.well-known/skills/${SKILL_NAME}/${file}`;
 }
