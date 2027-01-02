@@ -136,8 +136,10 @@ issue requests. The `codewarnab` PR exception above still applies.
 | --- | --- |
 | Typo or formatting only | None |
 | Small documentation correction | Verification |
-| Bug fix, feature, refactor or other substantial change | Issue compliance, correctness and verification |
+| Bug fix or other substantial change | Issue compliance, correctness and verification |
 | Any production behavior change, even a small fix | Those three plus integration |
+| Refactor with no behavior change | Issue compliance, correctness, verification and simplicity |
+| Feature, or a refactor that changes production behavior | All five |
 | Large, cross-layer or security-sensitive change | All five |
 
 ### Run the reviews
