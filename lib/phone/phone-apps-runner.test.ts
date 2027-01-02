@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { adbResult } from "./phone-adb-contract.ts";
 import { createApps } from "../../phone/runner/apps.mjs";
+import { errorReply } from "../../phone/runner/routes.mjs";
 import { apkUrl, downloadApk } from "../../phone/runner/apk-download.mjs";
 
 const translationHint = "This app has only arm64-v8a code, so it runs translated on this x86_64 phone. Use an x86_64 or universal APK if available.";
@@ -222,6 +223,99 @@ test("apps/open finds the launcher activity, also for an app with two launcher a
     await assert.rejects(apps.open("com.none"), (error: { status?: number; code?: string }) => error.status === 409);
     await assert.rejects(apps.open("com.other"), (error: { status?: number }) => error.status === 409);
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+/** A failed child process, as android-adb.mjs rejects it. */
+const adbFailure = (fields: object) => Object.assign(new Error("Command failed: adb -s emulator-5554 shell private.example"), { stdout: "", stderr: "", ...fields });
+// Real output of Android 16 (API 36) for an app that does not export its launcher activity. Exit code 255.
+const NOT_EXPORTED = `
+Exception occurred while executing 'start':
+java.lang.SecurityException: Permission Denial: starting Intent { flg=0x10000000 xflg=0x5 cmp=com.one/android.app.Activity (has extras) } from null (pid=5953, uid=2000) not exported from uid 10216
+\tat com.android.server.wm.ActivityTaskSupervisor.checkStartAnyActivityPermission(ActivityTaskSupervisor.java:1211)
+`;
+
+/** Opens com.one with one adb step that fails. Returns the error that the runner would send, the steps and the log. */
+async function openWith(step: string, failure: object | string, options = {}) {
+  const calls: string[] = [], logs: string[] = [];
+  const adb = async (args: string[]) => {
+    const line = args.join(" ");
+    calls.push(line);
+    if (line.includes(step)) { if (typeof failure === "string") return failure; throw failure; }
+    if (line.includes("list packages")) return "package:com.one versionCode:1\n";
+    if (line.includes("query-activities")) return "com.one/.Main\n";
+    return line.includes("pm clear") ? "Success\n" : "Status: ok\n";
+  };
+  const root = await mkdtemp(join(tmpdir(), "apps-open-fail-"));
+  const log = console.log;
+  console.log = (...args: unknown[]) => { logs.push(args.join(" ")); };
+  try {
+    const apps = await createApps({ root, sdk: "/unavailable-sdk", run: async () => "", adb, booted: async () => true,
+      exclusive: async (work: () => Promise<unknown>) => work() });
+    const error = await apps.open("com.one", options).then(() => undefined, (error: unknown) => error);
+    return { reply: error ? errorReply(error) : undefined, started: calls.some(line => line.includes("am start")), log: logs.filter(line => line.startsWith("[app-open]")) };
+  } finally { console.log = log; await rm(root, { recursive: true, force: true }); }
+}
+
+test("a start that Android refuses gives launch_failed for every exit code, and the log has no Android text", async () => {
+  const cases: [string, object | string, RegExp, string][] = [
+    ["not exported", adbFailure({ code: 255, stderr: NOT_EXPORTED }), /does not let Android open/, "exit=255 reason=not_exported"],
+    ["own permission", adbFailure({ code: 255, stderr: NOT_EXPORTED.replace("not exported from uid 10216", "requires com.one.P") }), /does not let Android open/, "exit=255 reason=needs_permission"],
+    ["error text, exit 1", adbFailure({ code: 1, stdout: "Error: Activity not started, you do not have permission to access it." }), /could not open/, "exit=1 reason=start_error"],
+    ["the same text, exit 0", "Error: Activity not started, you do not have permission to access it.", /could not open/, "exit=0 reason=start_error"],
+    ["an unknown text", adbFailure({ code: 7, stderr: "secret=hunter2" }), /could not open/, "exit=7 reason=unknown"],
+    ["the phone left adb", adbFailure({ code: 1, stderr: "error: device offline" }), /could not open/, "exit=1 reason=adb_disconnected"],
+    ["adb is missing", adbFailure({ code: "ENOENT" }), /could not open/, "exit=ENOENT reason=unknown"],
+    ["the 30 s limit", adbFailure({ killed: true, code: null, signal: "SIGTERM" }), /did not finish opening this app in 30 s/, "exit=none reason=timeout"],
+  ];
+  for (const [name, failure, message, line] of cases) {
+    const { reply, log } = await openWith("am start", failure);
+    assert.deepEqual([reply?.status, reply?.body.errorCode], [409, "launch_failed"], name);
+    assert.match(reply!.body.error, message, name);
+    assert.deepEqual(log, [`[app-open] step=start ${line}`], name);
+  }
+});
+
+test("a failed check before the start gives phone_check_failed, and the app is not started", async () => {
+  for (const [step, name] of [["list packages", "package_check"], ["query-activities", "launcher_query"]] as const) {
+    for (const code of [1, 255, "ENOENT", "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"]) {
+      const { reply, started, log } = await openWith(step, adbFailure({ code, stderr: "secret=hunter2" }));
+      assert.deepEqual([reply?.status, reply?.body.errorCode, started], [502, "phone_check_failed", false], `${step} ${code}`);
+      assert.deepEqual(log, [`[app-open] step=${name} exit=${code} reason=unknown`]);
+    }
+  }
+});
+
+test("a failed stop or data clear before the start gives launch_failed, and the app is not started", async () => {
+  const stop = await openWith("force-stop", adbFailure({ code: 255 }), { restart: true });
+  assert.deepEqual([stop.reply?.status, stop.reply?.body.errorCode, stop.started], [409, "launch_failed", false]);
+  assert.match(stop.reply!.body.error, /could not stop this app/);
+  assert.deepEqual(stop.log, ["[app-open] step=force_stop exit=255 reason=unknown"]);
+  for (const failure of [adbFailure({ code: 1 }), "Failed\n"]) {
+    const clear = await openWith("pm clear", failure, { clearData: true });
+    assert.deepEqual([clear.reply?.status, clear.reply?.body.errorCode, clear.started], [409, "launch_failed", false]);
+    assert.match(clear.reply!.body.error, /could not clear/);
+    assert.equal(clear.log.length, 1);
+  }
+});
+
+test("the known results of apps/open stay the same, and write no log line", async () => {
+  for (const [step, output, status, errorCode] of [["list packages", "", 404, "not_installed"], ["query-activities", "No activities found\n", 409, "no_launcher"]] as const) {
+    const { reply, log } = await openWith(step, output);
+    assert.deepEqual([reply?.status, reply?.body.errorCode, log], [status, errorCode, []]);
+  }
+  assert.deepEqual(await openWith("nothing fails", ""), { reply: undefined, started: true, log: [] });
+  for (const options of [{ restart: true }, { clearData: true }]) assert.equal((await openWith("nothing fails", "", options)).started, true);
+});
+
+test("the runner sends only lowercase text codes, on every route", () => {
+  for (const code of [1, 255, null, undefined, "ENOENT", "ERR_CHILD_PROCESS_STDIO_MAXBUFFER", "", "a b"]) {
+    assert.deepEqual(errorReply(Object.assign(new Error("adb private.example"), { code })),
+      { status: 500, body: { error: "Phone operation failed.", errorCode: "runner_error" } }, String(code));
+  }
+  assert.deepEqual(errorReply(Object.assign(new Error("Wait."), { status: 409, code: "operation_active", active: { id: "x" } })),
+    { status: 409, body: { error: "Wait.", errorCode: "operation_active", active: { id: "x" } } });
+  assert.deepEqual(errorReply(Object.assign(new Error("Busy."), { status: 409, ran: false, replayed: true, reason: "adb_dump", owner: "agent-device", timings: { a: 1 }, valid_range_s: [0, 1] })),
+    { status: 409, body: { error: "Busy.", errorCode: "runner_error", valid_range_s: [0, 1], owner: "agent-device", timings: { a: 1 }, ran: false, replayed: true, reason: "adb_dump" } });
 });
 
 test("A repeat install with the same sha256 reuses the kept APK; chunks still work, and a wrong sha256 fails", { timeout: 30_000 }, async () => {

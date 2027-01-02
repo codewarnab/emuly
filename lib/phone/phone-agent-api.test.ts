@@ -349,6 +349,15 @@ test("the phone list carries the network hint only when the user's browser saw a
   assert.equal(broken.status, 200);
 });
 
+test("a runner error that names no cause keeps the route's own message, for old and new error codes", async () => {
+  for (const errorCode of [1, "ENOENT", "runner_error"]) {
+    const { api } = fixture({ user: async () => ({ id: 7, authKind: "agent", agentKeyId: 1 }),
+      recording: async () => Response.json({ error: "Phone operation failed.", errorCode }, { status: 500 }) });
+    const body = await (await api.recording(post(`/v1/phones/${stored.id}/recording/start`), stored.id, "start")).json();
+    assert.deepEqual([body.error, body.message], ["recording_failed", "The recording request failed. Retry."], String(errorCode));
+  }
+});
+
 test("recording routes check the method, pass only known options and stream the MP4", async () => {
   const sent: unknown[] = [];
   const { api } = fixture({

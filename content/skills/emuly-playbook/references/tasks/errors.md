@@ -182,7 +182,8 @@ The phone cannot check APKs safely now. Follow `fix`: stop the phone, then start
 This `key` belongs to another file or fetch. Use a new `key` for a new request.
 
 ## launch_failed
-Android could not open the app. List apps with `GET /v1/phones/<id>/apps`, then retry once.
+Android could not open the app. Read `message`. If the app does not let Android open it, do not retry: it needs
+another build. Otherwise list apps with `GET /v1/phones/<id>/apps`, then retry once.
 
 ## limit_reached
 The account has its most phones. List them (`fix`) and reuse one. Ask the user before you delete a phone.
@@ -230,7 +231,7 @@ The adb output is too big to send back (`ran: true`, so it ran). Write it to a f
 pull the file, or ask for less output.
 
 ## phone_check_failed
-The phone did not answer a file check. Retry once. If it fails again, read the phone's state.
+The phone did not answer a check of a file or an app, so the step did not run. Retry once. If it fails again, read the phone's state.
 
 ## phone_conflict
 The phone is in the wrong state for this step, or another step holds it. With a `fix`, read the phone,

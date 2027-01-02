@@ -24,7 +24,7 @@ import { pullSize, ADB_DOWNLOAD_MAX_BYTES, ADB_FILES_MAX, ADB_UPLOAD_MAX_BYTES,
   adbArguments, adbTimeout, isDownload, isScreencap, planInputText } from "./adb-protocol.mjs";
 import { AppError } from "./apk-download.mjs";
 import { createAdbReplay } from "./adb-replay.mjs";
-import { HttpError, bootOptions, createDeviceRoutes, createKeyedAdb, idempotencyKey } from "./routes.mjs";
+import { HttpError, bootOptions, createDeviceRoutes, createKeyedAdb, errorReply, idempotencyKey } from "./routes.mjs";
 import { createFileFetches } from "./file-fetch.mjs";
 import { createLinks } from "./links.mjs";
 import { createEgress } from "./egress.mjs";
@@ -658,11 +658,8 @@ const server = createServer(async (req, res) => {
     send(200, result);
   } catch (error) {
     if (res.destroyed) return;
-    send(error.status ?? 500, { error: error.status ? error.message : "Phone operation failed.", errorCode: error.code ?? "runner_error",
-      ...(error.valid_range_s ? { valid_range_s: error.valid_range_s } : {}),
-      ...(error.owner === "agent-device" ? { owner: error.owner } : {}), ...(error.timings ? { timings: error.timings } : {}),
-      ...(error.ran !== undefined ? { ran: error.ran } : {}), ...(error.replayed ? { replayed: true } : {}),
-      ...(error.reason ? { reason: error.reason } : {}), ...(error.active ? { active: error.active } : {}) });
+    const { status, body } = errorReply(error);
+    send(status, body);
   }
 }).listen(PORT, "127.0.0.1", () => console.log(`runner listening on 127.0.0.1:${PORT}`));
 

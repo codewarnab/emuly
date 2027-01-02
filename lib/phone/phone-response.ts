@@ -75,6 +75,7 @@ function activeInstall(value: unknown): ActiveInstall | undefined {
 /**
  * An error in the one API shape, `{ error: code, message }`. The runner still sends
  * `{ error: message, errorCode? }`; that form is read too and turned into the API shape.
+ * A runner before 128 can send an exit code or "ENOENT" as errorCode: that is `request_failed`, with the runner's message.
  * `operation_active` also keeps `active`, the install that runs now. Other extra fields are dropped.
  */
 export function parsePhoneError(value: unknown): { error: string; message: string; active?: ActiveInstall } {
@@ -83,8 +84,8 @@ export function parsePhoneError(value: unknown): { error: string; message: strin
     requireField(code(result.error) && text(result.message, 2048));
     return { error: canonicalCode(result.error as string), message: result.message as string };
   }
-  requireField(text(result.error, 2048) && (result.errorCode === undefined || code(result.errorCode)));
-  const error = canonicalCode((result.errorCode as string | undefined) ?? "request_failed");
+  requireField(text(result.error, 2048));
+  const error = code(result.errorCode) ? canonicalCode(result.errorCode) : "request_failed";
   const active = error === "operation_active" ? activeInstall(result.active) : undefined;
   return { error, message: result.error as string, ...(active ? { active } : {}) };
 }

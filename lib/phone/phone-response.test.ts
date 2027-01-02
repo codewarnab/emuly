@@ -52,11 +52,18 @@ test("errors and action responses validate their fields without rejecting new er
   assert.deepEqual(parsePhoneError({ error: "Failure" }), { error: "request_failed", message: "Failure" });
   assert.deepEqual(parseAppOpened({ ok: true }), { ok: true });
   for (const status of ["ready", "working"]) assert.deepEqual(parseRunnerUpdate({ status }), { status });
-  for (const value of [null, {}, { error: {} }, { error: "" }, { error: "Failed", errorCode: 3 }, { error: "Not a code", message: "x" }]) {
+  for (const value of [null, {}, { error: {} }, { error: "" }, { error: "Not a code", message: "x" }]) {
     assert.throws(() => parsePhoneError(value), PhoneResponseError);
   }
   assert.throws(() => parseAppOpened({ ok: "true" }), PhoneResponseError);
   assert.throws(() => parseRunnerUpdate({ status: "unknown" }), PhoneResponseError);
+});
+
+test("a code that is not lowercase text, as an older runner sends it, gives request_failed and the runner's message", () => {
+  for (const errorCode of [1, 255, 0, -1, null, "ENOENT", "ERR_CHILD_PROCESS_STDIO_MAXBUFFER", "", "a b", {}, [], true, "a".repeat(129)]) {
+    assert.deepEqual(parsePhoneError({ error: "Phone operation failed.", errorCode }),
+      { error: "request_failed", message: "Phone operation failed." }, JSON.stringify(errorCode));
+  }
 });
 
 test("operation_active keeps the known fields of the active install; a bad or missing one still gives the error", () => {

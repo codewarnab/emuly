@@ -21,6 +21,20 @@ export function bootOptions({ diagnosticOperation, attempt, repairHome }) {
   };
 }
 
+/**
+ * The reply for an error of any route. Only an error with a status has a message for the caller.
+ * A failed child process has its exit code or a Node name such as "ENOENT" in `code`. The server takes only
+ * lowercase text codes (phone-response.ts), so each other value becomes runner_error.
+ */
+export function errorReply(error) {
+  const errorCode = typeof error.code === "string" && /^[a-z0-9_]{1,128}$/.test(error.code) ? error.code : "runner_error";
+  return { status: error.status ?? 500, body: { error: error.status ? error.message : "Phone operation failed.", errorCode,
+    ...(error.valid_range_s ? { valid_range_s: error.valid_range_s } : {}),
+    ...(error.owner === "agent-device" ? { owner: error.owner } : {}), ...(error.timings ? { timings: error.timings } : {}),
+    ...(error.ran !== undefined ? { ran: error.ran } : {}), ...(error.replayed ? { replayed: true } : {}),
+    ...(error.reason ? { reason: error.reason } : {}), ...(error.active ? { active: error.active } : {}) } };
+}
+
 /** The routes of the basic phone operations. A bad field is refused here, before the device. @param {import("./android-device.mjs").PhoneDevice} device */
 export function createDeviceRoutes(device) {
   return {

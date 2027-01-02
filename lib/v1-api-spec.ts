@@ -214,7 +214,7 @@ export const V1_API_SPEC: readonly RouteSpec[] = [
   // Apps.
   { method: "GET", path: "/v1/phones/{id}/apps", auth: "key", summary: "Installed apps with packageId and label.", errors: ["unsupported_action", "runner_update_required"], docs: APPS },
   { method: "POST", path: "/v1/phones/{id}/apps/open", auth: "key", summary: "Open an app by its package id.",
-    body: [{ name: "packageId", type: "string", required: true }], example: { packageId: "com.android.settings" }, errors: ["invalid_package", "launch_failed", "unsupported_action", "runner_update_required"], docs: APPS },
+    body: [{ name: "packageId", type: "string", required: true }], example: { packageId: "com.android.settings" }, errors: ["invalid_package", "launch_failed", "phone_check_failed", "unsupported_action", "runner_update_required"], docs: APPS },
   { method: "POST", path: "/v1/phones/{id}/apps/update", auth: "key", summary: "Update the phone's helper app. Repeat until status is ready.", docs: APPS },
   { method: "GET", path: "/v1/phones/{id}/app-installs", auth: "key", summary: "List install jobs.", docs: APPS },
   { method: "POST", path: "/v1/phones/{id}/app-installs", auth: "key", summary: "Install an APK from an HTTPS URL or an upload. Then poll the operation.",

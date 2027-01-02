@@ -75,6 +75,33 @@ function readBadging(output, apiLevel) {
   return { packageId, versionCode, abis: nativeAbis(lines), testOnly: field("testOnly=") === "'-1'" };
 }
 
+/** Why an adb step of `open` failed. The name goes to the log in place of Android's text, which can hold app data. */
+const openReasons = [
+  [/SecurityException:[^\n]* not exported from uid /, "not_exported"],
+  [/SecurityException:[^\n]* requires /, "needs_permission"],
+  [/SecurityException/, "security_exception"],
+  [/^Error:|Error type \d+/m, "start_error"],
+  [/device offline|device '[^']*' not found|no devices\/emulators found|error: closed/, "adb_disconnected"],
+];
+
+/**
+ * Logs a failed step of `open`: the step, the exit code and a reason from a fixed list. Never the app or its output.
+ * @param {string} step @param {{ killed?: boolean, code?: unknown, stdout?: unknown, stderr?: unknown }} error
+ * @returns {string} the reason
+ */
+function openFailed(step, error) {
+  const output = `${error?.stdout ?? ""}\n${error?.stderr ?? ""}`;
+  const reason = error?.killed ? "timeout" : openReasons.find(([pattern]) => pattern.test(output))?.[1] ?? "unknown";
+  console.log(`[app-open] step=${step} exit=${error?.code ?? "none"} reason=${reason}`);
+  return reason;
+}
+
+/** Runs a check that comes before the start. Its failure is not launch_failed, because the app was not started. */
+const openCheck = (step, work) => work.catch(error => {
+  openFailed(step, error);
+  fail(502, "phone_check_failed", "The phone did not answer the app check, so the app was not started. Try again in a few seconds.");
+});
+
 /** Runs one install step and logs how long it took, also when it fails. */
 async function timed(id, step, work) {
   const startedAt = performance.now();
@@ -548,20 +575,38 @@ export async function createApps({ root, sdk, run, adb, exclusive, booted, apiLe
     async open(packageId, { restart = false, clearData = false } = {}) {
       await guardReady();
       if (!validPackage(packageId)) fail(400, "invalid_package", "Invalid package ID.");
-      if (!await installedVersion(packageId)) fail(404, "not_installed", "This app is no longer installed.");
+      if (!await openCheck("package_check", installedVersion(packageId))) fail(404, "not_installed", "This app is no longer installed.");
       // The first launcher activity of the package, in the order Android lists them.
-      const component = (await launcherComponents(packageId)).find(line => line.split("/")[0] === packageId);
+      const component = (await openCheck("launcher_query", launcherComponents(packageId))).find(line => line.split("/")[0] === packageId);
       if (!component) fail(409, "no_launcher", "This app has no launcher activity.");
       if (clearData) {
         // pm clear also stops the app. A non-zero exit rejects; treat it like a "Failed" output.
-        if (!/Success/.test(await adb(["shell", "pm", "clear", "--user", "0", packageId]).catch(() => ""))) fail(409, "launch_failed", "Android could not clear this app's data. Refresh apps and try again.");
-      } else if (restart) await adb(["shell", "am", "force-stop", "--user", "0", packageId]);
+        const refused = error => {
+          openFailed("clear_data", error);
+          fail(409, "launch_failed", "Android could not clear this app's data. Refresh apps and try again.");
+        };
+        const stdout = await adb(["shell", "pm", "clear", "--user", "0", packageId]).catch(refused);
+        if (!/Success/.test(stdout)) refused({ code: 0, stdout });
+      } else if (restart) {
+        await adb(["shell", "am", "force-stop", "--user", "0", packageId]).catch(error => {
+          openFailed("force_stop", error);
+          fail(409, "launch_failed", "Android could not stop this app, so it was not started again. Try again in a few seconds.");
+        });
+      }
       // adb joins shell arguments; preserve a valid inner-class '$' literally. -W waits until the app is in front.
       // A cold start after pm clear can be slow. Wait 30 s, then answer with a clear error and not a raw 500.
       // The app may still come up after that, so the message says to check the screen.
-      const result = await adb(["shell", "am", "start", "-W", "--user", "0", "-n", `'${component}'`], { timeout: 30_000 })
-        .catch(error => error?.killed ? fail(409, "launch_failed", "Android did not finish opening this app in 30 s. Check the screen, then try again.") : Promise.reject(error));
-      if (/^Error:|Error type \d+|SecurityException/m.test(result)) fail(409, "launch_failed", "Android could not open this app. Refresh apps and try again.");
+      // Android refuses a start with exit code 1 (an error) or 255 (an exception). The text is checked too, for exit code 0.
+      const refused = error => {
+        const reason = openFailed("start", error);
+        fail(409, "launch_failed", reason === "timeout" ? "Android did not finish opening this app in 30 s. Check the screen, then try again."
+          // Seen on Android 16: a tap on the app's icon is refused in the same way, so a retry is no help.
+          : reason === "not_exported" || reason === "needs_permission"
+            ? "This app does not let Android open it. Its icon on the phone does not work either. Install a build whose launcher activity is exported and needs no permission."
+            : "Android could not open this app. Refresh apps and try again.");
+      };
+      const stdout = await adb(["shell", "am", "start", "-W", "--user", "0", "-n", `'${component}'`], { timeout: 30_000 }).catch(refused);
+      if (/^Error:|Error type \d+|SecurityException/m.test(stdout)) refused({ code: 0, stdout });
       return { ok: true, component, foreground: await foreground(), ...(restart ? { restarted: true } : {}), ...(clearData ? { cleared: true } : {}) };
     },
     async stop() {

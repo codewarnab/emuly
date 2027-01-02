@@ -85,9 +85,15 @@ type AdbCall = { userId: number; phoneId: string; args: string[]; agentKeyId?: n
 
 const WAIT_STATES = new Set(["stopped", "running", "ready"]);
 
-/** The runner's error in the API shape, or undefined when the body is not an error. */
+/**
+ * The runner's error in the API shape. Undefined when the body is not an error, or only says that something
+ * failed: the caller then sends its own message, which names the next step.
+ */
 function runnerFailure(value: unknown) {
-  try { return parsePhoneError(value); } catch { return undefined; }
+  try {
+    const failure = parsePhoneError(value);
+    return failure.error === "request_failed" && failure.message === "Phone operation failed." ? undefined : failure;
+  } catch { return undefined; }
 }
 
 /**
