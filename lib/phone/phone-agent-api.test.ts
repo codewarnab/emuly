@@ -881,3 +881,15 @@ test("recording errors distinguish stale IDs, old runners and retryable pinned r
   assert.equal(value.retryable, true);
   assert.equal(value.next_request.path, path + "frame?id=" + id + "&event=1");
 });
+
+test("a broken connection during a recording says to check the status before a repeat", async () => {
+  const { api } = fixture({ user: async () => ({ id: 7, authKind: "agent" }), recording: async () =>
+    Response.json({ error: "connection_unavailable", message: "Phone connection unavailable." }, { status: 502 }) });
+  const path = `/v1/phones/${stored.id}/recording/`;
+  const reply = await api.recording(post(path + "start", {}), stored.id, "start");
+  assert.equal(reply.status, 502);
+  const body = await reply.json();
+  assert.equal(body.error, "connection_unavailable");
+  assert.match(body.next_action, /Check status/);
+  assert.equal(body.next_request.path, path + "status");
+});

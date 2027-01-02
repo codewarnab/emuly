@@ -559,6 +559,9 @@ async function phoneRunning(phone) {
   catch (error) { return error.status === 404 ? false : true; }
 }
 
+/** A links call was refused because the phone is stopping or has stopped. Links never wait for Android. */
+const phoneEnded = error => error.status === 409 && error.body?.error === "phone_not_ready";
+
 /** Waits until the runner sees every port: sshd listens (ssh) or the relay is connected (relay). */
 async function linkReady(phone, ports, route, alive, ms = 30_000) {
   const until = Date.now() + ms;
@@ -721,6 +724,8 @@ async function holdLink({ phone, ports, targets, forced, stop, onUp }) {
     let created;
     try { created = await api("POST", path, { ports, route: choice.route }); }
     catch (error) {
+      // A stop is the normal end of a link that worked, not an error.
+      if (announced && phoneEnded(error)) { say("the phone stopped, so the link ended."); return; }
       if (FATAL_STATUSES.has(error.status)) {
         emit({ ok: false, error: error.body?.error ?? "link_failed", message: error.message });
         process.exitCode = 1;
@@ -964,6 +969,7 @@ async function dev(args) {
     if (ports.length) {
       try { await api("POST", path, { ports, route: "ssh" }); created = true; }
       catch (error) {
+        if (announced && phoneEnded(error)) { sayDev("the phone stopped, so emuly dev ended."); break; }
         if ([400, 401, 404, 409].includes(error.status)) { fail(error.body?.error ?? "link_failed", error.message); break; }
         sayDev(`could not create the links: ${error.message}`);
       }

@@ -59,6 +59,7 @@ export function createPhoneSystemApi({ user, phone, runner, database, clock = Da
     if (response.status === 404 || value.error === "runner_update_required") {
       return { ok: false as const, response: json({ error: "runner_update_required", message: runnerUpdateMessage(id, "System changes") }, 503) };
     }
+    if (value.error === "connection_unavailable") return { ok: false as const, response: json({ error: value.error, message: value.message }, 502) };
     const message = typeof value.error === "string" ? value.error : "The phone runner could not do this. Try again.";
     const status = [400, 409].includes(response.status) ? response.status : 502;
     return { ok: false as const, response: json({ error: status === 400 ? "invalid_input" : status === 409 ? "phone_conflict" : "system_failed", message }, status) };

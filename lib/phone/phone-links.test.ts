@@ -193,3 +193,32 @@ test("proxy: input is checked before the runner, off is direct, and an old runne
   assert.equal(reply.status, 503);
   assert.equal((await reply.json() as { error: string }).error, "runner_update_required");
 });
+
+test("a stopping phone refuses links and sends nothing to the runner, but the proxy can still be turned off", async () => {
+  const { links, calls } = api({ phone: async () => ({ id: "p1", state: "running", android_state: "stopping" }) });
+  const request = (method: string) => new Request("https://emuly.test/v1/phones/p1/x", { method });
+  for (const reply of [await links.create(post({ ports: [3000], route: "relay" }), "p1"), await links.list(request("GET"), "p1"),
+    await links.remove(request("DELETE"), "p1"), await links.proxyStatus(request("GET"), "p1")]) {
+    assert.equal(reply.status, 409);
+    const body = await reply.json() as { error: string; message: string };
+    assert.equal(body.error, "phone_not_ready");
+    assert.match(body.message, /is stopping/);
+  }
+  assert.deepEqual(calls, []);
+  // The proxy mode survives a stop, so the cleanup of `emuly proxy` must still reach the phone.
+  assert.equal((await links.proxyOff(request("DELETE"), "p1")).status, 200);
+  assert.deepEqual(calls.map(call => (call as { path: string }).path), ["/egress"]);
+});
+
+test("links work while Android boots", async () => {
+  const { links } = api({ phone: async () => ({ id: "p1", state: "running", android_state: "booting" }) });
+  assert.equal((await links.create(post({ ports: [3000] }), "p1")).status, 201);
+});
+
+test("a broken connection stays connection_unavailable in the links reply", async () => {
+  const { links } = api({ runner: async () => ({ codespaceName: "cs-1",
+    response: Response.json({ error: "connection_unavailable", message: "Phone connection unavailable." }, { status: 502 }) }) });
+  const reply = await links.create(post({ ports: [3000] }), "p1");
+  assert.equal(reply.status, 502);
+  assert.deepEqual(await reply.json(), { error: "connection_unavailable", message: "Phone connection unavailable." });
+});

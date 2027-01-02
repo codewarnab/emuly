@@ -96,3 +96,14 @@ test("system calls need a ready phone, and a cert install needs pem", async () =
   const removeBad = await api.certRemove(new Request("https://emuly.test/x?name=../etc", { method: "DELETE" }), "p1");
   assert.equal(removeBad.status, 400);
 });
+
+test("a broken connection stays connection_unavailable in the system reply", async () => {
+  const api = createPhoneSystemApi({ user: async () => ({ id: 1, authKind: "agent" }),
+    phone: async (_user, id) => ({ id, state: "running", android_state: "ready" }),
+    runner: async () => ({ codespaceName: "c",
+      response: Response.json({ error: "connection_unavailable", message: "Phone connection unavailable." }, { status: 502 }) }),
+    database: () => { throw new Error("unexpected database call"); } });
+  const reply = await api.status(new Request("https://emuly.test/v1/phones/p1/system"), "p1");
+  assert.equal(reply.status, 502);
+  assert.deepEqual(await reply.json(), { error: "connection_unavailable", message: "Phone connection unavailable." });
+});

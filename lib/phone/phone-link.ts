@@ -10,7 +10,6 @@ import { measure } from "../diagnostics/diagnostics.ts";
 import { ADB_DOWNLOAD_MAX_BYTES } from "./phone-adb-contract.ts";
 import type { phoneObservations } from "./phone-observation.ts";
 import { RunnerTimeoutError } from "./runner-errors.ts";
-import { runnerUpdateMessage } from "./phone-response.ts";
 
 type Bridge = { url: string; close: () => void };
 type Owner = { userId: number; id: string; codespaceName: string };
@@ -42,6 +41,16 @@ function streamLog(event: string, fields: Record<string, string | number | undef
 function safeErrorText(error: unknown, secret = "") {
   const message = error instanceof Error ? `${error.name}:${error.message}` : String(error);
   return redactSecrets(message, [secret]).slice(0, 120);
+}
+/**
+ * The reply for a page that is not JSON. Every runner answers in JSON, also for a route it does not know, so such a
+ * page comes from GitHub's port proxy: a runner update cannot help. The phone may or may not have done the work.
+ */
+function connectionUnavailable(route: string, response: Response) {
+  // The route, the status and the media type only. Never the page, the URL, a header parameter or the codespace name.
+  const type = /^[\w.+-]+\/[\w.+-]+/.exec(response.headers.get("content-type") ?? "")?.[0].slice(0, 60) ?? "none";
+  console.warn(`[runner] ${route} reply is not JSON: status ${response.status}, type ${type}`);
+  return Response.json({ error: "connection_unavailable", message: "Phone connection unavailable. Refresh status before retrying." }, { status: 502 });
 }
 /**
  * On Vercel a function stops after 300 s. End the /boot call well before that, so the result
@@ -295,9 +304,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
           redirect: "manual", cache: "no-store", signal: AbortSignal.any(signals) });
         if (!response.headers.get("content-type")?.includes("application/json")) {
           await response.body?.cancel();
-          // The feature check passed, so the runner has this route. A page that is not JSON comes from GitHub's port
-          // proxy: an update cannot help, and the phone may or may not have done the work.
-          return Response.json({ error: "connection_unavailable", message: "Phone connection unavailable. Refresh status before retrying." }, { status: 502 });
+          return connectionUnavailable("/apps", response);
         }
         const reader = response.body?.getReader();
         if (!reader) throw new Error("Empty Apps response");
@@ -463,9 +470,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
           body: body ? JSON.stringify(body) : undefined, redirect: "manual", cache: "no-store",
           signal: AbortSignal.any([entry.abort.signal, AbortSignal.timeout(40_000)]) });
         const bytes = await response.arrayBuffer();
-        if (!response.headers.get("content-type")?.includes("application/json")) {
-          return Response.json({ error: "runner_update_required", message: runnerUpdateMessage(phone.id, "Links") }, { status: 503 });
-        }
+        if (!response.headers.get("content-type")?.includes("application/json")) return connectionUnavailable(path, response);
         return new Response(bytes, { status: response.status, headers: { "content-type": "application/json" } });
       } finally { release(); }
     },
@@ -519,9 +524,7 @@ export function createEmulyLinks({ token, tunnel, activity, observations, fetch:
           for (const [name, value] of response.headers) if (name.startsWith("x-grid-") || name === "x-frame-time-ms" || name === "x-recording-id") forwarded.set(name, value);
           return new Response(bytes, { status: 200, headers: forwarded });
         }
-        if (!type.includes("application/json")) {
-          return Response.json({ error: "runner_update_required", message: runnerUpdateMessage(phone.id, "Recording") }, { status: 503 });
-        }
+        if (!type.includes("application/json")) return connectionUnavailable(route, response);
         return new Response(bytes, { status: response.status, headers: { "content-type": "application/json" } });
       } catch (error) { done(); throw error; }
     },

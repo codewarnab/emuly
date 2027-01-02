@@ -81,6 +81,40 @@ test("an Apps reply that is not JSON is a connection fault, not an old runner", 
   } finally { links.close(phone); }
 });
 
+test("links and recording: a page that is not JSON is a connection fault, and its log line holds no page text", async context => {
+  const lines: string[] = [];
+  context.mock.method(console, "warn", (...args: unknown[]) => { lines.push(args.join(" ")); });
+  for (const [status, type] of [[404, "text/plain"], [502, "text/html; charset=utf-8"]] as const) {
+    const links = createEmulyLinks({ token: async () => "synthetic-token", tunnel: async () => { throw new Error("unexpected tunnel"); },
+      fetch: async url => String(url).endsWith("/health") ? Response.json({ ok: true })
+        : new Response("<html>page-secret</html>", { status, headers: { "content-type": type } }) });
+    try {
+      for (const call of [() => links.links(phone, "/links", { ports: [3000], route: "relay" }), () => links.recording(phone, "status")]) {
+        const response = await call();
+        assert.equal(response.status, 502);
+        assert.equal((await response.json()).error, "connection_unavailable");
+      }
+    } finally { links.close(phone); }
+  }
+  assert.deepEqual(lines, [
+    "[runner] /links reply is not JSON: status 404, type text/plain",
+    "[runner] /recording reply is not JSON: status 404, type text/plain",
+    "[runner] /links reply is not JSON: status 502, type text/html",
+    "[runner] /recording reply is not JSON: status 502, type text/html",
+  ]);
+});
+
+test("links and recording: the JSON 404 of an old runner passes through unchanged", async () => {
+  const links = createEmulyLinks({ token: async () => "synthetic-token", tunnel: async () => { throw new Error("unexpected tunnel"); },
+    fetch: async url => String(url).endsWith("/health") ? Response.json({ ok: true }) : Response.json({ error: "not found" }, { status: 404 }) });
+  try {
+    for (const response of [await links.links(phone, "/links"), await links.recording(phone, "status")]) {
+      assert.equal(response.status, 404);
+      assert.deepEqual(await response.json(), { error: "not found" });
+    }
+  } finally { links.close(phone); }
+});
+
 test("private forwarding keeps tokens server-side, refuses redirects, and falls back to one reusable bridge", async () => {
   let opens = 0, closes = 0, probes = 0, requests = 0;
   const server = createServer((req, res) => {

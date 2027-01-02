@@ -55,6 +55,7 @@ const recovery: Record<string, string> = {
   recording_changed: "Stop here. The original recording is no longer available.",
   recording_busy: "Check status and confirm the recording ID before continuing.",
   recording_uncertain: "Check status before repeating any write.",
+  connection_unavailable: "Check status before repeating any write.",
   no_recording: "Check the selected phone.",
   frame_busy: "Retry the frame after one second.",
   frame_timeout: "Retry the frame once after one second.",
@@ -67,7 +68,7 @@ const recovery: Record<string, string> = {
 function recordingFailure(phone: string, action: string, code: string, message: string, status: number, body?: Record<string, unknown>, range?: unknown) {
   const retryable = action === "frame" && ["frame_busy", "frame_timeout"].includes(code) && typeof body?.id === "string";
   const suffix = retryable ? "frame?" + new URLSearchParams(body as Record<string,string>) :
-    ["recording_busy", "recording_uncertain"].includes(code) ? "status" : undefined;
+    ["recording_busy", "recording_uncertain", "connection_unavailable"].includes(code) ? "status" : undefined;
   return json({ error: code, message, retryable, next_action: Object.hasOwn(recovery, code) ? recovery[code] : "Check the request parameters.",
     ...(code === "frame_out_of_range" && Array.isArray(range) && range.length === 2 && range.every(Number.isFinite) ? { valid_range_s: range } : {}),
     ...(suffix ? { next_request: recordingGet(phone, suffix) } : {}), ...(retryable ? { retry_after: 1 } : {}) },

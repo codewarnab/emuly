@@ -6,6 +6,7 @@ import type { LinksPath } from "./phone-link.ts";
 import { runnerUpdateMessage } from "./phone-response.ts";
 import { EgressError, egressSetting } from "../../phone/runner/egress.mjs";
 import { phoneNotReady } from "./phone-not-ready.ts";
+import { phoneStage } from "./phone-stage.ts";
 
 type Identity = { id: number; authKind?: "session" | "agent" };
 type PhoneView = { id: string; state: string; android_state: string };
@@ -27,14 +28,17 @@ export function createPhoneLinksApi({ user, phone, runner, issue, baseUrl, owner
 }) {
   const bad = (message: string, field?: string) => inputReply(new InputError(400, message, field ? { field } : {}));
 
-  /** Owner, origin and state checks shared by every route. Returns a Response on failure. */
-  async function access(request: Request, id: string, needAndroid: boolean) {
+  /**
+   * Owner, origin and state checks shared by every route. Returns a Response on failure.
+   * A stop first saves Android while `state` is still `running`, so a stopping phone needs its own check.
+   */
+  async function access(request: Request, id: string, needAndroid: boolean, allowStopping = false) {
     const identity = await user();
     if (!identity) return json({ error: "unauthorized" }, 401);
     if (request.method !== "GET" && crossOrigin(request, identity.authKind)) return json({ error: "forbidden" }, 403);
     const stored = await phone(identity.id, id);
     if (!stored) return json({ error: "not_found", message: "Phone not found." }, 404);
-    if (stored.state !== "running" || (needAndroid && stored.android_state !== "ready")) {
+    if (stored.state !== "running" || (!allowStopping && phoneStage(stored) === "stopping") || (needAndroid && stored.android_state !== "ready")) {
       const { body, headers } = phoneNotReady(id, stored);
       return json(body, 409, headers);
     }
@@ -51,6 +55,7 @@ export function createPhoneLinksApi({ user, phone, runner, issue, baseUrl, owner
       return { ok: false as const, response: json({ error: "runner_update_required",
         message: runnerUpdateMessage(id, "Links") }, 503) };
     }
+    if (value.error === "connection_unavailable") return { ok: false as const, response: json({ error: value.error, message }, 502) };
     const status = [400, 409].includes(response.status) ? response.status : 502;
     return { ok: false as const, response: json({ error: status === 400 ? "invalid_input" : status === 409 ? "phone_conflict" : "link_failed", message }, status) };
   }
@@ -146,7 +151,8 @@ export function createPhoneLinksApi({ user, phone, runner, issue, baseUrl, owner
     },
 
     async proxyOff(request: Request, id: string) {
-      const identity = await access(request, id, false);
+      // The proxy mode survives a stop, so turning it off must still reach a phone that is stopping.
+      const identity = await access(request, id, false, true);
       if (identity instanceof Response) return identity;
       const result = await call(identity, id, "/egress", { mode: "direct" });
       return result.ok ? json(result.value) : result.response;
