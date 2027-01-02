@@ -26,6 +26,8 @@ import { browserUrl, openPhone, tellUser } from "./open-phone.ts";
 import { checkScreenFirst } from "../agent-help.ts";
 import { noteAdbArgs } from "../agent-hints.ts";
 import { phoneNotReady } from "./phone-not-ready.ts";
+import { setsDisplaySize } from "./agent-action.ts";
+import type { Background } from "../data/agents.ts";
 import { DEFAULT_ANDROID_VERSION } from "../shared/phone-images.ts";
 import { writableSystemView } from "./phone-system-api.ts";
 import { androidBootFailed, NOT_HEADING_TO_READY, phoneStage, type PhoneFacts, type PhoneStage } from "./phone-stage.ts";
@@ -257,7 +259,7 @@ function gridQuery(query: URLSearchParams) {
   return body;
 }
 
-export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadTicket, agentDevice, recording, screenshot, input, ui, talkback, baseUrl, log, action, update, skillUpdate, networkHint, waitStepMs = 1_000, waitHoldS = WAIT_HOLD_S }: {
+export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadTicket, agentDevice, recording, screenshot, input, ui, talkback, baseUrl, log, action, background = () => {}, update, skillUpdate, networkHint, waitStepMs = 1_000, waitHoldS = WAIT_HOLD_S }: {
   user: () => Promise<Identity | null>;
   phones: (userId: number) => Promise<PhoneView[]>;
   phone: (userId: number, id: string) => Promise<PhoneView | undefined>;
@@ -280,6 +282,8 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
   log?: (call: AdbCall) => void | Promise<void>;
   /** An activity row for an agent call that is not adb, such as a screenshot. Agent keys only. */
   action?: (call: AgentCall) => void | Promise<void>;
+  /** Keeps the process alive for activity writes after the response (waitUntil on Vercel). */
+  background?: Background;
   /** Self-host only: a once-per-version "newer Emuly on GitHub" hint for the agent. */
   update?: () => Promise<unknown>;
   /** Hosted and self-host: a "newer skill on this server" hint, from the request headers. Null when current. */
@@ -308,12 +312,17 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
     const state = stored.state === "running" ? storageState(stored, Date.now()) : { kind: "none" as const };
     return state.kind === "none" ? {} : { storage: { state: state.kind, free_gb: state.freeGb, total_gb: state.totalGb } };
   };
+  // Activity rows are written after the reply, so the agent never waits for the database. A failed write is ignored.
+  const write = async (work: () => void | Promise<void>) => { try { await work(); } catch {} };
   const record = async (identity: Identity, id: string, args: string[], exitCode: number, note: string | null) => {
-    try { await log?.({ userId: identity.id, phoneId: id, args, agentKeyId: identity.agentKeyId, exitCode, note }); } catch {}
+    const task = write(() => log?.({ userId: identity.id, phoneId: id, args, agentKeyId: identity.agentKeyId, exitCode, note }));
+    // This write also clears the saved screen size. The reply waits, so the next tap never uses the old size.
+    if (setsDisplaySize(args)) await task; else background(task);
   };
-  const act = async (identity: Identity, id: string, label: string, command: string, request: Request) => {
+  const act = (identity: Identity, id: string, label: string, command: string, request: Request) => {
     if (identity.agentKeyId === undefined) return;
-    try { await action?.({ userId: identity.id, phoneId: id, agentKeyId: identity.agentKeyId, label, command, note: readAgentNote(request) }); } catch {}
+    const { id: userId, agentKeyId } = identity;
+    background(write(() => action?.({ userId, phoneId: id, agentKeyId, label, command, note: readAgentNote(request) })));
   };
   const fail = (identity: Identity, error: unknown, fallback: string) => {
     if (error instanceof CoordinationBusyError) return json({ error: "busy", message: "Another request for this phone is still running. Retry in a few seconds." }, 409, { "Retry-After": "5" });
@@ -481,7 +490,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
         if (route.action === "grid") body = gridQuery(query);
         const response = await recording(identity.id, id, route.action, body, stored.codespace_name);
         if (response.ok && !QUIET_RECORDING_ACTIONS.has(route.action)) {
-          await act(identity, id, RECORDING_LABELS[route.action as keyof typeof RECORDING_LABELS], `${route.method} recording/${route.action}`, request);
+          act(identity, id, RECORDING_LABELS[route.action as keyof typeof RECORDING_LABELS], `${route.method} recording/${route.action}`, request);
         }
         if (response.headers.get("content-type")?.startsWith("video/mp4")) {
           const headers = new Headers({ "Content-Type": "video/mp4", "Cache-Control": NO_STORE, "X-Content-Type-Options": "nosniff" });
@@ -560,7 +569,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
         const type = response.headers.get("content-type")?.split(";")[0];
         if (type !== "image/png" && !(type === "image/webp" && format === "webp")) throw new Error("Invalid screenshot");
         const query = [...(scale === undefined ? [] : [`scale=${scale}`]), ...(format === "webp" ? ["format=webp"] : [])].join("&");
-        await act(identity, id, "Took a screenshot", `GET screenshot${query && `?${query}`}`, request);
+        act(identity, id, "Took a screenshot", `GET screenshot${query && `?${query}`}`, request);
         // An older runner ignores scale and format and sends the full PNG: the headers say which one came.
         return new Response(bytes, { headers: { "Content-Type": type, "Cache-Control": NO_STORE,
           "X-Content-Type-Options": "nosniff", "X-Screenshot-Scale": response.headers.get("x-screenshot-scale") ?? "1" } });
@@ -606,7 +615,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
           return json({ error: code, message: `${cause} ${advice.next_action}`, reason, ...advice, timings: uiTimings(read, value.timings) },
             response.status === 503 ? 503 : 502, "retry_after" in advice ? { "Retry-After": "1" } : undefined);
         }
-        await waitUi(read, act(identity, id, "Read the UI tree", `GET ui${all ? "?all=1" : ""}`, request));
+        act(identity, id, "Read the UI tree", `GET ui${all ? "?all=1" : ""}`, request);
         return json({ ...value, timings: uiTimings(read, value.timings) });
       } catch (error) {
         const timeout = read.signal.aborted || error instanceof RunnerTimeoutError;
@@ -669,7 +678,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
           return json({ error: "talkback_failed", message: failure?.message ?? "The TalkBack step failed. Retry." }, response.status === 503 ? 503 : 502);
         }
         // Never log the spoken text: it can hold user data.
-        await act(identity, id, `TalkBack ${action.replaceAll("_", " ")}`, `POST talkback ${action}`, request);
+        act(identity, id, `TalkBack ${action.replaceAll("_", " ")}`, `POST talkback ${action}`, request);
         return json(value);
       } catch (error) { return fail(identity, error, "The TalkBack step failed. Retry."); }
     },
@@ -697,7 +706,7 @@ export function createPhoneAgentApi({ user, phones, phone, service, adb, uploadT
         const result = await input(identity.id, id, type === "tap" ? "/tap" : "/swipe", values);
         await result.body?.cancel();
         if (!result.ok) return json({ error: "input_failed" }, 502);
-        await act(identity, id, type === "tap" ? "Tapped the screen" : "Swiped the screen", `POST input ${type}`, request);
+        act(identity, id, type === "tap" ? "Tapped the screen" : "Swiped the screen", `POST input ${type}`, request);
         return json({ ok: true });
       } catch (error) { return fail(identity, error, "Input was not confirmed. Check the screen before repeating it."); }
     },

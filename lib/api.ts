@@ -1,4 +1,5 @@
 import "server-only";
+import { waitUntil } from "@vercel/functions";
 import { DIRECT_BLOCKED_HINT, directBlocked } from "./phone/network-hint";
 import { getUser } from "./auth/auth";
 import { asyncDb } from "./data/async-db";
@@ -39,6 +40,7 @@ export function agentPhoneApi() {
     adb: runnerAdb, uploadTicket: directUploadTicket, agentDevice: runnerAgentDevice, recording: runnerRecording,
     input: runnerRequest, ...runnerReads(runnerRequest),
     baseUrl: () => env.baseUrl, log: recordPhoneAdb, action: recordPhoneAgentAction,
+    background: task => { if (process.env.VERCEL) waitUntil(task); },
     update: () => updateCheck().hint(env.baseUrl),
     skillUpdate: request => skillUpdate(request, skillVersion(), env.baseUrl, SKILL_NAME),
     networkHint: async userId => await directBlocked(asyncDb(), userId) ? DIRECT_BLOCKED_HINT : null });

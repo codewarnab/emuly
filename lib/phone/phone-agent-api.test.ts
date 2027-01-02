@@ -650,6 +650,39 @@ test("the X-Emuly-Note header reaches the adb log and the screenshot row", async
     command: "GET screenshot?scale=0.5", note: "Check the toast" }]);
 });
 
+test("adb and screenshot replies do not wait for the activity write, and a failed write is ignored", async () => {
+  const background: Promise<unknown>[] = [];
+  const fail: (() => void)[] = [];
+  const stuck = () => new Promise<void>((_resolve, reject) => { fail.push(() => reject(new Error("database down"))); });
+  const { api } = fixture({
+    user: async () => ({ id: 7, authKind: "agent", agentKeyId: 42 }),
+    log: stuck, action: stuck, background: task => { background.push(task); },
+    screenshot: async () => new Response(new Uint8Array([0x89]), { headers: { "content-type": "image/png" } }),
+  });
+  // Both writes are still open here. A reply that waits for its write never comes, and the test fails.
+  const run = await api.adb(post(`/v1/phones/${stored.id}/adb`, { args: ["shell", "input", "tap", "1", "2"] }), stored.id);
+  assert.equal(run.status, 200);
+  assert.equal((await api.screenshot(get(`/v1/phones/${stored.id}/screenshot`), stored.id)).status, 200);
+  assert.equal(background.length, 2, "each write is kept alive after the reply");
+  for (const reject of fail) reject();
+  await Promise.all(background);
+});
+
+test("a wm size change waits for its write, so the next tap never uses the old screen size", async () => {
+  let finish = () => {};
+  const { api } = fixture({
+    user: async () => ({ id: 7, authKind: "agent", agentKeyId: 42 }),
+    log: () => new Promise<void>(resolve => { finish = resolve; }),
+  });
+  let replied = false;
+  const reply = api.adb(post(`/v1/phones/${stored.id}/adb`, { args: ["shell", "wm", "size", "720x1280"] }), stored.id)
+    .then(response => { replied = true; return response; });
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(replied, false);
+  finish();
+  assert.equal((await reply).status, 200);
+});
+
 test("a screenshot from the browser session writes no agent row", async () => {
   const acted: unknown[] = [];
   const { api } = fixture({ action: call => { acted.push(call); },
